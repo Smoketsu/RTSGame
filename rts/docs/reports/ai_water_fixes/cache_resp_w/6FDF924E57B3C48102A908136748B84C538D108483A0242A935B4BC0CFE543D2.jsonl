@@ -1,0 +1,2 @@
+RESPONSE response_turtle_skai.json turtle PASS p1=PASS supply_lost_before_first_kill=7 first_structure_kill_s=373.3 p2=PASS won_by_s=470.9 seed=0
+{"script":"response_turtle_skai.json","check":"turtle","game":0,"seed":"12031636335112383628","profile":"aggressive_s5_w","content_digest":"c6fae931039c8e32","passed":true,"parts":[{"number":1,"passed":true,"metric":"supply_lost_before_first_kill=7 first_structure_kill_s=373.3"},{"number":2,"passed":true,"metric":"won_by_s=470.9"}],"final_hash":"06f897590e40811f"}

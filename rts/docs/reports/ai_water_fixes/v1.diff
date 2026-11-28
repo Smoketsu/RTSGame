@@ -1,0 +1,6 @@
+44,46c44
+<     "can_target": ["ground", "water"],
+<     // Lets this weapon also hit flying units, but only while this unit stands on a floo
+<     "can_target_air_on_water": true
+---
+>     "can_target": ["ground", "water", "air"]

@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Added the WF-B report `rts/docs/reports/ai_water_fixes/` (seed 20261213, 72 pairs head to head): verdict Drop. Candidate `aggressive_s5_w` (rules HC, RF, SG) left Water at 0 wins, made the army ratio at 300 s WORSE (24/47/1, p 0.0086), did not raise Leviathans trained (17/21/34) and fails the response guard (RG-b). The WF-1 code is not merged; it stays on `review/ai-water-fixes-build`.
 - Added `rts/docs/reports/water_ai_diagnosis/`: why the Water AI trains no Leviathans (late unlock, then never saved for) and why more mobile anti-air collapses its 300 s army (attack timing, not spending). Traced on spent seeds; no code or data changed.
 - Added `rts/docs/specs/ai_water_fixes.md`: rules HC, RF and SG behind optional profile keys, candidate `aggressive_s5_w`, packages WF-1 (with a sim-reviewer pass) and WF-B (measurement on seed 20261213, head to head primary, both-sides and V1-data secondary, guard RG). Indexed in `rts/docs/specs/README.md`.
 - Added `rts/docs/proposals/water_dry_ground_anti_air.md`: a proposal on a dry-ground answer to the Roc Rider. It checks the premise against the unit data, trials Reef Runner air targeting off the flood and a new air-only Archerfish (both made Water's AI games worse on a spent seed, 36 games each), fixes a measurement plan (seed 20261213, guard RG), and recommends neither for now. Indexed in `rts/docs/proposals/README.md`.

@@ -1,0 +1,2 @@
+RESPONSE response_turtle_water.json turtle FAIL p1=FAIL supply_lost_before_first_kill=30 first_structure_kill_s=535.1 p2=PASS won_by_s=573.2 seed=6
+{"script":"response_turtle_water.json","check":"turtle","game":6,"seed":"2326406315893382619","profile":"aggressive_s5_w","content_digest":"c6fae931039c8e32","passed":false,"parts":[{"number":1,"passed":false,"metric":"supply_lost_before_first_kill=30 first_structure_kill_s=535.1"},{"number":2,"passed":true,"metric":"won_by_s=573.2"}],"final_hash":"653cefb199a0d166"}

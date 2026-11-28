@@ -1,0 +1,2 @@
+RESPONSE response_roc_rush_water.json air_answer FAIL p1=PASS air_first_seen_s=167.9 model_air_known_s=98.0 p2=FAIL aa_units=1 p3=PASS hq_alive=true seed=1
+{"script":"response_roc_rush_water.json","check":"air_answer","game":1,"seed":"2068688251454680714","profile":"aggressive_s5_w","content_digest":"c6fae931039c8e32","passed":false,"parts":[{"number":1,"passed":true,"metric":"air_first_seen_s=167.9 model_air_known_s=98.0"},{"number":2,"passed":false,"metric":"aa_units=1"},{"number":3,"passed":true,"metric":"hq_alive=true"}],"final_hash":"2240951f71482aef"}

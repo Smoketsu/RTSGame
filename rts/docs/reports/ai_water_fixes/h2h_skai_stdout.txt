@@ -1,0 +1,68 @@
+BEHAVIOUR static_defence_share profile=aggressive_s5_w games=144 held=144 violated=0 unjudged=0 metric_median=0.025 metric_max=0.057 bar=0.150 PASS
+BEHAVIOUR static_defence_share profile=aggressive_s5 games=144 held=144 violated=0 unjudged=0 metric_median=0.024 metric_max=0.055 bar=0.150 PASS
+BEHAVIOUR hq_move_new_income profile=aggressive_s5_w games=144 held=86 violated=48 unjudged=10 metric_median=0.000 metric_max=1.000 bar=0.000 FAIL moves=63 violating_moves=48 unjudged_moves=10
+BEHAVIOUR hq_move_new_income profile=aggressive_s5 games=144 held=78 violated=60 unjudged=6 metric_median=0.000 metric_max=1.000 bar=0.000 FAIL moves=71 violating_moves=60 unjudged_moves=6
+BEHAVIOUR workers_at profile=aggressive_s5_w games=144 held=144 violated=0 unjudged=0 metric_median=23.000 metric_max=27.000 bar=0.000 PASS
+BEHAVIOUR workers_at profile=aggressive_s5 games=144 held=144 violated=0 unjudged=0 metric_median=24.000 metric_max=27.000 bar=0.000 PASS
+BEHAVIOUR first_drop_off profile=aggressive_s5_w games=144 held=144 violated=0 unjudged=0 metric_median=102.000 metric_max=120.000 bar=7200.000 PASS
+BEHAVIOUR first_drop_off profile=aggressive_s5 games=144 held=144 violated=0 unjudged=0 metric_median=102.000 metric_max=120.000 bar=7200.000 PASS
+BEHAVIOUR_PAIRED check=first_drop_off candidate=aggressive_s5_w baseline=aggressive_s5 pairs=72 unjudged_pairs=0 better=0 worse=0 ties=72 p=1.0000 mde_permille=1072 verdict=NO_MEASURABLE_EFFECT faction=skai skipped_pairs=0
+BEHAVIOUR income_by profile=aggressive_s5_w games=144 held=144 violated=0 unjudged=0 metric_median=6775.000 metric_max=7475.000 bar=0.000 PASS
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5_w faction=skai opening=skai_air games=21 metric_median=7090.000
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5_w faction=skai opening=skai_fast_expand games=17 metric_median=7080.000
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5_w faction=skai opening=skai_standard games=22 metric_median=6990.000
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5_w faction=skai opening=skai_windrunner_pressure games=12 metric_median=6835.000
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5_w faction=water opening=water_fast_expand games=18 metric_median=6520.000
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5_w faction=water opening=water_grasper_pressure games=13 metric_median=6625.000
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5_w faction=water opening=water_leviathan_tech games=19 metric_median=6550.000
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5_w faction=water opening=water_standard games=22 metric_median=6160.000
+BEHAVIOUR income_by profile=aggressive_s5 games=144 held=144 violated=0 unjudged=0 metric_median=6785.000 metric_max=7480.000 bar=0.000 PASS
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5 faction=skai opening=skai_air games=21 metric_median=7095.000
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5 faction=skai opening=skai_fast_expand games=17 metric_median=7295.000
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5 faction=skai opening=skai_standard games=22 metric_median=7110.000
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5 faction=skai opening=skai_windrunner_pressure games=12 metric_median=6945.000
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5 faction=water opening=water_fast_expand games=18 metric_median=6525.000
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5 faction=water opening=water_grasper_pressure games=13 metric_median=6655.000
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5 faction=water opening=water_leviathan_tech games=19 metric_median=6280.000
+BEHAVIOUR_BY_OPENING check=income_by profile=aggressive_s5 faction=water opening=water_standard games=22 metric_median=6190.000
+BEHAVIOUR_PAIRED check=income_by candidate=aggressive_s5_w baseline=aggressive_s5 pairs=72 unjudged_pairs=0 better=24 worse=46 ties=2 p=0.0115 mde_permille=668 verdict=WORSE faction=skai skipped_pairs=0
+BEHAVIOUR econ_gap profile=aggressive_s5_w games=144 held=144 violated=0 unjudged=0 metric_median=90.000 metric_max=221.000 bar=1000.000 PASS total_gap_sum=13644 model_error_sum=-1264 gap_judged=144
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5_w faction=skai opening=skai_air games=21 metric_median=80.000
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5_w faction=skai opening=skai_fast_expand games=17 metric_median=38.000
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5_w faction=skai opening=skai_standard games=22 metric_median=86.000
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5_w faction=skai opening=skai_windrunner_pressure games=12 metric_median=51.000
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5_w faction=water opening=water_fast_expand games=18 metric_median=132.000
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5_w faction=water opening=water_grasper_pressure games=13 metric_median=47.000
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5_w faction=water opening=water_leviathan_tech games=19 metric_median=157.000
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5_w faction=water opening=water_standard games=22 metric_median=151.000
+BEHAVIOUR econ_gap profile=aggressive_s5 games=144 held=144 violated=0 unjudged=0 metric_median=89.000 metric_max=222.000 bar=1000.000 PASS total_gap_sum=13076 model_error_sum=-1439 gap_judged=144
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5 faction=skai opening=skai_air games=21 metric_median=78.000
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5 faction=skai opening=skai_fast_expand games=17 metric_median=27.000
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5 faction=skai opening=skai_standard games=22 metric_median=82.000
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5 faction=skai opening=skai_windrunner_pressure games=12 metric_median=49.000
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5 faction=water opening=water_fast_expand games=18 metric_median=130.000
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5 faction=water opening=water_grasper_pressure games=13 metric_median=41.000
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5 faction=water opening=water_leviathan_tech games=19 metric_median=179.000
+BEHAVIOUR_BY_OPENING check=econ_gap profile=aggressive_s5 faction=water opening=water_standard games=22 metric_median=155.000
+BEHAVIOUR depot_losses_young profile=aggressive_s5_w games=144 held=144 violated=0 unjudged=0 metric_median=0.000 metric_max=2.000 bar=none PASS
+BEHAVIOUR depot_losses_young profile=aggressive_s5 games=144 held=144 violated=0 unjudged=0 metric_median=0.000 metric_max=2.000 bar=none PASS
+BEHAVIOUR_PAIRED check=depot_losses_young candidate=aggressive_s5_w baseline=aggressive_s5 pairs=72 unjudged_pairs=0 better=2 worse=2 ties=68 p=1.0000 mde_permille=1072 verdict=NO_MEASURABLE_EFFECT faction=skai skipped_pairs=0
+BEHAVIOUR harass_trade profile=aggressive_s5_w games=144 held=144 violated=0 unjudged=0 metric_median=75.000 metric_max=750.000 bar=none PASS
+BEHAVIOUR harass_trade profile=aggressive_s5 games=144 held=144 violated=0 unjudged=0 metric_median=100.000 metric_max=1000.000 bar=none PASS
+BEHAVIOUR_PAIRED check=harass_trade candidate=aggressive_s5_w baseline=aggressive_s5 pairs=72 unjudged_pairs=0 better=34 worse=34 ties=4 p=1.0000 mde_permille=670 verdict=NO_MEASURABLE_EFFECT faction=skai skipped_pairs=0
+BEHAVIOUR harass_squads profile=aggressive_s5_w games=144 held=144 violated=0 unjudged=0 metric_median=3.000 metric_max=6.000 bar=none PASS
+BEHAVIOUR harass_squads profile=aggressive_s5 games=144 held=144 violated=0 unjudged=0 metric_median=3.000 metric_max=6.000 bar=none PASS
+BEHAVIOUR_PAIRED check=harass_squads candidate=aggressive_s5_w baseline=aggressive_s5 pairs=72 unjudged_pairs=0 better=19 worse=21 ties=32 p=0.8746 mde_permille=722 verdict=NO_MEASURABLE_EFFECT faction=skai skipped_pairs=0
+BEHAVIOUR won profile=aggressive_s5_w games=144 held=144 violated=0 unjudged=0 metric_median=0.000 metric_max=1.000 bar=none PASS
+BEHAVIOUR won profile=aggressive_s5 games=144 held=144 violated=0 unjudged=0 metric_median=0.000 metric_max=1.000 bar=none PASS
+BEHAVIOUR_PAIRED check=won candidate=aggressive_s5_w baseline=aggressive_s5 pairs=72 unjudged_pairs=0 better=0 worse=0 ties=72 p=1.0000 mde_permille=1072 verdict=NO_MEASURABLE_EFFECT faction=skai skipped_pairs=0
+BEHAVIOUR worker_losses_pre_overrun profile=aggressive_s5_w games=144 held=144 violated=0 unjudged=0 metric_median=3.000 metric_max=19.000 bar=none PASS
+BEHAVIOUR worker_losses_pre_overrun profile=aggressive_s5 games=144 held=144 violated=0 unjudged=0 metric_median=3.000 metric_max=19.000 bar=none PASS
+BEHAVIOUR_PAIRED check=worker_losses_pre_overrun candidate=aggressive_s5_w baseline=aggressive_s5 pairs=72 unjudged_pairs=0 better=20 worse=35 ties=17 p=0.0581 mde_permille=689 verdict=NO_MEASURABLE_EFFECT faction=skai skipped_pairs=0
+BEHAVIOUR army_supply_ratio_at profile=aggressive_s5_w games=144 held=144 violated=0 unjudged=0 metric_median=1.000 metric_max=10.000 bar=none PASS
+BEHAVIOUR army_supply_ratio_at profile=aggressive_s5 games=144 held=144 violated=0 unjudged=0 metric_median=1.000 metric_max=16.500 bar=none PASS
+BEHAVIOUR_PAIRED check=army_supply_ratio_at candidate=aggressive_s5_w baseline=aggressive_s5 pairs=72 unjudged_pairs=0 better=24 worse=47 ties=1 p=0.0086 mde_permille=667 verdict=WORSE faction=skai skipped_pairs=0
+BEHAVIOUR trained_unit profile=aggressive_s5_w games=144 held=144 violated=0 unjudged=0 metric_median=0.000 metric_max=38.000 bar=none PASS
+BEHAVIOUR trained_unit profile=aggressive_s5 games=144 held=144 violated=0 unjudged=0 metric_median=0.000 metric_max=44.000 bar=none PASS
+BEHAVIOUR_PAIRED check=trained_unit candidate=aggressive_s5_w baseline=aggressive_s5 pairs=72 unjudged_pairs=0 better=0 worse=0 ties=72 p=1.0000 mde_permille=1072 verdict=NO_MEASURABLE_EFFECT faction=skai skipped_pairs=0
+BEHAVIOUR_SUMMARY candidate=aggressive_s5_w passed=12 of=13

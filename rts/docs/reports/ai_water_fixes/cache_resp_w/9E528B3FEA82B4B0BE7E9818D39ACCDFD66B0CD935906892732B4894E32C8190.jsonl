@@ -1,0 +1,2 @@
+RESPONSE response_worker_raid_water.json raid FAIL p1=PASS static_defence_near_raided_base=true p2=FAIL max_workers_lost_in_wave=4 seed=4
+{"script":"response_worker_raid_water.json","check":"raid","game":4,"seed":"17026781802015329195","profile":"aggressive_s5_w","content_digest":"c6fae931039c8e32","passed":false,"parts":[{"number":1,"passed":true,"metric":"static_defence_near_raided_base=true"},{"number":2,"passed":false,"metric":"max_workers_lost_in_wave=4"}],"final_hash":"5e3e5485d367882d"}
