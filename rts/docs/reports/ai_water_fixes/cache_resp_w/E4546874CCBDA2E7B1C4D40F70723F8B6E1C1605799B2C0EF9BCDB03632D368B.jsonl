@@ -1,0 +1,2 @@
+RESPONSE response_mass_windrunner_water.json trade PASS p1=PASS trade_ratio=2.778 killed=50 lost=18 hq_alive=true seed=2
+{"script":"response_mass_windrunner_water.json","check":"trade","game":2,"seed":"15350271300536246453","profile":"aggressive_s5_w","content_digest":"c6fae931039c8e32","passed":true,"parts":[{"number":1,"passed":true,"metric":"trade_ratio=2.778 killed=50 lost=18 hq_alive=true"}],"final_hash":"0c55457b53ed1d1a"}
