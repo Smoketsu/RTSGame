@@ -33,6 +33,8 @@
 //      the visible enemy army units within defend_radius_tiles of its position, their mean the centre; after the raid scan the common-full test is redone, R2.1.5), the Rooted HQ joins the fixed side when the centre is within its weapon range plus raid_hq_cover_margin_tiles, and when even
 //      every candidate is predicted short the candidates hold: those farther than raid_hold_radius_tiles from home move home, the others get no order.
 //   6''. Rule DH (ai_midgame_window.md, only with use_defence_hold, which needs use_measured_defence): without an active raid, a defence predicted short holds as in rule RA step 3. Rule FK (only with fight_kite_factor below 1): every fight-decision predictor call carries the kite term of ai_kite_correction.md.
+//   0'. Rule SG (ai_water_fixes.md 2.3, only with attack_min_seen_supply above 0): right after rule 0 the latch SeenGateOpen opens once the sighted enemy army supply reaches the key; the gate itself is in PredictedAttack (rule 6).
+//   RQ-1'. Rule RF (ai_water_fixes.md 2.2): while the drawn opening is running and names research_first, rule RQ-1 considers those units first, in list order.
 //   3. Structures: (a) supply: when cap - used <= supply_buffer, the cap is below the global cap and no supply-giving structure is
 //      under construction, build supply_building; (b) build order: the first step with fewer structures (built or under
 //      construction) than its count, once supply used >= at_supply_used (later steps wait). A due structure that cannot be paid
@@ -108,6 +110,8 @@
 //      train it, count it and repeat; otherwise reserve its cost and stop, so cheaper units never jump ahead of the most needed one.
 //      (The old loop let every producer buy the best unit it could make: a Roost can only make Windrunners, so they were bought
 //      even at a negative deficit and the Archer's Windspire never saw the money; test C1.)
+//   5'. Rule HC (ai_water_fixes.md 2.1, only with production_commit_seconds above 0): in rule 5 the head that waits for money stays the head for that many seconds: it is set when the loop stops on the waiting head
+//      and overrides the deficit choice while it is a candidate; it is cleared on purchase, on expiry, when out of the mix or without income.
 //   5b. Extra producer (rule X): no threat, bank minus reservations >= extra_producer_bank_common, every producer busy or used this
 //      think, none under construction and fewer than max_producers: build the structure that trains the composition unit with the
 //      largest deficit (first in the build order, else the lowest ID of the faction), at the HQ ring sites.
@@ -237,6 +241,19 @@ namespace Rts.Ai
             // The own HQ (lowest ID), or null when the player has none.
             AiUnitView? hq = FindHq(view);
             UpdateIntel(view, profile, memory, hq);
+            if (profile.AttackMinSeenSupply > 0 && !memory.SeenGateOpen)
+            {
+                // Rule SG: sighted enemy army supply, without implied counts. Unit: supply. Range: 0 upward.
+                Fix64 seenSupply = Fix64.Zero;
+                foreach (KeyValuePair<string, Fix64> seen in AiIntel.SeenCounts(view, profile, memory))
+                {
+                    if (view.Content.Units.TryGetValue(seen.Key, out UnitDefinition? seenDefinition))
+                    {
+                        seenSupply += seen.Value * Fix64.FromInt(view.SupplyOf(seenDefinition));
+                    }
+                }
+                memory.SeenGateOpen = seenSupply >= Fix64.FromInt(profile.AttackMinSeenSupply);
+            }
             if (profile.UseThreatMap)
             {
                 AiThreatMap.Update(view, profile, memory);
@@ -2396,9 +2413,20 @@ namespace Rts.Ai
                 ranked.Sort((a, b) => a.Value != b.Value ? b.Value.CompareTo(a.Value) : string.CompareOrdinal(a.Key, b.Key));
                 // Unit IDs RQ-1 considers, in order: the composition units with weight above 0, then (use_support_units) the support units still wanted, in ordinal ID order. Unit: unit IDs. Range: 0 to the composition size plus the support_units size; each a key of the units catalogue.
                 List<string> considered = new List<string>();
+                if (_memory.Variety != null && _memory.Variety.InOpening(_view.Tick) && _memory.Variety.Opening != null)
+                {
+                    // Rule RF: one unit ID the running opening wants researched first, in list order. Range: a key of the units catalogue.
+                    foreach (string first in _memory.Variety.Opening.ResearchFirst)
+                    {
+                        if (_composition.TryGetValue(first, out int firstWeight) && firstWeight > 0)
+                        {
+                            considered.Add(first);
+                        }
+                    }
+                }
                 foreach (KeyValuePair<string, int> pair in ranked)
                 {
-                    if (pair.Value > 0)
+                    if (pair.Value > 0 && !considered.Contains(pair.Key))
                     {
                         considered.Add(pair.Key);
                     }
@@ -3587,6 +3615,12 @@ namespace Rts.Ai
                         }
                     }
                 }
+                if (_profile.ProductionCommitSeconds > Fix64.Zero && _memory.CommitUnitId.Length > 0
+                    && (_view.Tick > _memory.CommitUntilTick || !_composition.TryGetValue(_memory.CommitUnitId, out int committedWeight) || committedWeight <= 0 || !_income))
+                {
+                    // Rule HC step 1: the commitment expired, left the mix or has no income behind it.
+                    ClearCommit();
+                }
                 if (_bq && BqBlocked(AiBudget.Army))
                 {
                     // Package B: the army queue already has its head this think (the scout) or is paused: later items wait.
@@ -3616,6 +3650,11 @@ namespace Rts.Ai
                     }
                     // The most needed candidate, or null when none.
                     string? choice = PickByDeficit(_composition, _counts, id => candidates.Contains(id));
+                    if (_memory.CommitUnitId.Length > 0 && candidates.Contains(_memory.CommitUnitId))
+                    {
+                        // Rule HC step 2: the committed head stays the head while it is a candidate.
+                        choice = _memory.CommitUnitId;
+                    }
                     if (choice == null)
                     {
                         return;
@@ -3634,6 +3673,7 @@ namespace Rts.Ai
                         if (!BqCanPay(AiBudget.Army, definition))
                         {
                             BqWant(AiBudget.Army, definition);
+                            SetCommit(choice);
                             return;
                         }
                     }
@@ -3647,16 +3687,40 @@ namespace Rts.Ai
                         }
                         _reserveCommon += definition.CostCommon;
                         _reserveRare += definition.CostRare;
+                        SetCommit(choice);
                         return;
                     }
                     if (!Emit(AiIntent.Train(producer.Id, choice)))
                     {
                         return;
                     }
+                    if (string.Equals(choice, _memory.CommitUnitId, StringComparison.Ordinal))
+                    {
+                        // Rule HC step 4: the committed head was bought.
+                        ClearCommit();
+                    }
                     Pay(definition, AiBudget.Army);
                     _counts[choice]++;
                     _usedProducers.Add(producer.Id);
                 }
+            }
+
+            /// <summary>Rule HC step 3: commits <paramref name="unitId"/> as the head of production for production_commit_seconds, when the key is on, the player has income and no commitment exists.</summary>
+            /// <param name="unitId">The head that waits for money or supply. Range: a composition unit ID.</param>
+            private void SetCommit(string unitId)
+            {
+                if (_profile.ProductionCommitSeconds > Fix64.Zero && _income && _memory.CommitUnitId.Length == 0)
+                {
+                    _memory.CommitUnitId = unitId;
+                    _memory.CommitUntilTick = _view.Tick + _view.SecondsToTicks(_profile.ProductionCommitSeconds);
+                }
+            }
+
+            /// <summary>Rule HC: clears the commitment (no unit, until tick -1).</summary>
+            private void ClearCommit()
+            {
+                _memory.CommitUnitId = string.Empty;
+                _memory.CommitUntilTick = -1;
             }
 
             /// <summary>Supply of the own complete army units, the active scout excluded (rule SU's army size A). Unit: supply. Range: 0 upward.</summary>

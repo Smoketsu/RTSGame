@@ -10,6 +10,7 @@
 // ai_mechanic_use.md P4 adds WallTilesRefused and WallSpentCommon (rule WL, only with use_walls).
 // ai_economy_calc.md adds EconomyNote (rule ED's explanation record, written once per think only with use_economy_calc; not hashed).
 // ai_threat_map.md S-MAP adds ThreatSightings, ThreatEnemy, ThreatOwn, ThreatColumns, ThreatRows and ThreatTick (the threat map, written only with use_threat_map; none hashed); rules TS and TH read the layers through AiThreatMap.EnemyAt and OwnAt.
+// ai_water_fixes.md WF-1 adds CommitUnitId and CommitUntilTick (rule HC) and SeenGateOpen (rule SG), written only with their profile keys on; none hashed.
 // ai_production_defence.md PD-1 adds DepositLog (rule PC's measured income, only with use_production_capacity); PD-3 adds RaidHits, OwnWorkerPositions and RaidScanTick (rules RS and RW, only with use_raid_workers); revision 2 adds RaidClosedFields, RaidSeenTick, RaidCarriedHits, RaidAnswered and DamageReport.IsArmy (all written only with a raid switch on, except IsArmy; none hashed).
 using System.Collections.Generic;
 using Rts.Sim.Core;
@@ -215,6 +216,15 @@ namespace Rts.Ai
 
         /// <summary>Attacks started so far. Unit: count. Range: 0 upward.</summary>
         public int AttacksStarted { get; set; }
+
+        /// <summary>Rule HC (ai_water_fixes.md 2.1): unit ID of the committed head of production; empty when none. Unit: unit ID. Range: empty, or a key of the units catalogue. Not hashed.</summary>
+        public string CommitUnitId { get; set; } = string.Empty;
+
+        /// <summary>Rule HC: last tick at which the commitment holds; -1 when none. Unit: ticks. Range: -1, or the tick of setting plus the commit window. Not hashed.</summary>
+        public int CommitUntilTick { get; set; } = -1;
+
+        /// <summary>Rule SG (ai_water_fixes.md 2.3): true once the sighted enemy army supply has reached attack_min_seen_supply in some think; never cleared in a match. Unit: boolean. Not hashed.</summary>
+        public bool SeenGateOpen { get; set; }
 
         /// <summary>Retreats ordered so far. Unit: count. Range: 0 upward.</summary>
         public int Retreats { get; set; }

@@ -8,6 +8,7 @@
 //   D.3 target choice (use_target_choice): undefended enemy depots, then undefended producers, come before the v2 target order.
 //   D.4 rule HR (use_target_choice): a small squad of fast units harasses the known enemy drop-off farthest from the enemy army.
 //   D.5 measured defence (use_measured_defence): only the nearest units the predictor needs defend a threat inside the base.
+//   Rule SG (ai_water_fixes.md, only with attack_min_seen_supply above 0): PredictedAttack sets win to false while the sighted-supply latch is closed and the army is below attack_force_supply.
 //   Rule FK (ai_midgame_window.md, only with fight_kite_factor below 1): every predictor call here carries the kite term of ai_kite_correction.md.
 //   D.6 unit control (use_unit_control): hurt units fall back and ranged units step back from armed enemy army units with a shorter range;
 //       with use_focus_fire, units focus the enemy that dies fastest.
@@ -207,6 +208,11 @@ namespace Rts.Ai
                 FightPrediction prediction = PredictFight(FightPredictor.Group(army), enemy, IsUphill(target, RallyPoint()));
                 win = (prediction.AWins && prediction.Advantage >= AttackMinAdvantage(_profile, _memory) && armySupply >= AttackMinSupply(_profile, _memory, _view.Tick))
                     || armySupply >= _profile.AttackForceSupply;
+                if (_profile.AttackMinSeenSupply > 0 && !_memory.SeenGateOpen && armySupply < _profile.AttackForceSupply)
+                {
+                    // Rule SG: too little of the enemy army seen so far; the attack waits (the method still returns true, so the v2 threshold does not decide).
+                    win = false;
+                }
                 return true;
             }
 

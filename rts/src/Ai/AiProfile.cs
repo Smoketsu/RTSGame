@@ -96,6 +96,8 @@
 //   * rts/docs/specs/ai_production_defence.md package PD-4 (raid response, rule RA): use_raid_response (needs use_measured_defence), raid_hold_radius_tiles (1 to 20) and raid_hq_cover_margin_tiles (0 to 20).
 //     Every profile file carries them; the old values false, 4 and 2 play exactly as before; only aggressive_s5_pd has use_raid_response true.
 //   * rts/docs/specs/ai_midgame_window.md package MG-1: fight_kite_factor (rule FK) and use_defence_hold (rule DH), optional, absent = off; only aggressive_s5_mid sets them.
+//   * rts/docs/specs/ai_water_fixes.md package WF-1: production_commit_seconds (rule HC, 0 to 120), attack_min_seen_supply (rule SG, 0 to 200, needs use_predictor_attack) and, inside one opening, research_first
+//     (rule RF, 0 to 8 unit IDs of the opening's composition that need a research item). All optional, absent = off; only aggressive_s5_w sets them.
 using System;
 using System.Collections.Generic;
 using Rts.Sim.Core;
@@ -159,10 +161,14 @@ namespace Rts.Ai
         /// <summary>Replaces attack_min_supply until the handover. Unit: supply. Range: 1 to 200.</summary>
         public int AttackMinSupply { get; }
 
+        /// <summary>Rule RF (ai_water_fixes.md 2.2): unit IDs whose research rule RQ-1 considers first while this opening runs, in list order. Unit: unit IDs. Range: 0 to 8 distinct keys of the composition with weight above 0; empty = off (key absent).</summary>
+        public IReadOnlyList<string> ResearchFirst { get; }
+
         /// <summary>Stores the opening; <see cref="AiProfile.Parse(JsonValue, ContentCatalog)"/> validates it first.</summary>
         public AiOpening(string id, int weight, IReadOnlyList<AiBuildStep> buildOrder, IReadOnlyDictionary<string, int> composition, int handoverSeconds,
-            Fix64 expandAtSeconds, Fix64 earlyExpansionSeconds, int attackArmySupply, int attackMinSupply)
+            Fix64 expandAtSeconds, Fix64 earlyExpansionSeconds, int attackArmySupply, int attackMinSupply, IReadOnlyList<string>? researchFirst = null)
         {
+            ResearchFirst = researchFirst ?? Array.Empty<string>();
             Id = id;
             Weight = weight;
             BuildOrder = buildOrder;
@@ -850,6 +856,12 @@ namespace Rts.Ai
         /// <summary>Rule FK (ai_midgame_window.md 2.1): share of damage per second a kited unit deals to its kiter in the brain's fight decisions. Unit: fraction (Fix64). Range: 0 to 1; 1 = off (key absent).</summary>
         public Fix64 FightKiteFactor { get; }
 
+        /// <summary>Rule HC (ai_water_fixes.md 2.1): seconds the head of production stays the head while money is saved for it. Unit: seconds (Fix64). Range: 0 to 120; 0 = off (key absent).</summary>
+        public Fix64 ProductionCommitSeconds { get; }
+
+        /// <summary>Rule SG (ai_water_fixes.md 2.3): sighted enemy army supply the AI must have seen once before a predicted attack may start below attack_force_supply. Unit: supply. Range: 0 to 200; 0 = off (key absent); above 0 needs use_predictor_attack.</summary>
+        public int AttackMinSeenSupply { get; }
+
         /// <summary>Rule DH (ai_midgame_window.md 2.2): a defence predicted short (D.5) holds at home as in rule RA step 3. Unit: boolean. False (key absent) = off; true needs use_measured_defence.</summary>
         public bool UseDefenceHold { get; }
 
@@ -1180,6 +1192,12 @@ namespace Rts.Ai
             UseSupplyAhead = root.RequireBool("use_supply_ahead");
             FightKiteFactor = root.TryGetMember("fight_kite_factor", out JsonValue? _) ? root.RequireFix64("fight_kite_factor", "0", "1") : Fix64.One;
             UseDefenceHold = root.TryGetMember("use_defence_hold", out JsonValue? _) && root.RequireBool("use_defence_hold");
+            ProductionCommitSeconds = root.TryGetMember("production_commit_seconds", out JsonValue? _) ? root.RequireFix64("production_commit_seconds", "0", "120") : Fix64.Zero;
+            AttackMinSeenSupply = root.TryGetMember("attack_min_seen_supply", out JsonValue? _) ? root.RequireInt("attack_min_seen_supply", 0, 200) : 0;
+            if (AttackMinSeenSupply > 0 && !UsePredictorAttack)
+            {
+                throw root.Require("attack_min_seen_supply").Fail("attack_min_seen_supply above 0 needs use_predictor_attack to be true");
+            }
             SupplyAheadMaxPending = root.RequireInt("supply_ahead_max_pending", 1, 8);
             UseRaidWorkers = root.RequireBool("use_raid_workers");
             RaidActiveSeconds = root.RequireFix64("raid_active_seconds", "1", "120");
@@ -1366,7 +1384,7 @@ namespace Rts.Ai
                 "use_walls", "wall_style_weights", "wall_earliest_seconds", "wall_min_enemy_ground_share", "wall_threat_tiles", "wall_funnel_gap_tiles", "wall_max_lines_per_think",
                 "expansion_wall_max_bases", "wall_max_spend_common",
                 "use_production_capacity", "income_window_seconds", "production_capacity_target",
-                "use_supply_ahead", "supply_ahead_max_pending", "fight_kite_factor", "use_defence_hold",
+                "use_supply_ahead", "supply_ahead_max_pending", "fight_kite_factor", "use_defence_hold", "production_commit_seconds", "attack_min_seen_supply",
                 "use_raid_workers", "raid_active_seconds", "raid_field_radius_tiles", "raid_evacuate_max_commands_per_think",
                 "use_raid_response", "raid_hold_radius_tiles", "raid_hq_cover_margin_tiles",
                 "use_threat_map", "threat_cell_tiles", "threat_spread_cells", "use_threat_safety", "threat_unsafe_margin", "use_threat_harass",
@@ -1503,7 +1521,7 @@ namespace Rts.Ai
                 }
                 // The same opening with weight 1, so the draw is NextInt(1).
                 AiOpening one = new AiOpening(found.Id, 1, found.BuildOrder, found.Composition, found.HandoverSeconds, found.ExpandAtSeconds, found.EarlyExpansionSeconds,
-                    found.AttackArmySupply, found.AttackMinSupply);
+                    found.AttackArmySupply, found.AttackMinSupply, found.ResearchFirst);
                 plans[forced.Key] = new AiFactionPlan(plan.FactionId, plan.WorkerUnitId, plan.SupplyBuildingId, plan.BuildOrder, plan.Composition, plan.AttackTideMin, plan.AttackTideMax,
                     plan.AttackTideOverrideSupply, plan.CyclePreference, plan.DropOffBuildingId, plan.ScoutUnitId, new[] { one }, plan.SupportUnits, plan.SupportNeeds, plan.PredictorKiteFactor);
             }
@@ -1795,7 +1813,7 @@ namespace Rts.Ai
             foreach (JsonValue item in items)
             {
                 item.RejectUnknownKeys("id", "weight", "build_order", "composition", "handover_seconds", "expand_at_seconds", "early_expansion_seconds",
-                    "attack_army_supply", "attack_min_supply");
+                    "attack_army_supply", "attack_min_supply", "research_first");
                 // The opening's ID.
                 string id = item.RequireNonEmptyString("id");
                 if (id.Length > 48 || !IsOpeningId(id))
@@ -1856,9 +1874,44 @@ namespace Rts.Ai
                         }
                     }
                 }
+                // Rule RF: unit IDs researched first in this opening, in list order. Unit: unit IDs. Range: 0 to 8 distinct, each in the composition with weight above 0 and with a research item among its requires.
+                List<string> researchFirst = new List<string>();
+                if (item.TryGetMember("research_first", out JsonValue? firstNode))
+                {
+                    // JSON array items of research_first. Range: 0 to 8 (checked below).
+                    IReadOnlyList<JsonValue> firstItems = firstNode.Items;
+                    if (firstItems.Count > 8)
+                    {
+                        throw firstNode.Fail("research_first holds " + firstItems.Count + " units; at most 8 are allowed");
+                    }
+                    foreach (JsonValue firstItem in firstItems)
+                    {
+                        // The unit ID named. Range: a key of the composition.
+                        string unitId = firstItem.AsString();
+                        if (researchFirst.Contains(unitId))
+                        {
+                            throw firstItem.Fail("research_first names '" + unitId + "' twice");
+                        }
+                        if (!composition.TryGetValue(unitId, out int firstWeight) || firstWeight <= 0)
+                        {
+                            throw firstItem.Fail("research_first names '" + unitId + "', which is not in this opening's composition with a weight above 0");
+                        }
+                        // True when some requirement of the unit is a research item.
+                        bool hasResearch = false;
+                        foreach (string required in content.Units[unitId].Economy.Requires)
+                        {
+                            hasResearch |= content.Researches.ContainsKey(required);
+                        }
+                        if (!hasResearch)
+                        {
+                            throw firstItem.Fail("research_first names '" + unitId + "', which requires no research item");
+                        }
+                        researchFirst.Add(unitId);
+                    }
+                }
                 openings.Add(new AiOpening(id, weight, steps.AsReadOnly(), composition, item.RequireInt("handover_seconds", 0, 3600),
                     item.RequireFix64("expand_at_seconds", "0", "1800"), item.RequireFix64("early_expansion_seconds", "0", "1800"),
-                    item.RequireInt("attack_army_supply", 1, 200), item.RequireInt("attack_min_supply", 1, 200)));
+                    item.RequireInt("attack_army_supply", 1, 200), item.RequireInt("attack_min_supply", 1, 200), researchFirst.AsReadOnly()));
             }
             if (openings.Count > 0 && totalWeight <= 0)
             {
