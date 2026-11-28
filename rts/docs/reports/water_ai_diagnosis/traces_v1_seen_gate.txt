@@ -1,0 +1,47 @@
+# rts/docs/reports/water_ai_diagnosis/traces_v1_seen_gate.txt: the same table as traces_v1.txt with the trial attack gate (sighted enemy army supply at least 8, both AIs) switched on through RTS_SEEN=8 in the scratch build. README.md section B.4. Part of rts/docs/reports/water_ai_diagnosis.
+g opening | base first attack decision | v1 first attack decision | base adv at v1 tick | turret1 base/v1 | W lost 150-300 base/v1 | S lost base/v1 | W army 180/300 base -> v1
+0 grasper_pressure | 228s sup23 adv11.4 seen9 | 228s sup30 adv14.9 seen8 | 0.05 (sup21, air in model: True) | 123 187 | 17 43 | 3 7 | 14 32 -> 16 9
+1 fast_expand | 228s sup20 adv6.0 seen11 | 234s sup20 adv7.9 seen9 | 5.96 (sup20, air in model: True) | 132 192 | 29 17 | 12 11 | 13 25 -> 15 30
+2 standard | 267s sup14 adv4.3 seen14 | 248s sup14 adv5.3 seen12 | 0.00 (sup1, air in model: True) | 135 187 | 23 32 | 4 10 | 8 25 -> 11 17
+3 grasper_pressure | 296s sup25 adv6.1 seen18 | 206s sup16 adv8.2 seen9 | 0.06 (sup8, air in model: True) | 133 184 | 3 32 | 2 11 | 11 33 -> 16 22
+4 standard | 289s sup29 adv32.4 seen8 | 243s sup29 adv17.2 seen9 | 0.09 (sup22, air in model: True) | 124 173 | 7 21 | 2 9 | 12 34 -> 13 28
+5 leviathan_tech | 300s sup25 adv3.0 seen34 | 264s sup30 adv22.3 seen12 | 0.15 (sup16, air in model: True) | 131 186 | 5 17 | 4 4 | 8 32 -> 10 30
+6 leviathan_tech | 237s sup17 adv3.6 seen15 | 228s sup16 adv6.2 seen8 | 0.00 (sup2, air in model: True) | 121 190 | 15 32 | 6 3 | 8 24 -> 9 20
+7 fast_expand | 232s sup26 adv12.4 seen10 | 234s sup22 adv6.8 seen10 | 12.37 (sup26, air in model: True) | 132 211 | 29 11 | 1 3 | 13 25 -> 15 41
+8 leviathan_tech | 340s sup34 adv14.1 seen22 | 230s sup17 adv6.5 seen13 | 0.16 (sup14, air in model: True) | 130 184 | 5 18 | 2 7 | 8 28 -> 9 32
+9 standard | 238s sup16 adv3.6 seen10 | 242s sup22 adv8.7 seen9 | 3.61 (sup16, air in model: True) | 101 203 | 21 34 | 5 8 | 12 29 -> 15 14
+10 leviathan_tech | 239s sup21 adv3.6 seen8 | 211s sup18 adv5.3 seen11 | 0.07 (sup9, air in model: True) | 121 181 | 10 38 | 5 5 | 9 31 -> 10 12
+11 grasper_pressure | 233s sup22 adv10.6 seen9 | 206s sup22 adv2.1 seen11 | 0.02 (sup15, air in model: True) | 124 178 | 19 17 | 8 5 | 14 26 -> 16 33
+12 standard | 236s sup15 adv3.1 seen13 | 207s sup16 adv4.6 seen9 | 0.04 (sup10, air in model: True) | 122 189 | 17 28 | 12 5 | 11 28 -> 13 22
+13 standard | 322s sup24 adv17.2 seen9 | 274s sup21 adv8.9 seen11 | 26.69 (sup29, air in model: True) | 101 205 | 5 16 | 5 5 | 11 40 -> 14 21
+14 fast_expand | 264s sup22 adv4.2 seen17 | 237s sup20 adv7.6 seen11 | 0.03 (sup13, air in model: True) | 119 191 | 17 24 | 17 14 | 12 30 -> 13 28
+15 leviathan_tech | 312s sup32 adv23.9 seen15 | 241s sup16 adv5.2 seen13 | 0.14 (sup21, air in model: True) | 131 187 | 4 8 | 1 10 | 8 32 -> 9 32
+16 standard | 248s sup21 adv5.9 seen14 | 222s sup22 adv9.8 seen9 | 0.06 (sup12, air in model: True) | 124 202 | 18 40 | 6 3 | 12 25 -> 12 9
+17 standard | 322s sup23 adv8.6 seen15 | 282s sup35 adv25.3 seen10 | 0.02 (sup8, air in model: True) | 101 183 | 19 20 | 9 1 | 9 26 -> 13 18
+18 leviathan_tech | 295s sup27 adv11.1 seen19 | 293s sup35 adv16.0 seen18 | 0.09 (sup26, air in model: True) | 130 184 | 6 6 | 7 4 | 8 34 -> 10 35
+19 leviathan_tech | 272s sup26 adv58.1 seen9 | 234s sup24 adv15.5 seen11 | 100.00 (sup17, air in model: True) | 131 209 | 12 28 | 6 3 | 8 25 -> 12 22
+20 fast_expand | 264s sup20 adv2.7 seen21 | 234s sup20 adv6.5 seen11 | 0.02 (sup9, air in model: True) | 119 190 | 21 19 | 7 13 | 12 26 -> 13 36
+21 fast_expand | 236s sup22 adv6.3 seen8 | 218s sup20 adv9.1 seen12 | 0.03 (sup14, air in model: True) | 141 192 | 22 47 | 5 7 | 12 22 -> 14 2
+22 grasper_pressure | 228s sup23 adv11.4 seen9 | 232s sup28 adv1.7 seen18 | 11.41 (sup23, air in model: True) | 123 187 | 27 38 | 3 2 | 14 22 -> 16 15
+23 leviathan_tech | - | 218s sup22 adv10.1 seen10 | 0.08 (sup15, air in model: True) | 122 195 | 3 16 | 5 8 | 9 35 -> 10 34
+24 fast_expand | 242s sup21 adv6.2 seen14 | 217s sup20 adv7.0 seen8 | 0.07 (sup20, air in model: True) | 119 189 | 28 28 | 15 11 | 13 21 -> 13 27
+25 leviathan_tech | 312s sup32 adv23.8 seen15 | 241s sup16 adv5.2 seen13 | 0.14 (sup21, air in model: True) | 131 187 | 4 8 | 1 10 | 8 32 -> 9 32
+26 leviathan_tech | 321s sup30 adv4.9 seen31 | 211s sup18 adv5.3 seen11 | 0.07 (sup9, air in model: True) | 121 181 | 3 33 | 5 9 | 8 35 -> 10 16
+27 leviathan_tech | 236s sup23 adv12.8 seen10 | 208s sup16 adv1.4 seen9 | 0.03 (sup9, air in model: True) | 122 181 | 7 22 | 3 2 | 9 33 -> 10 26
+28 fast_expand | 264s sup22 adv4.2 seen17 | 233s sup20 adv5.4 seen13 | 0.03 (sup12, air in model: True) | 119 190 | 17 32 | 17 6 | 12 30 -> 13 23
+29 grasper_pressure | 291s sup30 adv18.6 seen12 | 306s sup31 adv63.8 seen9 | 18.60 (sup30, air in model: True) | 133 291 | 9 2 | 2 3 | 12 38 -> 17 41
+30 leviathan_tech | 293s sup28 adv13.3 seen11 | 226s sup19 adv9.1 seen8 | 0.08 (sup19, air in model: True) | 121 203 | 6 21 | 4 8 | 9 35 -> 10 23
+31 standard | 230s sup20 adv8.9 seen10 | 221s sup14 adv4.7 seen8 | 0.08 (sup17, air in model: True) | 101 194 | 14 22 | 4 12 | 12 27 -> 15 25
+32 fast_expand | 253s sup25 adv7.9 seen14 | 234s sup20 adv6.1 seen13 | 0.03 (sup11, air in model: True) | 121 188 | 19 27 | 3 13 | 12 22 -> 13 22
+33 standard | 354s sup36 adv33.9 seen11 | 208s sup16 adv6.0 seen8 | 0.06 (sup14, air in model: True) | 101 198 | 6 29 | 3 8 | 11 35 -> 14 22
+34 leviathan_tech | 237s sup17 adv3.6 seen15 | 228s sup16 adv6.2 seen8 | 0.00 (sup2, air in model: True) | 121 190 | 17 28 | 6 7 | 8 24 -> 9 23
+35 grasper_pressure | 216s sup19 adv5.1 seen12 | 224s sup20 adv8.3 seen9 | 5.09 (sup19, air in model: True) | 124 300 | 16 28 | 7 2 | 15 34 -> 15 31
+first attack decision s median base 263.95 v1 231.2  v1 earlier in 30 later 6
+first decision before 210s: base 0 v1 5
+supply at first decision median base 23 v1 20.0
+seen enemy supply at first decision: zero in base 0 of 35 ; v1 0 of 36
+base adv at v1 first-decision tick < 1.3 with air in model: 28
+W army lost 150-300 median base 15.5 v1 25.5  v1 more in 29 fewer 5
+S army lost 150-300 median base 5.0 v1 7.0
+turret ordered by 300s: base 71 v1 84  first turret median s base 123.45 v1 189.95
+first turret before 150 s: base 36 v1 0
