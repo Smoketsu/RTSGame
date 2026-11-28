@@ -1,0 +1,146 @@
+# rts/docs/reports/water_ai_diagnosis/diag.patch: scratch diagnostic instrumentation used for this report (stderr logging of each Water think behind RTS_DIAG, and the trial rules behind RTS_UP, RTS_UP2, RTS_SEEN and RTS_COMMIT). Applied only to a scratch copy of rts/src/Ai at 872bd1d; never apply it to the repository. Part of rts/docs/reports/water_ai_diagnosis (README.md).
+diff -ru rts/src/Ai/AiBrain.cs rts/src/Ai/AiBrain.cs
+--- rts/src/Ai/AiBrain.cs	2026-11-28 14:52:05.080152870 +0000
++++ rts/src/Ai/AiBrain.cs	2026-11-28 15:14:23.000000000 +0000
+@@ -272,10 +272,12 @@
+             turn.Expand();
+             turn.TrainWorkers();
+             turn.Scout();
++            string diagPre = turn.DiagPre();
+             turn.Produce();
+             turn.ExtraProducer();
+             turn.BudgetClose();
+             turn.Army();
++            if (System.Environment.GetEnvironmentVariable("RTS_DIAG") != null && plan.FactionId == System.Environment.GetEnvironmentVariable("RTS_DIAG")) { System.Console.Error.WriteLine(diagPre + " | " + turn.Diag); }
+             return intents;
+         }
+ 
+@@ -1986,6 +1988,7 @@
+                     }
+                     return false;
+                 }
++                Diag += "BUILD:" + definition.Id + "/q" + queue + " ";
+                 if (Emit(AiIntent.Build(builder.Id, definition.Id, x, y)))
+                 {
+                     Pay(definition, queue);
+@@ -2532,8 +2535,10 @@
+                         }
+                         _reserveRare += research.CostRare;
+                     }
++                    Diag += "RESWAIT:" + research.Id + " ";
+                     return false;
+                 }
++                Diag += "RESBUY:" + research.Id + " ";
+                 if (!Emit(AiIntent.Train(researcher.Id, research.Id)))
+                 {
+                     return false;
+@@ -3566,6 +3571,26 @@
+             }
+ 
+             /// <summary>Rule 5 (rule P of skirmish_ai_v2.md): buys the composition unit the mix needs most, one producer at a time.</summary>
++            public string Diag = "";
++            public string DiagPre()
++            {
++                System.Text.StringBuilder b = new System.Text.StringBuilder();
++                b.Append("DIAG t=").Append(_view.Tick).Append(" c=").Append(_common).Append(" r=").Append(_rare).Append(" resC=").Append(_reserveCommon).Append(" resR=").Append(_reserveRare).Append(" inc=").Append(_income ? 1 : 0);
++                b.Append(" mix=");
++                foreach (var kv in _composition) { if (kv.Value > 0) b.Append(kv.Key.Replace("water.", "").Replace("skai.", "")).Append(':').Append(kv.Value).Append(','); }
++                b.Append(" own=");
++                SortedDictionary<string,int> cnt = new SortedDictionary<string,int>(StringComparer.Ordinal);
++                foreach (AiUnitView u in _view.OwnUnits) { if (u.IsArmy && !u.IsUnderConstruction) { cnt.TryGetValue(u.Definition.Id, out int n); cnt[u.Definition.Id] = n + 1; } }
++                foreach (var kv in cnt) b.Append(kv.Key.Replace("water.", "").Replace("skai.", "")).Append(':').Append(kv.Value).Append(',');
++                b.Append(" prod=");
++                foreach (AiUnitView u in _view.OwnUnits) { if (u.IsStructure && (u.Definition.Economy.Trains.Count > 0 || u.Definition.Economy.Researches.Count > 0) && !u.IsHq) { b.Append(u.Definition.Id.Replace("water.", "").Replace("skai.", "")).Append(u.IsUnderConstruction ? "(uc)" : "").Append('['); foreach (string q in u.Queue) b.Append(q.Replace("water.", "").Replace("skai.", "")).Append(' '); b.Append("],"); } }
++                b.Append(" done=");
++                foreach (string d in _view.OwnResearched) b.Append(d.Replace("water.", "").Replace("skai.", "")).Append(',');
++                foreach (var kv in _composition) { if (kv.Value > 0) { string? m = FirstUnmetRequirement(_view.Content.Units[kv.Key]); if (m != null) b.Append(" need[").Append(kv.Key.Replace("water.", "")).Append("]=").Append(m.Replace("water.", "")); } }
++                b.Append(" stance=").Append(_memory.Stance);
++                return b.ToString();
++            }
++
+             public void Produce()
+             {
+                 // Own count per composition unit, queued included, in ordinal order. Unit: units.
+@@ -3616,8 +3641,15 @@
+                     }
+                     // The most needed candidate, or null when none.
+                     string? choice = PickByDeficit(_composition, _counts, id => candidates.Contains(id));
++                    string? commitEnv = System.Environment.GetEnvironmentVariable("RTS_COMMIT");
++                    if (commitEnv != null && _memory.CommitUnit != null)
++                    {
++                        if (_view.Tick > _memory.CommitUntil) { _memory.CommitUnit = null; }
++                        else if (candidates.Contains(_memory.CommitUnit)) { choice = _memory.CommitUnit; }
++                    }
+                     if (choice == null)
+                     {
++                        Diag += "none{" + string.Join(",", candidates) + "} ";
+                         return;
+                     }
+                     // The lowest-ID free producer of the choice (never null: the choice came from the candidates).
+@@ -3647,8 +3679,12 @@
+                         }
+                         _reserveCommon += definition.CostCommon;
+                         _reserveRare += definition.CostRare;
++                        if (System.Environment.GetEnvironmentVariable("RTS_COMMIT") != null && _memory.CommitUnit == null) { _memory.CommitUnit = choice; _memory.CommitUntil = _view.Tick + _view.SecondsToTicks(Fix64.Parse(System.Environment.GetEnvironmentVariable("RTS_COMMIT")!)); }
++                        Diag += "WAIT:" + choice + "{" + string.Join(",", candidates) + "} ";
+                         return;
+                     }
++                    Diag += "BUY:" + choice + "{" + string.Join(",", candidates) + "} ";
++                    if (choice == _memory.CommitUnit) { _memory.CommitUnit = null; }
+                     if (!Emit(AiIntent.Train(producer.Id, choice)))
+                     {
+                         return;
+diff -ru rts/src/Ai/AiBrainFight.cs rts/src/Ai/AiBrainFight.cs
+--- rts/src/Ai/AiBrainFight.cs	2026-11-28 14:52:05.400152889 +0000
++++ rts/src/Ai/AiBrainFight.cs	2026-11-28 15:40:54.721485918 +0000
+@@ -192,7 +192,24 @@
+                     return false;
+                 }
+                 // The enemy model at its full or undefended strength, plus the defences near the target.
+-                List<FightEntry> enemy = AiFight.Merge(AiFight.Scaled(_enemies, undefended ? _profile.UndefendedArmyShare : Fix64.One), DefenceEntriesNear(target));
++                List<FightEntry> modelUp = _enemies;
++                string? upEnv = System.Environment.GetEnvironmentVariable("RTS_UP");
++                if (upEnv != null)
++                {
++                    Fix64 modelSupply = Fix64.Zero;
++                    foreach (FightEntry e in _enemies) { modelSupply += e.Count * Fix64.FromInt(_view.SupplyOf(e.Definition)); }
++                    Fix64 floorSupply = Fix64.Parse(upEnv) * Fix64.FromInt(armySupply);
++                    if (modelSupply > Fix64.Zero && modelSupply < floorSupply) { modelUp = AiFight.Scaled(_enemies, floorSupply / modelSupply); }
++                }
++                List<FightEntry> enemy = AiFight.Merge(AiFight.Scaled(modelUp, undefended ? _profile.UndefendedArmyShare : Fix64.One), DefenceEntriesNear(target));
++                string? up2 = System.Environment.GetEnvironmentVariable("RTS_UP2");
++                if (up2 != null)
++                {
++                    Fix64 es = Fix64.Zero;
++                    foreach (FightEntry e in enemy) { if (e.Definition.Economy.FootprintTiles == 0) es += e.Count * Fix64.FromInt(_view.SupplyOf(e.Definition)); }
++                    Fix64 fl = Fix64.Parse(up2) * Fix64.FromInt(armySupply);
++                    if (es > Fix64.Zero && es < fl) { List<FightEntry> mob = new List<FightEntry>(); List<FightEntry> st = new List<FightEntry>(); foreach (FightEntry e in enemy) { if (e.Definition.Economy.FootprintTiles == 0) mob.Add(e); else st.Add(e); } enemy = AiFight.Merge(AiFight.Scaled(mob, fl / es), st); }
++                }
+                 // True when at least one entry has a count (the information test).
+                 bool informed = false;
+                 foreach (FightEntry entry in enemy)
+@@ -207,6 +224,12 @@
+                 FightPrediction prediction = PredictFight(FightPredictor.Group(army), enemy, IsUphill(target, RallyPoint()));
+                 win = (prediction.AWins && prediction.Advantage >= AttackMinAdvantage(_profile, _memory) && armySupply >= AttackMinSupply(_profile, _memory, _view.Tick))
+                     || armySupply >= _profile.AttackForceSupply;
++                Fix64 seenSup = Fix64.Zero;
++                foreach (KeyValuePair<string, Fix64> sc in AiIntel.SeenCounts(_view, _profile, _memory)) { if (_view.Content.Units.TryGetValue(sc.Key, out Rts.Sim.Units.UnitDefinition? sd)) seenSup += sc.Value * Fix64.FromInt(_view.SupplyOf(sd)); }
++                string? seenEnv = System.Environment.GetEnvironmentVariable("RTS_SEEN");
++                if (seenEnv != null && win && armySupply < _profile.AttackForceSupply && seenSup < Fix64.Parse(seenEnv)) { win = false; }
++                Diag += "SEEN=" + seenSup.ToString() + " ";
++                Diag += "ATKPRED:adv=" + prediction.Advantage.ToString() + ",sup=" + armySupply + ",win=" + win + ",enemy=" + string.Join("+", enemy.ConvertAll(e => e.Definition.Id.Replace("skai.", "") + "x" + e.Count.ToString())) + " ";
+                 return true;
+             }
+ 
+diff -ru rts/src/Ai/AiMemory.cs rts/src/Ai/AiMemory.cs
+--- rts/src/Ai/AiMemory.cs	2026-11-28 14:52:06.096152931 +0000
++++ rts/src/Ai/AiMemory.cs	2026-11-28 15:14:23.000000000 +0000
+@@ -97,6 +97,8 @@
+ 
+         /// <summary>Current army stance.</summary>
+         public AiStance Stance { get; set; } = AiStance.Massing;
++        public string? CommitUnit;
++        public int CommitUntil;
+ 
+         /// <summary>Army supply needed for the next attack (attack_army_supply plus jitter), or -1 before the first draw. Unit: supply. Range: -1, or 1 to 240.</summary>
+         public int AttackThreshold { get; set; } = -1;
