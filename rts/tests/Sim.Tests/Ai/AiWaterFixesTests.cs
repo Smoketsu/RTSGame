@@ -100,6 +100,11 @@ namespace Rts.Sim.Tests.Ai
         }
 
         /// <summary>Spawns a unit with a script command, steps once and returns its ID.</summary>
+        /// <param name="sim">The running match. Unit: none (object).</param>
+        /// <param name="definition">Unit definition ID. Unit: text. Range: a unit of the data set.</param>
+        /// <param name="owner">The owning player slot. Unit: player. Range: P0 or P1.</param>
+        /// <param name="x">Tile x of the spawn. Unit: tiles (decimal text). Range: inside the map.</param>
+        /// <param name="y">Tile y of the spawn. Unit: tiles (decimal text). Range: inside the map.</param>
         private EntityId Spawn(Simulation sim, string definition, PlayerId owner, string x, string y)
         {
             sim.Submit(new SpawnUnitCommand(sim.Clock.Tick, PlayerId.None, _sequence++, definition, owner, new FixVec2(Fix64.Parse(x), Fix64.Parse(y))));
@@ -135,6 +140,7 @@ namespace Rts.Sim.Tests.Ai
                 new PlayerSetup(P0, new TeamId(0), "water", "A"),
                 new PlayerSetup(P1, new TeamId(1), "skai", "B"),
             };
+            // The match of this case. Unit: none (object).
             Simulation sim = new Simulation(new SimulationConfig(Data.CreateMatchSettings(1234), Data.Content, players,
                 BuiltInMechanics.CreateRegistry(), Data.Tuning, Data.RequireMap("greybox_1v1")));
             sim.Start();
@@ -177,6 +183,10 @@ namespace Rts.Sim.Tests.Ai
         }
 
         /// <summary>Decides for P0 on a fresh view with a fresh generator.</summary>
+        /// <param name="sim">The running match. Unit: none (object).</param>
+        /// <param name="profile">The AI profile. Unit: none (object).</param>
+        /// <param name="plan">The faction plan the think uses. Unit: none (object).</param>
+        /// <param name="memory">The AI memory, changed by the think. Unit: none (object).</param>
         private static List<AiIntent> Decide(Simulation sim, AiProfile profile, AiFactionPlan plan, AiMemory memory)
         {
             if (memory.AttackThreshold < 0)
@@ -187,18 +197,24 @@ namespace Rts.Sim.Tests.Ai
         }
 
         /// <summary>The Train intents of one definition.</summary>
+        /// <param name="intents">The think's intents. Unit: intents.</param>
+        /// <param name="definition">Unit definition ID. Unit: text. Range: a unit of the data set.</param>
         private static int Trains(List<AiIntent> intents, string definition)
         {
             return intents.FindAll(i => i.Kind == AiIntentKind.Train && i.DefinitionId == definition).Count;
         }
 
         /// <summary>The intents as text (kind, unit, definition, tile, point), for equality checks.</summary>
+        /// <param name="intents">The think's intents. Unit: intents.</param>
         private static string Key(List<AiIntent> intents)
         {
             return string.Join(";", intents.ConvertAll(i => i.Kind + ":" + i.Unit.Value + ":" + i.DefinitionId + ":" + i.TileX + "," + i.TileY + ":" + i.Point.X + "," + i.Point.Y));
         }
 
         /// <summary>The Plan for the rule HC cases: Shellback (A) and Grasper (B) with the given weights.</summary>
+        /// <param name="profile">The profile whose Water plan is copied. Unit: none (object).</param>
+        /// <param name="a">Weight of A. Unit: weight. Range: 0 to 1000.</param>
+        /// <param name="b">Weight of B. Unit: weight. Range: 0 to 1000.</param>
         private static AiFactionPlan Mix(AiProfile profile, int a, int b)
         {
             return Plan(profile, ("water.shellback", a), ("water.grasper", b));
@@ -216,11 +232,12 @@ namespace Rts.Sim.Tests.Ai
         /// <summary>The same hand-made profile with the key absent.</summary>
         private static AiProfile HcOff => Hand("aggressive_s5");
 
-        /// <summary>
-        /// Think 1 of the HC cases at tick 600: A is the head (deficit 1500 against -500), the bank 150 cannot pay its 175. Returns the memory after the think; the intents go to <paramref name="first"/>.
-        /// </summary>
+        /// <summary>Think 1 of the HC cases at tick 600: A is the head (deficit 1500 against -500), the bank 150 cannot pay its 175. Returns the intents; the commitment is left in <paramref name="memory"/>.</summary>
+        /// <param name="profile">The profile with rule HC on. Unit: none (object).</param>
+        /// <param name="memory">The AI memory, changed by the think. Unit: none (object).</param>
         private List<AiIntent> HcThink1(AiProfile profile, AiMemory memory)
         {
+            // The match of this case. Unit: none (object).
             Simulation sim = Scene(600, 150, graspers: 2);
             return Decide(sim, profile, Mix(profile, 500, 500), memory);
         }
@@ -283,6 +300,7 @@ namespace Rts.Sim.Tests.Ai
                 // The line before the removed research_first line carries a trailing comma the baseline lacks.
                 Assert.That(kept[i].TrimEnd(','), Is.EqualTo(baseline[i].TrimEnd(',')), "line " + (i + 1));
             }
+            // The shipped candidate. Unit: none (object).
             AiProfile candidate = AiProfile.FromDataSet(Data, Candidate);
             Assert.That(candidate.ProductionCommitSeconds, Is.EqualTo(Fix64.FromInt(20)));
             Assert.That(candidate.AttackMinSeenSupply, Is.EqualTo(8));
@@ -346,7 +364,9 @@ namespace Rts.Sim.Tests.Ai
         [Test]
         public void WF4_HcHoldsTheHead()
         {
+            // The AI memory carried across the thinks of this case. Unit: none (object).
             AiMemory memory = new AiMemory { AttackThreshold = 8 };
+            // Intents of this think. Unit: intents.
             List<AiIntent> first = HcThink1(HcOn, memory);
             Assert.That(Trains(first, A) + Trains(first, B), Is.EqualTo(0), Key(first));
             Assert.That(memory.CommitUnitId, Is.EqualTo(A));
@@ -355,11 +375,15 @@ namespace Rts.Sim.Tests.Ai
             int thinkTick = 600;
             // Think 2: weights {A: 200, B: 800}, no Graspers, 160 common.
             AiProfile on = HcOn;
+            // Intents of this think. Unit: intents.
             List<AiIntent> second = Decide(Scene(thinkTick + 100, 160), on, Mix(on, 200, 800), memory);
             Assert.That(Trains(second, B), Is.EqualTo(0), Key(second));
             Assert.That(memory.CommitUnitId, Is.EqualTo(A));
+            // The held money: no army unit at all is bought (the 160 common would pay B's 100), so A's 175 stays reserved.
+            Assert.That(second.FindAll(i => i.Kind == AiIntentKind.Train && i.DefinitionId != "water.tender"), Is.Empty, Key(second));
             // The key absent: the same think trains B.
             AiProfile off = HcOff;
+            // Intents of this think. Unit: intents.
             List<AiIntent> baseline = Decide(Scene(thinkTick + 100, 160), off, Mix(off, 200, 800), new AiMemory { AttackThreshold = 8 });
             Assert.That(Trains(baseline, B), Is.EqualTo(1), Key(baseline));
         }
@@ -368,12 +392,21 @@ namespace Rts.Sim.Tests.Ai
         [Test]
         public void WF5_HcExpires()
         {
+            // The AI memory carried across the thinks of this case. Unit: none (object).
             AiMemory memory = new AiMemory { AttackThreshold = 8 };
+            // The hand-made profile with rule HC on. Unit: none (object).
             AiProfile on = HcOn;
             HcThink1(on, memory);
             Assert.That(memory.CommitUnitId, Is.EqualTo(A));
             // Tick of the first commitment's window end. Unit: ticks.
             int firstEnd = memory.CommitUntilTick;
+            // Intents of this think. Unit: intents.
+            // At the last tick of the window the commitment still holds: A stays the head and nothing is bought with its money.
+            // Intents of the think at the last tick of the window. Unit: intents.
+            List<AiIntent> atEnd = Decide(Scene(firstEnd, 160), on, Mix(on, 200, 800), memory);
+            Assert.That(memory.CommitUnitId, Is.EqualTo(A));
+            Assert.That(memory.CommitUntilTick, Is.EqualTo(firstEnd));
+            Assert.That(Trains(atEnd, B), Is.EqualTo(0), Key(atEnd));
             List<AiIntent> second = Decide(Scene(firstEnd + 1, 160), on, Mix(on, 200, 800), memory);
             Assert.That(Trains(second, B), Is.EqualTo(1), Key(second));
             // The old commitment was cleared first; A, still the head after B was bought, was committed again with a new window (rule HC step 3).
@@ -384,7 +417,9 @@ namespace Rts.Sim.Tests.Ai
         [Test]
         public void WF6_HcReleasedOnPurchase()
         {
+            // The AI memory carried across the thinks of this case. Unit: none (object).
             AiMemory memory = new AiMemory { AttackThreshold = 8 };
+            // The hand-made profile with rule HC on. Unit: none (object).
             AiProfile on = HcOn;
             HcThink1(on, memory);
             // Equal weights and no units: both are deficit 500, so by deficit alone the ordinally lower Grasper would go first; the commitment puts A first.
@@ -399,9 +434,12 @@ namespace Rts.Sim.Tests.Ai
         [Test]
         public void WF7_HcSkippedWhenNotACandidate()
         {
+            // The AI memory carried across the thinks of this case. Unit: none (object).
             AiMemory memory = new AiMemory { AttackThreshold = 8 };
+            // The hand-made profile with rule HC on. Unit: none (object).
             AiProfile on = HcOn;
             HcThink1(on, memory);
+            // Intents of this think. Unit: intents.
             List<AiIntent> second = Decide(Scene(memory.CommitUntilTick - 300, 160, forgeBusy: true), on, Mix(on, 200, 800), memory);
             Assert.That(Trains(second, B), Is.EqualTo(1), Key(second));
             Assert.That(memory.CommitUnitId, Is.EqualTo(A));
@@ -411,9 +449,12 @@ namespace Rts.Sim.Tests.Ai
         [Test]
         public void WF8_HcDroppedWhenOutOfTheMix()
         {
+            // The AI memory carried across the thinks of this case. Unit: none (object).
             AiMemory memory = new AiMemory { AttackThreshold = 8 };
+            // The hand-made profile with rule HC on. Unit: none (object).
             AiProfile on = HcOn;
             HcThink1(on, memory);
+            // Intents of this think. Unit: intents.
             List<AiIntent> second = Decide(Scene(memory.CommitUntilTick - 300, 160), on, Mix(on, 0, 800), memory);
             Assert.That(memory.CommitUnitId, Is.Empty);
             Assert.That(Trains(second, B), Is.EqualTo(1), Key(second));
@@ -423,10 +464,15 @@ namespace Rts.Sim.Tests.Ai
         [Test]
         public void WF9_HcNoIncome()
         {
+            // The AI memory carried across the thinks of this case. Unit: none (object).
             AiMemory memory = new AiMemory { AttackThreshold = 8 };
+            // The hand-made profile with rule HC on. Unit: none (object).
             AiProfile on = HcOn;
+            // The hand-made profile with the key absent. Unit: none (object).
             AiProfile off = HcOff;
+            // Intents of this think. Unit: intents.
             List<AiIntent> withKey = Decide(Scene(600, 150, income: false, graspers: 2), on, Mix(on, 500, 500), memory);
+            // Intents of this think. Unit: intents.
             List<AiIntent> without = Decide(Scene(600, 150, income: false, graspers: 2), off, Mix(off, 500, 500), new AiMemory { AttackThreshold = 8 });
             Assert.That(memory.CommitUnitId, Is.Empty);
             Assert.That(Key(withKey), Is.EqualTo(Key(without)));
@@ -440,17 +486,24 @@ namespace Rts.Sim.Tests.Ai
         /// <param name="sim">The match the stream is made for. Unit: none (object).</param>
         private static AiVariety Opening(string text, out AiProfile profile, Simulation sim)
         {
+            // The hand-made profile before the opening is forced. Unit: none (object).
             AiProfile hand = text == "keep" ? Hand(Candidate) : Hand(Candidate, "[\"water.leviathan\"]", "[]");
             profile = hand.WithForcedOpenings(new Dictionary<string, string> { { "water", "water_leviathan_tech" } });
             return AiVariety.Create(profile, profile.RequireFaction("water"), 7UL, sim.Clock.TicksPerSecond);
         }
 
         /// <summary>The research item the think trains, or "-".</summary>
+        /// <param name="tick">Tick the match is stepped to. Unit: ticks. Range: 100 upward.</param>
+        /// <param name="text">"keep" leaves research_first in the opening, "drop" empties it. Unit: text. Range: keep or drop.</param>
         private string ResearchTrained(int tick, string text)
         {
+            // The match of this case. Unit: none (object).
             Simulation sim = Scene(tick, 100, rare: 300, workshop: true);
+            // The drawn opening stream of the forced profile. Unit: none (object).
             AiVariety variety = Opening(text, out AiProfile profile, sim);
+            // The AI memory carried across the thinks of this case. Unit: none (object).
             AiMemory memory = new AiMemory { AttackThreshold = 8, Variety = variety };
+            // Intents of this think. Unit: intents.
             List<AiIntent> intents = Decide(sim, profile, profile.RequireFaction("water"), memory);
             // The first Train intent for a research item. Range: a water research ID or null.
             AiIntent? found = intents.Find(i => i.Kind == AiIntentKind.Train && i.DefinitionId.EndsWith("_plans", StringComparison.Ordinal));
@@ -484,6 +537,7 @@ namespace Rts.Sim.Tests.Ai
                 new PlayerSetup(P0, new TeamId(0), "skai", "A"),
                 new PlayerSetup(P1, new TeamId(1), "water", "B"),
             };
+            // The match of this case. Unit: none (object).
             Simulation sim = new Simulation(new SimulationConfig(Data.CreateMatchSettings(1234), Data.Content, players,
                 BuiltInMechanics.CreateRegistry(), Data.Tuning, Data.RequireMap("greybox_1v1")));
             sim.Start();
@@ -499,6 +553,13 @@ namespace Rts.Sim.Tests.Ai
         }
 
         /// <summary>Puts a known enemy structure in the memory.</summary>
+        /// <param name="memory">The memory that receives it. Unit: none (object).</param>
+        /// <param name="id">Entity ID number of the structure. Unit: id. Range: 900 upward.</param>
+        /// <param name="definition">Structure definition ID. Unit: text. Range: a water structure.</param>
+        /// <param name="x">Tile x. Unit: tiles (decimal text). Range: inside the map.</param>
+        /// <param name="y">Tile y. Unit: tiles (decimal text). Range: inside the map.</param>
+        /// <param name="tick">Tick last seen. Unit: ticks. Range: 0 upward.</param>
+        /// <param name="health">Health fraction when last seen. Unit: fraction. Range: 0 to 1.</param>
         private static void Know(AiMemory memory, int id, string definition, string x, string y, int tick, Fix64 health)
         {
             memory.KnownEnemyStructures[new EntityId((uint)id)] = new KnownStructure
@@ -528,9 +589,11 @@ namespace Rts.Sim.Tests.Ai
         [Test]
         public void WF12_SgGate()
         {
+            // The AI memory of this case. Unit: none (object).
             AiMemory gated = new AiMemory();
             Assert.That(SkaiThink(AiProfile.FromDataSet(Data, Candidate), 16, gated, out _), Is.EqualTo(AiStance.Massing));
             Assert.That(gated.SeenGateOpen, Is.False);
+            // The AI memory of this case. Unit: none (object).
             AiMemory open = new AiMemory();
             Assert.That(SkaiThink(AiProfile.FromDataSet(Data, "aggressive_s5"), 16, open, out _), Is.EqualTo(AiStance.Attack));
         }
@@ -540,6 +603,7 @@ namespace Rts.Sim.Tests.Ai
         public void WF13_SgLatch()
         {
             AiProfile profile = AiProfile.FromDataSet(Data, Candidate);
+            // The AI memory carried across the thinks of this case. Unit: none (object).
             AiMemory memory = new AiMemory();
             SkaiThink(profile, 16, memory, out Simulation sim);
             Assert.That(memory.SeenGateOpen, Is.False);
@@ -561,11 +625,13 @@ namespace Rts.Sim.Tests.Ai
         public void WF14_SgForceAndKill()
         {
             AiProfile profile = AiProfile.FromDataSet(Data, Candidate);
+            // The AI memory of this case. Unit: none (object).
             AiMemory forced = new AiMemory();
             Assert.That(SkaiThink(profile, 60, forced, out _), Is.EqualTo(AiStance.Attack));
             Assert.That(forced.SeenGateOpen, Is.False);
             // Rule K: the known HQ is at 10 percent health (below 0.35), seen now, and the army (16 supply) is above kill_min_army_supply.
             AiMemory kill = new AiMemory();
+            // The match of this case. Unit: none (object).
             Simulation sim = SkaiScene(16, kill);
             Know(kill, 900, "water.grand_shell", "40", "40", sim.Clock.Tick, Fix64.Parse("0.1"));
             kill.AttackThreshold = 8;
@@ -582,10 +648,12 @@ namespace Rts.Sim.Tests.Ai
         {
             // The two games' records and trace texts.
             GameRecord[] records = new GameRecord[2];
+            // The two games' trace texts. Unit: text.
             string[] traces = new string[2];
             // Game number. Range: 0 to 1.
             for (int g = 0; g < 2; g++)
             {
+                // Receives this game's trace. Unit: text.
                 StringWriter text = new StringWriter();
                 records[g] = GameRunner.Play(Data, "prototype_1v1", "skai_vs_water", 0, 20261213UL, Candidate, Candidate, 300, new GameTrace(text, 30));
                 traces[g] = text.ToString();

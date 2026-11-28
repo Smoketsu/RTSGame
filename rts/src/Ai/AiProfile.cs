@@ -1884,6 +1884,7 @@ namespace Rts.Ai
                     {
                         throw firstNode.Fail("research_first holds " + firstItems.Count + " units; at most 8 are allowed");
                     }
+                    // One element of the research_first array. Range: a JSON string.
                     foreach (JsonValue firstItem in firstItems)
                     {
                         // The unit ID named. Range: a key of the composition.
@@ -1892,12 +1893,14 @@ namespace Rts.Ai
                         {
                             throw firstItem.Fail("research_first names '" + unitId + "' twice");
                         }
+                        // Mix weight of the named unit in this opening. Unit: weight. Range: 0 to 100.
                         if (!composition.TryGetValue(unitId, out int firstWeight) || firstWeight <= 0)
                         {
                             throw firstItem.Fail("research_first names '" + unitId + "', which is not in this opening's composition with a weight above 0");
                         }
                         // True when some requirement of the unit is a research item.
                         bool hasResearch = false;
+                        // A structure or research ID the unit requires. Range: an ID of the data set.
                         foreach (string required in content.Units[unitId].Economy.Requires)
                         {
                             hasResearch |= content.Researches.ContainsKey(required);

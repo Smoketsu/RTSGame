@@ -8,6 +8,7 @@
 //      remember where enemy army units were last seen, mark enemy spawns seen empty, drop old damage reports, and update the known
 //      amount left in every field (only fields whose tile the team sees; the rest keep the last known amount). Runs even without an
 //      own HQ. Every economy rule reads "known remaining", never the live amount.
+//   0'. Rule SG (ai_water_fixes.md 2.3, only with attack_min_seen_supply above 0): right after rule 0 the latch SeenGateOpen opens once the sighted enemy army supply reaches the key; the gate itself is in PredictedAttack (rule 6).
 //   1. HQ (rule H of skirmish_ai_v2.md B.5): an Uprooted HQ that is not moving and stands within the root reach of a field with known
 //      resources is rooted. A Rooted HQ whose home fields (every field within field_max_distance_tiles of it) hold relocate_when_home_
 //      remaining_fraction or less of their start amount relocates (UprootHq, then MoveUnit to the stand-off point beside the chosen
@@ -33,8 +34,6 @@
 //      the visible enemy army units within defend_radius_tiles of its position, their mean the centre; after the raid scan the common-full test is redone, R2.1.5), the Rooted HQ joins the fixed side when the centre is within its weapon range plus raid_hq_cover_margin_tiles, and when even
 //      every candidate is predicted short the candidates hold: those farther than raid_hold_radius_tiles from home move home, the others get no order.
 //   6''. Rule DH (ai_midgame_window.md, only with use_defence_hold, which needs use_measured_defence): without an active raid, a defence predicted short holds as in rule RA step 3. Rule FK (only with fight_kite_factor below 1): every fight-decision predictor call carries the kite term of ai_kite_correction.md.
-//   0'. Rule SG (ai_water_fixes.md 2.3, only with attack_min_seen_supply above 0): right after rule 0 the latch SeenGateOpen opens once the sighted enemy army supply reaches the key; the gate itself is in PredictedAttack (rule 6).
-//   RQ-1'. Rule RF (ai_water_fixes.md 2.2): while the drawn opening is running and names research_first, rule RQ-1 considers those units first, in list order.
 //   3. Structures: (a) supply: when cap - used <= supply_buffer, the cap is below the global cap and no supply-giving structure is
 //      under construction, build supply_building; (b) build order: the first step with fewer structures (built or under
 //      construction) than its count, once supply used >= at_supply_used (later steps wait). A due structure that cannot be paid
@@ -52,6 +51,7 @@
 //   3b. Tech on demand (rule T, skirmish_ai_v3.md C.5, only when use_tech_on_demand): the counter-mix unit with the largest weight that no
 //      own structure trains gets its producer built (rule X's choice of structure) when its weight is at least tech_min_weight_share x
 //      mix_resolution and no producer of a mix unit is under construction.
+//   RQ-1'. Rule RF (ai_water_fixes.md 2.2): while the drawn opening is running and names research_first, rule RQ-1 considers those units first, in list order.
 //   3c. Static defence (rule SD, C.6, only when use_static_defence): raids on an own drop-off are logged (enemy army within defend_radius_tiles
 //      or a recent hit there; a new raid after raided_gap_seconds of quiet). A drop-off raided static_defence_after_raids times within
 //      raided_window_seconds gets one static defence (ring sites, nearest the raiders); else a layer of the enemy model with
@@ -245,8 +245,10 @@ namespace Rts.Ai
             {
                 // Rule SG: sighted enemy army supply, without implied counts. Unit: supply. Range: 0 upward.
                 Fix64 seenSupply = Fix64.Zero;
+                // One sighted enemy type and its effective count. Unit: units. Range: 0 upward.
                 foreach (KeyValuePair<string, Fix64> seen in AiIntel.SeenCounts(view, profile, memory))
                 {
+                    // Definition of the sighted type (supply source). Range: an entry of the units catalogue, or null when unknown.
                     if (view.Content.Units.TryGetValue(seen.Key, out UnitDefinition? seenDefinition))
                     {
                         seenSupply += seen.Value * Fix64.FromInt(view.SupplyOf(seenDefinition));
@@ -2418,6 +2420,7 @@ namespace Rts.Ai
                     // Rule RF: one unit ID the running opening wants researched first, in list order. Range: a key of the units catalogue.
                     foreach (string first in _memory.Variety.Opening.ResearchFirst)
                     {
+                        // Mix weight of the unit this think. Unit: weight. Range: 0 to 1000 (0 when absent).
                         if (_composition.TryGetValue(first, out int firstWeight) && firstWeight > 0)
                         {
                             considered.Add(first);
@@ -3615,6 +3618,7 @@ namespace Rts.Ai
                         }
                     }
                 }
+                // Mix weight of the committed unit this think (rule HC step 1). Unit: weight. Range: 0 to 1000; 0 when absent.
                 if (_profile.ProductionCommitSeconds > Fix64.Zero && _memory.CommitUnitId.Length > 0
                     && (_view.Tick > _memory.CommitUntilTick || !_composition.TryGetValue(_memory.CommitUnitId, out int committedWeight) || committedWeight <= 0 || !_income))
                 {
