@@ -6,7 +6,7 @@ Written 30 Nov 2026 against `main` at `db641e2`. Every number is a **placeholder
 
 ## Decision asked (three lines)
 
-1. **Skai's early air is not too strong in the window that decides the game.** From 210 to 300 s the Roc Rider does 7 percent of Skai's damage (Windrunner 63, Talon 30), and the Roc-heaviest Skai opening is Water's best matchup.
+1. **Skai's early air is not too strong in the window that decides the game.** From 210 to 300 s the Roc Rider does 7 percent of Skai's damage (Windrunner 63, Talon 30), and against the Roc-heaviest Skai opening Water holds its army about as well as against any (ratio 0.87) and is overrun latest (336 s).
 2. **Change no Skai number now.** Three cap-safe single-key variants (Roc build 40 s, Talon speed 2.3, Windrunner build 22 s) won Water 0 of 36 games each and did not raise Water's army at 300 s; nerfs big enough to matter break the soft-counter cap.
 3. **Next step is the kited Pummeler fight (AI work, Q-1).** If you still want the Roc question closed on record, section 4.2 fixes the measurement for the Roc build-time change; its stated expectation is Drop.
 
@@ -52,7 +52,7 @@ Roc Riders alive (mean): 0 at 210 s, 0.9 at 270 s, 2.4 at 300 s. Windrunners ali
 | `skai_fast_expand` | 50 | 237 | 0.79 | 296 |
 | `skai_windrunner_pressure` (no Roc in the plan) | 37 | 283 | **0.66** | 309 |
 
-Games whose first Roc came after 300 s (12) had Water's worst ratio (0.58, overrun 292 s). The Roc-heaviest opening is Water's best one.
+Games whose first Roc came after 300 s (12) had Water's worst ratio (0.58, overrun 292 s). Against the Roc-heaviest opening Water is overrun latest; the opening without Rocs in its plan is Water's worst.
 
 ### 1.4 Fight arithmetic: Skai's early units at equal value (flat sweep, 750 and 1500, both seats, Skai's view)
 
