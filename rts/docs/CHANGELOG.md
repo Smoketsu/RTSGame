@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Recorded in `STATUS.md` the developer's decision (30 Nov) to park the Water-vs-Skai AI matchup: no number change on either side.
 - Added `rts/docs/proposals/skai_early_numbers.md`: Skai's early game investigated. The Roc Rider does 7% of Skai's damage from 210 to 300 s (Windrunners 63%, Talon Marksmen 30%); three cap-safe Skai variants won Water no games in 36-game trials each. Recommends no Skai number change, with a fixed measurement plan (seed 20261219) for the Roc build-time variant. Indexed in `proposals/README.md`.
 - Added the WF-B report `rts/docs/reports/ai_water_fixes/` (seed 20261213, 72 pairs head to head): verdict Drop. Candidate `aggressive_s5_w` (rules HC, RF, SG) left Water at 0 wins, made the army ratio at 300 s WORSE (24/47/1, p 0.0086), did not raise Leviathans trained (17/21/34) and fails the response guard (RG-b). The WF-1 code is not merged; it stays on `review/ai-water-fixes-build`.
 - Added `rts/docs/reports/water_ai_diagnosis/`: why the Water AI trains no Leviathans (late unlock, then never saved for) and why more mobile anti-air collapses its 300 s army (attack timing, not spending). Traced on spent seeds; no code or data changed.
