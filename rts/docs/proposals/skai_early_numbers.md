@@ -68,3 +68,31 @@ Only the Skai mirror exists (two factions). Skai mirror games on current data: 2
 ### 1.6 Answer
 
 **Skai's early air is not out of line in the 210 to 300 s window: the Roc Rider does 7 percent of Skai's damage there and is barely on the field.** The window is won by massed Windrunners (63 percent) and Talons (30 percent) kiting a Pummeler-heavy Water army, with equal spending. At equal value without kiting those units lose to Water, so their numbers are not out of line in a straight fight; what is out of line is the outcome of the AI's kited fight, and the cause is shared between Skai's range and speed, the Pummeler's melee range, and Water's AI (it builds the kited unit most and attacks into the kite). The trials in section 3 test whether any small Skai number changes that.
+
+## 2. Candidate changes (three, one key each)
+
+Chosen from 1.2: one for the developer's hypothesis (the Roc), one for each unit that does the window's damage. Every one leaves the soft-counter cap intact (no flat cross-faction pair rises from +0.35 or below to above +0.35; `roster_numbers_1.md` 3.2). Cost changes were tried first on scratch sweeps and **rejected** because they break the cap: Roc Rider 175 + 75 makes the Spoutling against the Roc -0.10 to **+0.59**, Windrunner 90 common makes the Reef Runner +0.26 to **+0.55** and the Brinecaster +0.14 to **+0.54** against the Windrunner. A cost change also moves recipe counts in equal-value fights by whole units, so it changes the sweep in jumps.
+
+| ID | File, field | Old | New | Unit | Paper maths | Sweep (780 records) | Identity |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **VR** | `units/skai/roc_rider.json` `build_seconds` | 30 | 40 | seconds | First Roc +10 s; Roost output of Rocs 6.67 to 5.0 value per second (Roost also trains the Windrunner, so a Roc holds it 10 s longer). The Roc does 7 percent of window damage; halving it lowers Skai's by about 3.5 percent. | 0 changed | Same flyer, arrives later and masses slower. |
+| **VT** | `units/skai/talon_archer.json` `speed_tiles_per_second` | 2.5 | 2.3 | tiles per second | Kite test against the Pummeler: 2.3 is below 0.8 x 3.0 = 2.4, so the AI stops kiting Pummelers with Talons (it still kites the Shellback, 2.3 above 1.44). The Talon does 30 percent of window damage, 166 of 408 per game to Pummelers. | 196 changed; flat mean 0.096 to 0.099; largest rise Brinecaster against Talon -0.04 to +0.07; none crosses +0.35 | Talon 8 percent slower (2.76 at full Momentum, still above the dry Pummeler's 2.55). **Chosen against an AI threshold**; for human play it is a small slow-down. |
+| **VW** | `units/skai/windrunner.json` `build_seconds` | 18 | 22 | seconds | Roost output of Windrunners 4.17 to 3.41 value per second (-18 percent). Windrunners do 63 percent of window damage. Skai floats about 700 common at 300 s, so the AI may answer with more producers or other units. | 0 changed | Same raider in every fight; slower to mass. |
+
+## 3. Trials (spent seed, guidance only, not a verdict)
+
+`--balance --profile aggressive_s5 --maps prototype_1v1 --matchups skai_vs_water --games 36 --seed 20261209`, Release build of `db641e2`, base data against scratch copies of `rts/data` (one key changed each, deleted after). Base = games 0 to 35 of the committed `ai_midgame/self_s5` (re-run with the damage tally; all 36 hashes equal). Pairs by game index (same seed, seats and openings). Exact two-sided sign test on decisive pairs, Water's view. Damage columns are the 210 to 300 s tally of 1.2.
+
+| Measure | Base | VR (Roc build 40) | VT (Talon 2.3) | VW (Windrunner build 22) |
+| --- | --- | --- | --- | --- |
+| Water won (of 36) | 0 | 0 | 0 | 0 |
+| Army ratio Water / Skai at 300 s, median; better / worse (p) | 0.80 | 0.87; **20 / 5 (0.004)** | 0.73; 16 / 20 (0.62) | 0.78; 19 / 17 (0.87) |
+| Water army supply at 300 s | 27 | 26.5; 13 / 7 | 24; 12 / 19 | 24; 18 / 17 |
+| Skai army supply at 300 s | 33 | **31; 18 lower / 2 higher (0.0004)** | 33; 16 / 17 | 32; 19 / 12 |
+| Water overrun, s | 324 | 338.5; 17 / 10 (0.25) | 319.5; 18 / 18 | 341.5; 19 / 17 (0.87) |
+| Water army at 450 s (dead = 0) | 11.5 | 18; 19 / 16 | 16.5; 21 / 15 | 18.5; 22 / 13 (0.18) |
+| Skai damage / Water damage to army, 210 to 300 s | 1,381 / 592 (2.33) | 1,292 / 593 (2.18) | 1,415 / 578 (2.45) | 1,422 / 671 (2.12) |
+| Damage share of the changed unit, 210 to 300 s | | Roc 0.07 to 0.04 | Talon 0.30 to 0.25; Talon on Pummelers 166 to 124 | Windrunner 0.63 to 0.54 |
+| Other | | First Roc 271 to 281 s (36 of 36 later) | Windrunner share up to 0.64 | Windrunners alive at 210 s 10 to 8; Talons trained 12 to 14 (22 / 9, p 0.03) |
+
+Reading (measured): **no variant wins Water a game, and none moves Water's own army at 300 s.** VR's ratio gain comes from Skai's army being 2 supply smaller at 300 s (a Roc in production does not count), not from Water keeping more. VT moves Talon damage off the Pummeler and the Windrunner takes it up. VW fields fewer Windrunners early and the AI trains more Talons with the same money. **Inference:** Skai's early win is robust to every small single-unit change because Skai floats money and has two kiting units that substitute for each other.
