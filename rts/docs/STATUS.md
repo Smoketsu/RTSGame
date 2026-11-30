@@ -26,7 +26,7 @@ The developer deleted every other old branch on 16 Nov 2026, including the dupli
 | 1. Prototype, Skai versus water | Done, merged 26 Oct 2026 (skirmish AI 27 Oct) | `PHASE1_PLAN.md`, `CHANGELOG.md` |
 | 2. Vertical slice | In progress: see the table below | `PHASE2_PLAN.md` |
 | 3. Early access (late summer 2027) | Not started | Game Design Proposal |
-| 4 to 6. Earth, full release, fire | Earth: spec written (`specs/earth_faction.md`, 30 Nov 2026), not built, awaiting the developer's answers to its 13 questions. Rest not started | Game Design Proposal |
+| 4 to 6. Earth, full release, fire | Earth: spec revision 2 (`specs/earth_faction.md`, 1 Dec 2026) after a code check and measured fight sweeps, with the developer's 1 Dec decisions applied; not built; awaiting the developer on its questions Q-1 to Q-15 (defaults stated). Known risks: the Lancer loses most ground pairs beyond the cap; unbuilt Attunement is estimated to push Earth over the cap against Skai. Rest not started | Game Design Proposal |
 
 ### Phase 2, step by step (`PHASE2_PLAN.md`)
 
