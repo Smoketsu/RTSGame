@@ -11,3 +11,4 @@
 | [P-006](P-006-ai-built-for-balancing.md) | An AI built for balancing, by methods other games use | Awaiting decision (21 Nov 2026); the developer decided on 21 Nov that the AI is built for balancing first |
 | [P-007](P-007-research-and-unlocks.md) | Research and unlocks as a rare-resource sink | Decided 21 Nov 2026 (option a, equal trees); spec `specs/research_and_unlocks.md` |
 | [Water dry-ground anti-air](water_dry_ground_anti_air.md) | A dry-ground answer to the Roc Rider: trials of Reef Runner air targeting off the flood and an air-only Archerfish; recommends neither for now and AI work next | Awaiting decision (28 Nov 2026) |
+| [Skai early numbers](skai_early_numbers.md) | Is Skai's early game, and its Roc Rider, too strong? Evidence, three cap-safe Skai variants trialled (none moved Water); recommends no Skai number change and gives a fixed measurement plan for the Roc build-time variant | Awaiting decision (30 Nov 2026) |
