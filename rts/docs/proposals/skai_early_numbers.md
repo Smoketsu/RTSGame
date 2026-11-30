@@ -4,6 +4,12 @@
 
 Written 30 Nov 2026 against `main` at `db641e2`. Every number is a **placeholder**. Nothing here is built until the developer decides.
 
+## Decision asked (three lines)
+
+1. **Skai's early air is not too strong in the window that decides the game.** From 210 to 300 s the Roc Rider does 7 percent of Skai's damage (Windrunner 63, Talon 30), and the Roc-heaviest Skai opening is Water's best matchup.
+2. **Change no Skai number now.** Three cap-safe single-key variants (Roc build 40 s, Talon speed 2.3, Windrunner build 22 s) won Water 0 of 36 games each and did not raise Water's army at 300 s; nerfs big enough to matter break the soft-counter cap.
+3. **Next step is the kited Pummeler fight (AI work, Q-1).** If you still want the Roc question closed on record, section 4.2 fixes the measurement for the Roc build-time change; its stated expectation is Drop.
+
 ## 1. Evidence: what wins Skai the 210 to 300 s window
 
 Sources: the three committed baseline runs on current data (`aggressive_s5` both sides, content digest `c6fae931039c8e32`): `reports/roster_numbers_2/main_after` (seed 20261203), `reports/ai_midgame/self_s5` (20261209), `reports/ai_water_fixes/self_s5` (20261213), 216 games, Water won 0. The fight sweep `reports/roster_numbers_2/sweep` (reproduced exactly, 0 of 780 records differ). A scratch damage trace (below). Medians unless stated.
@@ -87,12 +93,74 @@ Chosen from 1.2: one for the developer's hypothesis (the Roc), one for each unit
 | --- | --- | --- | --- | --- |
 | Water won (of 36) | 0 | 0 | 0 | 0 |
 | Army ratio Water / Skai at 300 s, median; better / worse (p) | 0.80 | 0.87; **20 / 5 (0.004)** | 0.73; 16 / 20 (0.62) | 0.78; 19 / 17 (0.87) |
-| Water army supply at 300 s | 27 | 26.5; 13 / 7 | 24; 12 / 19 | 24; 18 / 17 |
-| Skai army supply at 300 s | 33 | **31; 18 lower / 2 higher (0.0004)** | 33; 16 / 17 | 32; 19 / 12 |
-| Water overrun, s | 324 | 338.5; 17 / 10 (0.25) | 319.5; 18 / 18 | 341.5; 19 / 17 (0.87) |
-| Water army at 450 s (dead = 0) | 11.5 | 18; 19 / 16 | 16.5; 21 / 15 | 18.5; 22 / 13 (0.18) |
+| Water army supply at 300 s; higher / lower | 27 | 26.5; 13 / 7 | 24; 12 / 19 | 24; 18 / 17 |
+| Skai army supply at 300 s; lower / higher (p) | 33 | **31; 18 / 2 (0.0004)** | 33; 16 / 17 | 32; 19 / 12 (0.28) |
+| Water overrun, s; later / earlier | 324 | 338.5; 17 / 10 (0.25) | 319.5; 18 / 18 | 341.5; 19 / 17 (0.87) |
+| Water army at 450 s (dead = 0); higher / lower | 11.5 | 18; 19 / 16 | 16.5; 21 / 15 | 18.5; 22 / 13 (0.18) |
 | Skai damage / Water damage to army, 210 to 300 s | 1,381 / 592 (2.33) | 1,292 / 593 (2.18) | 1,415 / 578 (2.45) | 1,422 / 671 (2.12) |
 | Damage share of the changed unit, 210 to 300 s | | Roc 0.07 to 0.04 | Talon 0.30 to 0.25; Talon on Pummelers 166 to 124 | Windrunner 0.63 to 0.54 |
 | Other | | First Roc 271 to 281 s (36 of 36 later) | Windrunner share up to 0.64 | Windrunners alive at 210 s 10 to 8; Talons trained 12 to 14 (22 / 9, p 0.03) |
 
 Reading (measured): **no variant wins Water a game, and none moves Water's own army at 300 s.** VR's ratio gain comes from Skai's army being 2 supply smaller at 300 s (a Roc in production does not count), not from Water keeping more. VT moves Talon damage off the Pummeler and the Windrunner takes it up. VW fields fewer Windrunners early and the AI trains more Talons with the same money. **Inference:** Skai's early win is robust to every small single-unit change because Skai floats money and has two kiting units that substitute for each other.
+
+Skai mirror sanity (`--matchups skai_vs_skai --games 12`, same seed, base and each variant): 12 of 12 decided in every arm; slot 0 won 7 (base), 10 (VR), 7 (VT), 6 (VW); median game length 579 s base, 542, 520 and 531 s. Nothing breaks; 12 games say nothing about balance.
+
+## 4. Recommendation and measurement plan
+
+### 4.1 Recommendation: change no Skai number now
+
+- The Roc Rider is not what wins 210 to 300 s (1.2, 1.3), and delaying it does not help Water (VR).
+- The units that do win it lose every straight fight to Water already (1.4). A nerf large enough to matter in fights breaks the soft-counter cap (the rejected cost changes in 2); the cap-safe changes (VR, VT, VW) did nothing for Water in 36 games each, because Skai floats money and its two kiting units replace each other.
+- The gap is the kited fight: Water's Pummeler-heavy army against units that out-range and out-run it, under an AI that builds that army and attacks into the kite. That is a design question about the Pummeler and Momentum (Q-2, Q-3) and an AI question (Q-1), not a Skai cost or timing question.
+
+### 4.2 If you want the Roc question settled anyway: measure VR (fixed before any run)
+
+VR is the only variant that moved a bar, and it answers the question you asked. **Expected verdict: Drop.**
+
+- **Design:** data-paired before against after on the same seeds, as `roster_numbers_2` 4.1. Base seed **20261219**: checked on 30 Nov 2026 against the tips of all 130 `origin` branches, it appears in no file; never run by this proposal. Seed 20261128 stays reserved for RG. One run per side; no second round on 20261219. Release build. Folder `rts/docs/reports/skai_roc_build`.
+- **Runs** (`RTS_CHUNK_GAMES=1`, `RTS_WORKER_CACHE=<dir>/cache_<run>`, `--jobs 4`, `--fights-from <dir>/sweep_<side>/fights.jsonl`):
+  - M: `--balance --profile aggressive_s5 --maps prototype_1v1 --matchups skai_vs_water --games 72 --seed 20261219`, before and after.
+  - X: the same with `--matchups skai_vs_skai,water_vs_water --games 24`.
+  - F: `--fights`, before and after.
+  - RG: `--response --profile aggressive_s5 --seeds 8 --seed 20261128` on each data set, then `--response-guard --from-a <before> --from-b <after>`.
+  - Join M on (`matchup`, `game`) with a throwaway script; commit `pairs.md`.
+- **Bars** (exact two-sided sign test, 0.05, decisive pairs, Water's view):
+
+| ID | Measure | Needed for ship |
+| --- | --- | --- |
+| B-1 | Water won (higher) | BETTER |
+| B-2 | Army ratio Water / Skai at 300 s (higher) | not WORSE |
+| B-3 (mechanism) | Water's **own** army supply at 300 s, `army_supply[1]` (higher); guards against a ratio gain that comes only from Skai's smaller army | BETTER |
+
+- **Guards:**
+
+| ID | Holds when |
+| --- | --- |
+| G-1 | F: all 780 records identical after, ignoring `seed` and `state_hash` (build time is not in the fight) |
+| G-2 | X: `skai_vs_skai` decided games after not fewer than before minus 2 |
+| G-3 | X: `water_vs_water` 24 of 24 with the same `result`, `end_tick` and `play_signature` (no Skai unit is in it) |
+| RG | `RESPONSE_GUARD HOLDS` |
+| G-4 | Full suite green after the re-pins; each re-pin explained by the content digest or the Roc's build time; no assertion loosened; spot check 0 mismatches |
+
+- **Pins expected to move** (the `roster_numbers_2` re-pin table): smoke and economy_smoke hashes (`HarnessUnitTests`, `WorkerConstructionTests`, `HANDOFF_UNITY.md`), the `aggressive_s5` and `aggressive_s3` traces (`FightSimTests`), `V2ReferenceHash` and the blind trace (`SkirmishAiTests`), `S3SelfTraceHash` (`AiVarietyTests`), the ablation hashes (`AiHarassTests`, `AiPlacementTests`), `tutorial_01`'s headless hash (documents only). May move: `ProductionDefenceMetricsTests.H3` (producer capacity reads build times), `FightSimTests.OldProfiles_PredictJsonlByteIdentical` and `reports/predict_fights/` (predictor accuracy should stay 0.681 since no fight changes), the `AiArmyMixTests` advantages and mixes (not expected: the predictor reads fights, not build time). Any move outside this list stops the build for an explanation.
+- **Verdict:** **Ship**: B-1 BETTER, B-2 not WORSE, B-3 BETTER, every guard holds. **Adjust**: B-1 not significant, B-3 BETTER, every guard holds: merge only on your word; a different value is a new spec on a new seed. **Drop**: anything else (B-1 or B-2 WORSE, B-3 not BETTER, or a guard fails); revert the data on the branch and report.
+- **Power:** baseline Water wins 0 of 72, so the minimum detectable effect at power 0.8 is about 8 of 72 pairs where only the changed data's Water wins.
+- **Expected, stated before the run:** B-1 no measurable effect (0 of 72; trial 0 of 36); B-2 BETTER (trial 20 / 5); B-3 not BETTER (trial 13 / 7, p 0.26); verdict **Drop**. Skai still wins at least 70 of 72. Risk to Skai elsewhere: the Skai mirror only (pace, not balance); no other map has current data. About 1.5 hours of machine time.
+
+## 5. Questions for the developer (defaults used until you reply)
+
+| # | Question | Default |
+| --- | --- | --- |
+| Q-1 | Accept "no Skai number change" and put the next step on the kited fight in the AI: Water feeding Pummelers into kiting units (the predictor ignores kiting; candidate `aggressive_s5_kite` failed only the old single-game turtle guard, `reports/ai_kite`), re-measured under RG on a fresh seed? | Yes. |
+| Q-2 | Is the Pummeler's loss to kiting still a designed weakness (`roster_numbers_1` kept it)? The design doc does not say how a melee unit answers ranged kiters. | Keep it until you decide; no number change. |
+| Q-3 | Should Momentum (up to +20 percent speed and damage, Game Design Proposal numbers) build while a unit moves away from a fight, as it does when kiting? The design doc leaves this open. | Leave as is. |
+| Q-4 | Run VR (4.2) anyway to settle the Roc question on a fresh seed? | No; expected Drop. Run it only if you want the Roc question closed on record. |
+| Q-5 | Before any further faction-number work, take a baseline of the current AI on `long_lowland` and `twin_chokes` (72 games each), so a change is judged on more than one map? | Yes, cheap (about 1.5 hours). |
+| Q-6 | The AI's kite test reads base speed, not terrain speed: today it "kites" a Pummeler with a Talon (2.5) that the Pummeler outruns on dry ground (2.55 before Momentum). Note it for AI work? | Yes, AI work, not a number change. |
+
+## 6. Not verified
+
+- Kiting is inferred from the kite rule, the range and speed table and the measured kited fights of `roster_numbers_1` 1.2; the damage trace does not record whether a shot was fired while kiting.
+- The trials are 36 games on one spent seed and one map; their p-values guide and do not decide.
+- No variant was combined with another, and no value other than those in section 2 was tried.
+- Human play: the variants were judged in AI games only.
