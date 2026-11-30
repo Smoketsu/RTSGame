@@ -26,7 +26,7 @@ The developer deleted every other old branch on 16 Nov 2026, including the dupli
 | 1. Prototype, Skai versus water | Done, merged 26 Oct 2026 (skirmish AI 27 Oct) | `PHASE1_PLAN.md`, `CHANGELOG.md` |
 | 2. Vertical slice | In progress: see the table below | `PHASE2_PLAN.md` |
 | 3. Early access (late summer 2027) | Not started | Game Design Proposal |
-| 4 to 6. Earth, full release, fire | Not started | Game Design Proposal |
+| 4 to 6. Earth, full release, fire | Earth: spec written (`specs/earth_faction.md`, 30 Nov 2026), not built, awaiting the developer's answers to its 13 questions. Rest not started | Game Design Proposal |
 
 ### Phase 2, step by step (`PHASE2_PLAN.md`)
 
