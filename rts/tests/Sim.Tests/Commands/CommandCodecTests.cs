@@ -62,6 +62,7 @@ namespace Rts.Sim.Tests
                 new CastGroundingCommand(23, P0, 17, new EntityId(55), Spot),
                 new BuildWallLineCommand(24, P0, 18, new EntityId(56), "skai.wind_baffle", new List<(int X, int Y)> { (21, 34), (22, 35), (23, -1) }),
                 new RecastUnitCommand(25, P0, 19, new EntityId(57), new EntityId(58), "earth.lancer"),
+                new RaiseGroundCommand(26, P0, 20, new EntityId(59), Spot),
             };
         }
 
@@ -143,7 +144,7 @@ namespace Rts.Sim.Tests
             // The built-in registry is core plus the faction codecs.
             CommandCodecRegistry builtIn = Registry;
             Assert.That(builtIn.Contains(CastWaveCommand.KindName), Is.True);
-            Assert.That(builtIn.Count, Is.EqualTo(22));
+            Assert.That(builtIn.Count, Is.EqualTo(23));
         }
 
         /// <summary>The byte layout keeps the field order the network codecs had: pinned for move_unit, spawn_unit and apply_status.</summary>
@@ -370,7 +371,7 @@ namespace Rts.Sim.Tests
             Expect.Throws<ArgumentNullException>(() => registry.Register(null!));
             Expect.Throws<ArgumentException>(() => registry.Register(new AbstractTypeCodec()));
             // A failed registration leaves the registry as it was.
-            Assert.That(registry.Count, Is.EqualTo(22));
+            Assert.That(registry.Count, Is.EqualTo(23));
             Assert.That(registry.Contains("noop_again"), Is.False);
             // Lookup failures name the kind and the type.
             Assert.That(Expect.Throws<CommandCodecException>(() => registry.GetByKind("warp")).Message, Does.Contain("warp"));
