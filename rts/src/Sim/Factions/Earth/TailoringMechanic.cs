@@ -1,45 +1,274 @@
 // rts/src/Sim/Factions/Earth/TailoringMechanic.cs
-// Earth signature mechanic: Tailoring (spec: rts/docs/specs/earth_faction.md section 2). This is the E1 shell: the mechanic is registered under
-// its ID so Earth data loads and a match with an Earth player starts, but Attunement (E2), Recasting (E3) and raised ground (E5) are not built yet,
-// so OnMatchStart and OnTick do nothing and WriteHash writes the four counts of the final layout as zero. Part of Rts.Sim.Factions.Earth.
+// Earth signature mechanic: Tailoring (spec: rts/docs/specs/earth_faction.md section 2). E2 builds Attunement: a unit of a Tailoring faction gains resistance
+// to a damage type for each hit of that type that lands on it, up to a cap, and the resistance fades while it is not hit. Recasting (E3) and raised ground (E5)
+// are not built yet; their two hash counts are written as zero. Part of Rts.Sim.Factions.Earth.
+// Attunement runs through the IIncomingHitHook: at landing CombatSystem asks IncomingDamageMultiplier (read-only) and then calls OnHitLanded, which only
+// counts the hit in this mechanic's own buffer. Resistance changes only in OnTick (step 8: apply the buffer, fade, clean up, empty the buffer), so every hit of
+// one tick sees the same value and the hook changes nothing outside the mechanic.
 // Tailoring unit: a unit whose owner's faction has mechanic_id equal to <see cref="MechanicId"/>; the core never names Earth, it compares IDs.
-// Determinism: no state, no random numbers, no clock; later packages keep their state in sorted collections written in the order of 2.6.
+// Every number comes from rts/data/tuning/earth.json. Determinism: SortedDictionary state visited in ascending ID and ordinal type order, Fix64 only, no random
+// numbers, no clock.
+using System;
+using System.Collections.Generic;
+using Rts.Sim.Combat;
 using Rts.Sim.Core;
+using Rts.Sim.Data;
+using Rts.Sim.Teams;
+using Rts.Sim.Units;
 
 namespace Rts.Sim.Factions.Earth
 {
-    /// <summary>The Earth faction's Tailoring mechanic plug-in (shell: no behaviour yet).</summary>
-    public sealed class TailoringMechanic : IFactionMechanic
+    /// <summary>The Earth faction's Tailoring mechanic plug-in (E2: Attunement; Recasting and raised ground follow in later packages).</summary>
+    public sealed class TailoringMechanic : IFactionMechanic, IIncomingHitHook
     {
         /// <summary>The mechanic ID that faction data names in mechanic_id. Range: fixed text "tailoring".</summary>
         public const string MechanicId = "tailoring";
 
+        /// <summary>Attunement entries, one per unit holding any resistance, in ascending unit ID. Range: 0 or more entries.</summary>
+        private readonly SortedDictionary<EntityId, AttunementState> _attunement = new SortedDictionary<EntityId, AttunementState>();
+
+        /// <summary>Hits landed this tick on eligible units: victim, damage type (ordinal), count. Filled in step 6, emptied at the end of step 8, empty at hash time. Unit: hits.</summary>
+        private readonly SortedDictionary<EntityId, SortedDictionary<string, int>> _hitBuffer = new SortedDictionary<EntityId, SortedDictionary<string, int>>();
+
+        /// <summary>Faction IDs whose mechanic_id is Tailoring, filled at match start. Membership test only.</summary>
+        private readonly SortedSet<string> _tailoringFactions = new SortedSet<string>(StringComparer.Ordinal);
+
+        /// <summary>Resistance gained per landed hit. Unit: fraction of damage. Range: 0 to 0.1. Set at match start from attunement_gain_per_hit.</summary>
+        private Fix64 _gainPerHit;
+
+        /// <summary>Highest resistance per damage type. Unit: fraction of damage. Range: 0 to 1. Set at match start from attunement_cap.</summary>
+        private Fix64 _cap;
+
+        /// <summary>Resistance lost per fade step. Unit: fraction of damage. Range: 0 to 0.3. Set at match start from attunement_fade_fraction.</summary>
+        private Fix64 _fadeFraction;
+
+        /// <summary>Ticks between fade steps. Unit: ticks. Range: 1 or more. Set at match start from attunement_fade_interval_seconds.</summary>
+        private int _fadeIntervalTicks = 1;
+
+        /// <summary>True when structures also gain and use Attunement. Set at match start from attunement_applies_to_structures.</summary>
+        private bool _appliesToStructures;
+
         /// <summary>Stable mechanic ID, equal to <see cref="MechanicId"/>.</summary>
         public string Id => MechanicId;
 
-        /// <summary>Does nothing in E1 (E2 registers the incoming-hit hook here, E5 the speed modifier).</summary>
+        /// <summary>Number of units that currently hold Attunement. Range: 0 upward.</summary>
+        public int AttunementCount => _attunement.Count;
+
+        /// <summary>Reads the tuning, finds the Tailoring factions and registers this object as the incoming-hit hook (its Id is also "tailoring").</summary>
         /// <param name="sim">The simulation being started.</param>
         public void OnMatchStart(Simulation sim)
         {
+            EarthTuning earth = sim.Tuning.Earth;
+            _gainPerHit = earth.AttunementGainPerHit;
+            _cap = earth.AttunementCap;
+            _fadeFraction = earth.AttunementFadeFraction;
+            _fadeIntervalTicks = Math.Max(1, earth.AttunementFadeIntervalTicks(sim.Clock));
+            _appliesToStructures = earth.AttunementAppliesToStructures;
+            _tailoringFactions.Clear();
+            foreach (KeyValuePair<string, FactionDefinition> pair in sim.Content.Factions)
+            {
+                if (string.Equals(pair.Value.MechanicId, MechanicId, StringComparison.Ordinal))
+                {
+                    _tailoringFactions.Add(pair.Key);
+                }
+            }
+            sim.RegisterIncomingHitHook(this);
         }
 
-        /// <summary>Does nothing in E1 (E2 to E5 add their per-tick steps here, in the order of earth_faction.md 2.1).</summary>
-        /// <param name="sim">The running simulation.</param>
+        /// <summary>Step 8 of Attunement (earth_faction.md 2.2): 8.1 apply the buffered hits, 8.2 fade, 8.3 drop dead units and empty entries, then empty the buffer.</summary>
+        /// <param name="sim">The stepping simulation.</param>
         public void OnTick(Simulation sim)
         {
+            if (!sim.IsStepping)
+            {
+                throw new InvalidOperationException("TailoringMechanic.OnTick can only run inside Simulation.Step.");
+            }
+            // Current tick. Unit: ticks. Range: 0 upward.
+            int tick = sim.Clock.Tick;
+            // 8.1: victims ascending, types ordinal. A victim that is no longer alive gains nothing.
+            foreach (KeyValuePair<EntityId, SortedDictionary<string, int>> victim in _hitBuffer)
+            {
+                if (!IsLive(sim, victim.Key))
+                {
+                    continue;
+                }
+                // The victim's entry, created when it gains its first resistance.
+                AttunementState? state = null;
+                _attunement.TryGetValue(victim.Key, out state);
+                foreach (KeyValuePair<string, int> hits in victim.Value)
+                {
+                    // Resistance held against this type before the gain. Unit: fraction. Range: 0 to the cap.
+                    Fix64 before = Fix64.Zero;
+                    if (state != null)
+                    {
+                        state.Resistance.TryGetValue(hits.Key, out before);
+                    }
+                    // Resistance after the gain, held at the cap. Unit: fraction. Range: 0 to the cap.
+                    Fix64 after = Fix64.Min(_cap, before + _gainPerHit * hits.Value);
+                    if (after <= Fix64.Zero)
+                    {
+                        continue;
+                    }
+                    if (state == null)
+                    {
+                        state = new AttunementState();
+                        _attunement.Add(victim.Key, state);
+                    }
+                    state.Resistance[hits.Key] = after;
+                }
+                if (state != null)
+                {
+                    state.LastHitTick = tick;
+                }
+            }
+            // 8.2: fade every entry that was not hit this tick, once each full interval since its last hit.
+            foreach (KeyValuePair<EntityId, AttunementState> entry in _attunement)
+            {
+                // Ticks since this unit was last hit. Unit: ticks. Range: 0 upward.
+                int elapsed = tick - entry.Value.LastHitTick;
+                if (elapsed <= 0 || elapsed < _fadeIntervalTicks || elapsed % _fadeIntervalTicks != 0)
+                {
+                    continue;
+                }
+                // Damage types of the entry, copied so the dictionary can change while they are visited, ordinal order.
+                List<string> types = new List<string>(entry.Value.Resistance.Keys);
+                foreach (string type in types)
+                {
+                    // Resistance after one fade step, never below 0. Unit: fraction. Range: 0 to the cap.
+                    Fix64 faded = Fix64.Max(Fix64.Zero, entry.Value.Resistance[type] - _fadeFraction);
+                    if (faded == Fix64.Zero)
+                    {
+                        entry.Value.Resistance.Remove(type);
+                    }
+                    else
+                    {
+                        entry.Value.Resistance[type] = faded;
+                    }
+                }
+            }
+            // 8.3: units that are gone or hold no resistance lose their entry, ascending.
+            List<EntityId> drop = new List<EntityId>();
+            foreach (KeyValuePair<EntityId, AttunementState> entry in _attunement)
+            {
+                if (entry.Value.Resistance.Count == 0 || !IsLive(sim, entry.Key))
+                {
+                    drop.Add(entry.Key);
+                }
+            }
+            foreach (EntityId id in drop)
+            {
+                _attunement.Remove(id);
+            }
+            _hitBuffer.Clear();
         }
 
         /// <summary>
-        /// Writes the four counts of the hash layout of earth_faction.md 2.6, all zero until later packages fill them: Attunement entries, hit-buffer
-        /// victims (always 0 at hash time), raised tiles and raise cooldown entries.
+        /// Writes the hash layout of earth_faction.md 2.6: Attunement entry count, then per entry ascending ID, last-hit tick, type count and per type (ordinal) name and
+        /// resistance; the hit-buffer count (0 at hash time); then the raised-tile count and raise-cooldown count, both zero until E5.
         /// </summary>
         /// <param name="hasher">The state hasher of the running hash.</param>
         public void WriteHash(StateHasher hasher)
         {
+            hasher.Write(_attunement.Count);
+            foreach (KeyValuePair<EntityId, AttunementState> entry in _attunement)
+            {
+                hasher.Write(entry.Key);
+                hasher.Write(entry.Value.LastHitTick);
+                hasher.Write(entry.Value.Resistance.Count);
+                foreach (KeyValuePair<string, Fix64> type in entry.Value.Resistance)
+                {
+                    hasher.Write(type.Key);
+                    hasher.Write(type.Value);
+                }
+            }
+            hasher.Write(_hitBuffer.Count);
             hasher.Write(0);
             hasher.Write(0);
-            hasher.Write(0);
-            hasher.Write(0);
+        }
+
+        /// <summary>Hook: the share of one hit's damage that gets through, <c>1 - resistance</c> for an eligible target holding resistance to the type, else 1. Read-only.</summary>
+        /// <param name="sim">The running simulation.</param>
+        /// <param name="target">The unit being hit.</param>
+        /// <param name="damageType">Damage type name of the weapon. Range: non-empty.</param>
+        public Fix64 IncomingDamageMultiplier(Simulation sim, Unit target, string damageType)
+        {
+            if (_attunement.TryGetValue(target.Id, out AttunementState? state)
+                && state.Resistance.TryGetValue(damageType, out Fix64 resistance)
+                && IsEligible(sim, target))
+            {
+                return Fix64.One - resistance;
+            }
+            return Fix64.One;
+        }
+
+        /// <summary>Hook: counts one landed hit for (target, type) in this mechanic's buffer when the target is eligible. Changes nothing else.</summary>
+        /// <param name="sim">The running simulation.</param>
+        /// <param name="target">The unit that was hit.</param>
+        /// <param name="damageType">Damage type name of the weapon. Range: non-empty.</param>
+        public void OnHitLanded(Simulation sim, Unit target, string damageType)
+        {
+            if (!sim.IsStepping)
+            {
+                throw new InvalidOperationException("TailoringMechanic.OnHitLanded can only run inside Simulation.Step.");
+            }
+            if (!IsEligible(sim, target))
+            {
+                return;
+            }
+            if (!_hitBuffer.TryGetValue(target.Id, out SortedDictionary<string, int>? counts))
+            {
+                counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
+                _hitBuffer.Add(target.Id, counts);
+            }
+            counts.TryGetValue(damageType, out int count);
+            counts[damageType] = count + 1;
+        }
+
+        /// <summary>
+        /// Attunement of a unit for the UI and tests: resistance per damage type (ordinal order), or false when the unit holds none. The dictionary is live; do not change it.
+        /// </summary>
+        /// <param name="id">The unit's ID.</param>
+        /// <param name="resistance">Fraction of each type's damage removed, each in (0, the cap], when found.</param>
+        public bool TryGetAttunement(EntityId id, [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out IReadOnlyDictionary<string, Fix64> resistance)
+        {
+            if (_attunement.TryGetValue(id, out AttunementState? state))
+            {
+                resistance = state.Resistance;
+                return true;
+            }
+            resistance = null;
+            return false;
+        }
+
+        /// <summary>Tick of the last hit that raised a unit's resistance, or false when it has no entry. Unit: ticks. For tests and the UI.</summary>
+        /// <param name="id">The unit's ID.</param>
+        /// <param name="lastHitTick">The tick when found. Range: 0 upward.</param>
+        public bool TryGetLastHitTick(EntityId id, out int lastHitTick)
+        {
+            if (_attunement.TryGetValue(id, out AttunementState? state))
+            {
+                lastHitTick = state.LastHitTick;
+                return true;
+            }
+            lastHitTick = 0;
+            return false;
+        }
+
+        /// <summary>True when the unit is still in the world with health above 0.</summary>
+        private static bool IsLive(Simulation sim, EntityId id)
+        {
+            return sim.Units.TryGet(id, out Unit? unit) && unit.Health > Fix64.Zero;
+        }
+
+        /// <summary>
+        /// Rule 1 of earth_faction.md 2.2: a Tailoring unit that is not a structure target (footprint above 0, or an HQ in state Rooted), or any Tailoring unit when
+        /// attunement_applies_to_structures is true.
+        /// </summary>
+        private bool IsEligible(Simulation sim, Unit unit)
+        {
+            return sim.Players.TryGet(unit.Owner, out Player? owner)
+                && _tailoringFactions.Contains(owner.FactionId)
+                && (_appliesToStructures || !CombatSystem.IsStructureTarget(unit));
         }
     }
 }
