@@ -8,6 +8,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Rts.Ai;
+using Rts.Sim.Combat;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
 using Rts.Sim.Tests.Data;
@@ -168,6 +169,43 @@ namespace Rts.Sim.Tests.Ai
                 string text = File.ReadAllText(Path.Combine(aiFolder, name));
                 Assert.That(Regex.IsMatch(text, @"\b(float|double|decimal)\b"), Is.False, name + " must not use floating point");
             }
+        }
+
+        /// <summary>A hand-built unit for the air multiplier test: 100 health, speed 2, radius 0.5, the given layer and armour, and an optional weapon.</summary>
+        /// <param name="id">Definition ID.</param>
+        /// <param name="layer">Movement layer.</param>
+        /// <param name="armour">Armour type name: "light", "armoured" or "structure".</param>
+        /// <param name="weapon">Weapon, or null for an unarmed unit.</param>
+        private static UnitDefinition Hand(string id, MovementLayer layer, string armour, WeaponDefinition? weapon)
+        {
+            return new UnitDefinition(id, id, "t", layer, Fix64.FromInt(100), Fix64.FromInt(2), 1, Fix64.Half, 0, 0, armour, Fix64.FromInt(8), weapon, null, null,
+                layer == MovementLayer.Air ? Fix64.FromInt(4) : (Fix64?)null);
+        }
+
+        /// <summary>E1-14 (a): Dps of a 12-damage blast weapon with cooldown 1 s and air_damage_multiplier 0.5 is 6 against an armoured flyer definition, 12 against an armoured ground one, and 12 against the flyer when the key is absent.</summary>
+        [Test]
+        public void E114_DpsReadsTheAirMultiplier()
+        {
+            // The shipped damage table: blast does 1.0 to armoured.
+            CombatRules rules = Data.Content.Combat;
+            UnitDefinition scaled = Hand("t.scaled", MovementLayer.Ground, "light",
+                new WeaponDefinition(Fix64.FromInt(12), "blast", Fix64.FromInt(7), Fix64.One, true, true, true, false, 0, default, null, false, Fix64.Half));
+            UnitDefinition plain = Hand("t.plain", MovementLayer.Ground, "light",
+                new WeaponDefinition(Fix64.FromInt(12), "blast", Fix64.FromInt(7), Fix64.One, true, true, true));
+            UnitDefinition flyer = Hand("t.flyer", MovementLayer.Air, "armoured", null);
+            UnitDefinition ground = Hand("t.ground", MovementLayer.Ground, "armoured", null);
+            Assert.That(FightPredictor.Dps(scaled, flyer, false, rules), Is.EqualTo(Fix64.FromInt(6)));
+            Assert.That(FightPredictor.Dps(scaled, ground, false, rules), Is.EqualTo(Fix64.FromInt(12)));
+            Assert.That(FightPredictor.Dps(plain, flyer, false, rules), Is.EqualTo(Fix64.FromInt(12)), "key absent");
+        }
+
+        /// <summary>E1-14 (b): the shipped Earth Lancer's Dps against the shipped Roc Rider is 21 x 1.0 x 0.75 / 1.5, and against the shipped Stormcaller (ground, light armour) 21 x 0.75 / 1.5.</summary>
+        [Test]
+        public void E114_ShippedLancerDps()
+        {
+            UnitDefinition lancer = Data.Content.Units["earth.lancer"];
+            Assert.That(FightPredictor.Dps(lancer, Data.Content.Units["skai.roc_rider"], false, Data.Content.Combat), Is.EqualTo(Fix64.FromInt(21) * Fix64.One * Fix64.Parse("0.75") / Fix64.Parse("1.5")));
+            Assert.That(FightPredictor.Dps(lancer, Data.Content.Units["skai.stormcaller"], false, Data.Content.Combat), Is.EqualTo(Fix64.FromInt(21) * Fix64.Parse("0.75") / Fix64.Parse("1.5")));
         }
     }
 }

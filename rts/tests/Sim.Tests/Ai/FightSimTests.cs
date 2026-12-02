@@ -600,6 +600,37 @@ namespace Rts.Sim.Tests.Ai
             }
         }
 
+        /// <summary>A 12-damage blast shooter (range 1 so it needs no approach, cooldown 1 s, hits ground and air) with the air multiplier given (null leaves the key out).</summary>
+        /// <param name="air">Air multiplier text, or null for the key absent. Unit: multiplier. Range: 0.1 to 4.</param>
+        private static UnitDefinition AirShooter(string? air)
+        {
+            return new UnitDefinition("t.shooter", "t.shooter", "t", MovementLayer.Ground, Fix64.FromInt(100), F("2"), 1, F("0.5"), 0, 0, "light", Fix64.FromInt(8),
+                new WeaponDefinition(Fix64.FromInt(12), "blast", F("1"), F("1"), true, true, true, false, 0, default, null, false, air == null ? (Fix64?)null : F(air)), null, null, null);
+        }
+
+        /// <summary>An unarmed armoured target with 12 health on the given layer.</summary>
+        /// <param name="layer">Movement layer of the target.</param>
+        private static UnitDefinition Target12(MovementLayer layer)
+        {
+            return new UnitDefinition("t.target", "t.target", "t", layer, Fix64.FromInt(12), F("2"), 1, F("0.5"), 0, 0, "armoured", Fix64.FromInt(8), null, null, null,
+                layer == MovementLayer.Air ? Fix64.FromInt(4) : (Fix64?)null);
+        }
+
+        /// <summary>
+        /// E1-14 (c): in a 1-against-1 lane fight a shot at a 12-health armoured flyer removes 6 with air_damage_multiplier 0.5, so it takes two shots (one cooldown longer than the one
+        /// shot that kills it with the key absent or a ground target); the key is read from the definition layer.
+        /// </summary>
+        [Test]
+        public void E114_LaneShotAtTheFlyerRemovesSix()
+        {
+            // Time A needs to kill B. Unit: seconds.
+            Fix64 flyerScaled = P(new[] { E(AirShooter("0.5"), 1) }, new[] { E(Target12(MovementLayer.Air), 1) }).TimeAKillsB;
+            Fix64 flyerPlain = P(new[] { E(AirShooter(null), 1) }, new[] { E(Target12(MovementLayer.Air), 1) }).TimeAKillsB;
+            Fix64 groundScaled = P(new[] { E(AirShooter("0.5"), 1) }, new[] { E(Target12(MovementLayer.Ground), 1) }).TimeAKillsB;
+            Assert.That(groundScaled, Is.EqualTo(flyerPlain), "12 damage kills the 12 health target in one shot");
+            Assert.That(flyerScaled - flyerPlain, Is.EqualTo(F("1")), "6 damage needs a second shot one cooldown later");
+        }
+
         /// <summary>The candidate profile plays a whole fixed-seed game without error and twice to the same final state hash (the sim predictor is deterministic inside a match).</summary>
         [Test]
         public void CandidateProfile_PlaysDeterministically()
