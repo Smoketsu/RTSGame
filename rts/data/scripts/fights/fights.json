@@ -4,8 +4,8 @@
   "$doc": "Fight sweep settings: which units and compositions fight, at which army values and terrain cases, the arena geometry, the stalemate and cap rules and the thresholds of the design-rule checks.",
   // Seed each fight seed is derived from. Unit: seed. Range: 0 to 2147483647. Source: micro_benchmark.md 3.1; placeholder.
   "base_seed": 20261118,
-  // Units in the sweep; empty means every combat unit. Unit: list of unit IDs. Range: 0 to 64 entries, each a combat unit. Source: micro_benchmark.md 4.1.
-  "units": [],
+  // Units in the sweep; empty means every combat unit, so since the Earth faction shipped (earth_faction.md E1) this file pins the 11 Skai and Water combat units: Earth is measured only by its own settings file (E-M). Unit: list of unit IDs. Range: 0 to 64 entries, each a combat unit. Source: micro_benchmark.md 4.1.
+  "units": ["skai.windrunner", "skai.talon_archer", "skai.stormcaller", "skai.roc_rider", "skai.thunderhead", "water.reef_runner", "water.grasper", "water.shellback", "water.spoutling", "water.ink_lobber", "water.leviathan"],
   // Mixed armies scaled to the army value as a whole: id (no dot), units (unit ID to count). Unit: list of objects. Range: 0 to 16 entries; 1 to 8 units of one faction, counts 1 to 50. Source: plan compositions in ai/aggressive_s3.json.
   "compositions": [ { "id": "water_ai_mix", "units": { "water.grasper": 3, "water.shellback": 1, "water.ink_lobber": 1, "water.spoutling": 1 } }, { "id": "skai_ai_mix", "units": { "skai.windrunner": 3, "skai.talon_archer": 2, "skai.roc_rider": 1, "skai.stormcaller": 1 } } ],
   // Terrain cases and the army values each is played at; kind is flat, high_ground, flooded or choke. Unit: list of objects (army values in resource units). Range: 1 to 16 cases, 1 to 8 army values of 50 to 20000 each. Source: micro_benchmark.md 4.3; placeholder.

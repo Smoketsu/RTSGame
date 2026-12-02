@@ -881,7 +881,8 @@ namespace Rts.Sim.Tests.Ai
         /// Re-pinned for roster_numbers_1 (Reef Runner max_health 60 to 66 changes the content digest): old value 0xdfc8991f885607f2; outcome unchanged (winner 1, tick 7613).
         /// Re-pinned for roster_numbers_2 (Shellback build 28 to 20 s, Spoutling damage 5 to 10 and health 70 to 90): old value 0xd4d353b73e0eae16 and OUTCOME winner=1 tick=7613; new OUTCOME winner=1 tick=5850 (winner unchanged, the game ends earlier).
         /// </summary>
-        private const ulong V2ReferenceHash = 0x94a98279b5b8d5c6UL;
+        // Re-pinned for Earth E1: old hash 0x94a98279b5b8d5c6 (same reasons as the other Earth E1 pins); OUTCOME winner=1 tick=5850 does not move.
+        private const ulong V2ReferenceHash = 0x293ee3d4fbaaab81UL;
 
         /// <summary>A-11 (skirmish_ai_v3.md A.5): the harness run of the exit script still prints the pinned v2 reference hash, so profile switches added later cannot change today's behaviour.</summary>
         [Test]
@@ -891,6 +892,7 @@ namespace Rts.Sim.Tests.Ai
             string folder = TestData.FindDataDirectory();
             Assert.That(Rts.Sim.Tests.Harness.HarnessTestSupport.Run(new[] { "--data", folder, "--script", Path.Combine(folder, "scripts", "ai_vs_ai.json") }, out string output, out string error),
                 Is.EqualTo(0), error);
+            // Re-pinned for Earth E1 (Earth data and earth.json change the content digest, air_damage_multiplier is in the weapon digest, the incoming-hit hook count is in the state hash): old hash 0x94a98279b5b8d5c6; the winner (slot 1) and the tick (5850) do not move.
             Assert.That(output, Does.Contain("OUTCOME winner=1 tick=5850\n"));
             Assert.That(output, Does.Contain("STATE_HASH=" + V2ReferenceHash.ToString("x16", System.Globalization.CultureInfo.InvariantCulture) + "\n"));
         }
@@ -918,7 +920,8 @@ namespace Rts.Sim.Tests.Ai
         private const int BlindTraceEndTick = 20401;
 
         /// <summary>The state hash that goes with <see cref="BlindTraceEndTick"/>, as 16 lower-case hex digits.</summary>
-        private const string BlindTraceHash = "f2176c63a13a133e";
+        // Re-pinned for Earth E1 (Earth data and earth.json change the content digest, air_damage_multiplier is in the weapon digest, the incoming-hit hook count is in the state hash): old hash f2176c63a13a133e; the end tick (20401) and the winner (slot 1) do not move.
+        private const string BlindTraceHash = "a4faa226994138a9";
 
         /// <summary>C2-11: abl_s2_blind plays exactly as before package C2: the traced game still ends on the same tick with the same state hash.</summary>
         [Test]

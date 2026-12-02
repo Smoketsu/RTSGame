@@ -96,7 +96,8 @@ namespace Rts.Sim.Tests.Combat
             // Re-pinned for field saturation (specs/field_saturation.md): gather slot keys in the tuning digest, `GatherQueuedTick` in the unit hash. Old value 12309595045426278381; hash only. Re-pinned again for the slot queue tie-break (`GatherSlotGrants` hashed after `GatherQueuedTick`): old 1249752913091875761, new 5070971311697080518; hash only.
             // Re-pinned for research and unlocks (specs/research_and_unlocks.md R1.9): research count in the player hash, research section in the content digest. Old value 5070971311697080518, new 6503954997832632446; hash only.
             // Re-pinned for the rally state, now always hashed per unit (specs/interface_support.md I5.4, determinism review of I1 to I5): hash only, the game is otherwise identical. Old value 6503954997832632446, new 13985676956117752642.
-            Assert.That(first, Is.EqualTo(13985676956117752642UL), "pin");
+            // Re-pinned for Earth E1 (earth_faction.md C2: the incoming-hit hook count is written in the state hash, and earth.json text is in the tuning digest): hash only. Old value 13985676956117752642, new 4514408334221372326.
+            Assert.That(first, Is.EqualTo(4514408334221372326UL), "pin");
         }
     }
 }

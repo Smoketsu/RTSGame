@@ -137,6 +137,15 @@ namespace Rts.Sim.Units
         /// <summary>Backing list for <see cref="ProductionQueue"/>.</summary>
         private readonly List<string> _productionQueue = new List<string>();
 
+        /// <summary>One entry per queued ID, same order and length as <see cref="ProductionQueue"/>: length, price paid, health fraction and origin of each. Read-only view for hosts and tools. Range: 0 to max_queue_length entries. Hashed.</summary>
+        public IReadOnlyList<ProductionEntry> ProductionEntries => _productionEntries;
+
+        /// <summary>Backing list for <see cref="ProductionEntries"/>, kept parallel to <see cref="_productionQueue"/>.</summary>
+        private readonly List<ProductionEntry> _productionEntries = new List<ProductionEntry>();
+
+        /// <summary>Largest price a queue entry may record per resource. Unit: resource units. Range: fixed bound, 100000.</summary>
+        public const int MaxPaid = 100000;
+
         /// <summary>True when the player set a rally point on this producer (set_rally_point); units it trains are sent there. Range: true or false; false at spawn. Hashed always (after the statuses).</summary>
         public bool HasRallyPoint { get; private set; }
 
@@ -436,16 +445,37 @@ namespace Rts.Sim.Units
             CarriedAmount = 0;
         }
 
-        /// <summary>Appends a unit ID to the production queue. Internal: train command only.</summary>
-        /// <param name="unitId">Definition ID to produce.</param>
-        /// <param name="ticksIfFirst">Build time in ticks, used when the queue was empty so this entry starts at once. Unit: ticks. Range: 1 or more.</param>
-        internal void EnqueueProduction(string unitId, int ticksIfFirst)
+        /// <summary>Appends an entry to the production queue; when the queue was empty it starts at once with its own length. Internal: train, research and mechanic commands only.</summary>
+        /// <param name="unitId">Definition ID (unit or research item) to produce.</param>
+        /// <param name="ticks">Length of this entry. Unit: ticks. Range: 1 or more.</param>
+        /// <param name="paidCommon">Common resource paid for it, refunded by cancel_production. Unit: resource units. Range: 0 to 100000.</param>
+        /// <param name="paidRare">Rare resource paid for it, refunded by cancel_production. Unit: resource units. Range: 0 to 100000.</param>
+        /// <param name="healthFraction">Share of maximum health the new unit starts with. Unit: fraction. Range: above 0 up to 1 (1 for research and normal units).</param>
+        /// <param name="origin">Empty for train_unit and research; otherwise the enqueuing mechanic's ID. Range: non-null.</param>
+        internal void EnqueueProduction(string unitId, int ticks, int paidCommon, int paidRare, Fix64 healthFraction, string origin)
         {
+            if (ticks < 1)
+            {
+                throw new System.ArgumentOutOfRangeException(nameof(ticks), "a queue entry lasts 1 tick or more.");
+            }
+            if (paidCommon < 0 || paidCommon > MaxPaid || paidRare < 0 || paidRare > MaxPaid)
+            {
+                throw new System.ArgumentOutOfRangeException(nameof(paidCommon), "paid amounts are 0 to " + MaxPaid + ".");
+            }
+            if (healthFraction <= Fix64.Zero || healthFraction > Fix64.One)
+            {
+                throw new System.ArgumentOutOfRangeException(nameof(healthFraction), "health fraction is above 0 up to 1.");
+            }
+            if (origin == null)
+            {
+                throw new System.ArgumentNullException(nameof(origin));
+            }
             if (_productionQueue.Count == 0)
             {
-                ProductionTicksRemaining = ticksIfFirst;
+                ProductionTicksRemaining = ticks;
             }
             _productionQueue.Add(unitId);
+            _productionEntries.Add(new ProductionEntry(ticks, paidCommon, paidRare, healthFraction, origin));
         }
 
         /// <summary>Counts the head of the queue down by one tick (not below 0). Internal: economy system only.</summary>
@@ -481,14 +511,16 @@ namespace Rts.Sim.Units
                 throw new System.ArgumentOutOfRangeException(nameof(index), "Only a waiting entry, 1 to Count - 1, can be removed this way.");
             }
             _productionQueue.RemoveAt(index);
+            _productionEntries.RemoveAt(index);
         }
 
         /// <summary>Removes the finished head of the queue and starts the next entry's countdown. Internal: economy system only.</summary>
-        /// <param name="nextTicks">Build time of the new head in ticks, or 0 when the queue is now empty. Unit: ticks.</param>
-        internal void FinishProductionHead(int nextTicks)
+        internal void FinishProductionHead()
         {
             _productionQueue.RemoveAt(0);
-            ProductionTicksRemaining = _productionQueue.Count == 0 ? 0 : nextTicks;
+            _productionEntries.RemoveAt(0);
+            // The next entry starts with its own stored length; 0 when the queue is now empty. Unit: ticks.
+            ProductionTicksRemaining = _productionEntries.Count == 0 ? 0 : _productionEntries[0].Ticks;
         }
 
         /// <summary>Marks a structure as under construction. Internal: build command only.</summary>
@@ -612,9 +644,16 @@ namespace Rts.Sim.Units
             hasher.Write(GatherQueuedTick);
             hasher.Write(GatherSlotGrants);
             hasher.Write(_productionQueue.Count);
-            foreach (string queued in _productionQueue)
+            for (int queuedIndex = 0; queuedIndex < _productionQueue.Count; queuedIndex++)
             {
-                hasher.Write(queued);
+                // Entry at this queue position: ID first, then its stored length, price, health fraction and origin (C1).
+                ProductionEntry entry = _productionEntries[queuedIndex];
+                hasher.Write(_productionQueue[queuedIndex]);
+                hasher.Write(entry.Ticks);
+                hasher.Write(entry.PaidCommon);
+                hasher.Write(entry.PaidRare);
+                hasher.Write(entry.HealthFraction);
+                hasher.Write(entry.Origin);
             }
             hasher.Write(ProductionTicksRemaining);
             hasher.Write(ConstructionTicksRemaining);

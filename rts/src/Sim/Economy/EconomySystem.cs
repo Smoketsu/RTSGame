@@ -23,7 +23,7 @@
 //   reserves its supply and its cost is paid when queued; cancel_production refunds an entry in full; a lost producer refunds nothing.
 //   A producer with a rally point (set_rally_point) sends each unit it trains there with a plain move order, when the unit can move and is not movement-locked (a Rooted HQ).
 //   A research item (research_and_unlocks.md) sits in the same queue: it counts down research_seconds, needs no spawn tile, and at 0 adds its ID
-//   to the owner's research set and emits ResearchCompletedEvent; the next entry then starts with its own length (EconomyRules.QueueEntryTicks).
+//   to the owner's research set and emits ResearchCompletedEvent; the next entry then starts with its own stored length (Unit.ProductionEntries; each entry also stores its price, health fraction and origin, specs/earth_faction.md C1; a finished entry with a health fraction below 1 spawns its unit at that share of maximum health, at least 1).
 // Build orders (BuildOrderState; specs/worker_construction.md): BuildStructureCommand pays the cost, records the order on the
 //   worker and sends it to the site (ToSite). StepBuild runs after StepGather and before StepProduction, when the worker has
 //   BuildState != None.
@@ -717,8 +717,8 @@ namespace Rts.Sim.Economy
             }
             // Definition ID at the head of the queue and its definition.
             string headId = producer.ProductionQueue[0];
-            // Length of the next queue entry in ticks (unit or research), or 0 when none is waiting.
-            int nextEntryTicks = producer.ProductionQueue.Count > 1 ? EconomyRules.QueueEntryTicks(sim, producer.ProductionQueue[1]) : 0;
+            // Stored data of the head entry: its health fraction (unit: fraction; range: above 0 up to 1) and origin mechanic ID (empty unless a mechanic enqueued it).
+            ProductionEntry headEntry = producer.ProductionEntries[0];
             if (sim.Content.Researches.ContainsKey(headId))
             {
                 if (sim.Players.TryGet(producer.Owner, out Player? researcher))
@@ -726,12 +726,12 @@ namespace Rts.Sim.Economy
                     researcher.AddResearch(headId);
                 }
                 sim.Events.Add(new ResearchCompletedEvent(sim.Clock.Tick, producer.Id, producer.Owner, headId));
-                producer.FinishProductionHead(nextEntryTicks);
+                producer.FinishProductionHead();
                 return;
             }
             if (!sim.Content.Units.TryGetValue(headId, out UnitDefinition? definition))
             {
-                producer.FinishProductionHead(nextEntryTicks);
+                producer.FinishProductionHead();
                 return;
             }
             if (!EconomyRules.TryFindSpawnPosition(sim, producer.Position, definition.Layer, out FixVec2 position))
@@ -741,13 +741,18 @@ namespace Rts.Sim.Economy
             }
             // The new unit, owned by the producer's owner.
             Unit created = sim.SpawnUnit(definition, producer.Owner, position);
-            sim.Events.Add(new UnitTrainedEvent(sim.Clock.Tick, producer.Id, created.Id, definition.Id));
+            if (headEntry.HealthFraction < Fix64.One)
+            {
+                // A recast-style entry: start at the stored share of maximum health, never below 1 (health points).
+                created.SetHealth(Fix64.Max(Fix64.One, headEntry.HealthFraction * definition.MaxHealth));
+            }
+            sim.Events.Add(new UnitTrainedEvent(sim.Clock.Tick, producer.Id, created.Id, definition.Id, headEntry.Origin));
             if (producer.HasRallyPoint && definition.SpeedTilesPerSecond > Fix64.Zero && !HqSystem.IsMovementLocked(created))
             {
                 // The same plain move order move_unit gives a new unit (it has no build, combat or gather order to clear).
                 created.SetMoveTarget(producer.RallyPoint);
             }
-            producer.FinishProductionHead(nextEntryTicks);
+            producer.FinishProductionHead();
         }
     }
 }

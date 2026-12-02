@@ -1,7 +1,7 @@
-// earth.json: Earth faction Tailoring prototype, Recasting and Attunement (Phase 4). Read by the Earth Tailoring simulation system. Part of rts/data/tuning; loaded by the data loader (rts/src/Sim/Data) at match start. Every value is a starting value for playtesting from the Game Design Proposal (26 Oct 2026).
+// earth.json: Earth faction Tailoring prototype, Recasting, Attunement and raised ground (Phase 4). Read by the Earth Tailoring simulation system. Part of rts/data/tuning; loaded by the data loader (rts/src/Sim/Data) at match start. Every value is a starting value for playtesting from the Game Design Proposal (26 Oct 2026) or a placeholder from rts/docs/specs/earth_faction.md section 2.5.
 {
   "$schema_version": 1,
-  "$doc": "Recasting and Attunement values for the Earth Tailoring prototype (Phase 4) that the Earth Tailoring simulation reads at match start.",
+  "$doc": "Recasting, Attunement and raised-ground values for the Earth Tailoring prototype (Phase 4) that the Earth Tailoring simulation reads at match start.",
   // Time a Recasting takes to complete. Unit: seconds. Range: 1 to 60. Source: Factions / Earth / Recasting.
   "recasting_seconds": 15,
   // Share of the unit's cost paid to Recast. Unit: fraction of cost (0.25 = 25%). Range: 0 to 1. Source: Factions / Earth / Recasting.
@@ -13,5 +13,31 @@
   // Resistance lost at each fade step while out of combat. Unit: fraction of incoming damage resisted (0.05 = 5 percentage points). Range: 0 to 0.3. Source: Factions / Earth / Attunement.
   "attunement_fade_fraction": 0.05,
   // Time between Attunement fade steps. Unit: seconds. Range: 1 to 60. Source: Factions / Earth / Attunement.
-  "attunement_fade_interval_seconds": 10
+  "attunement_fade_interval_seconds": 10,
+  // Whether structures (footprint above 0, and a Rooted HQ) also gain and use Attunement. Unit: boolean. Range: true or false. Source: developer, 1 Dec 2026 (off; an Uprooted Titan still attunes); earth_faction.md 2.2.
+  "attunement_applies_to_structures": false,
+  // Buildings at which a unit can be recast. Unit: list of unit IDs. Range: 0 to 8 distinct buildings (footprint 1, no trains) of a faction whose mechanic_id is tailoring. Source: Shaping structure (concept brief, round 18); placeholder, earth_faction.md 2.3.
+  "recast_station_units": ["earth.shaping_structure"],
+  // Farthest a unit may stand from a station, edge to edge, and still be recast there. Unit: tiles. Range: 0.5 to 16. Source: placeholder (earth_faction.md Q-3).
+  "recast_range_tiles": 3,
+  // Whether a recast into a dearer unit also pays the upward cost difference (per resource, nothing back for a cheaper target). Unit: boolean. Range: true or false. Source: placeholder (earth_faction.md Q-2).
+  "recast_pays_cost_difference": true,
+  // Whether a recast into a unit with a longer build time adds the upward build-time difference to the recast time. Unit: boolean. Range: true or false. Source: developer, 1 Dec 2026; earth_faction.md 2.3.
+  "recast_pays_time_difference": true,
+  // Units that can raise ground. Unit: list of unit IDs. Range: 0 to 8 distinct mobile units (speed above 0) of a faction whose mechanic_id is tailoring. Source: placeholder (earth_faction.md Q-6).
+  "raise_ground_units": ["earth.guardian"],
+  // Farthest point a raise can be aimed at, from the caster's centre. Unit: tiles. Range: 1 to 16. Source: placeholder, earth_faction.md 2.4.
+  "raise_range_tiles": 6,
+  // Radius of the raised patch around the target tile. Unit: tiles, Chebyshev (1 = a 3 x 3 patch). Range: 0 to 4. Source: placeholder, earth_faction.md 2.4.
+  "raise_radius_tiles": 1,
+  // How long raised tiles stay raised before they are lowered. Unit: seconds. Range: 1 to 300. Source: placeholder, earth_faction.md 2.4.
+  "raise_duration_seconds": 30,
+  // Time before the same unit can raise ground again. Unit: seconds. Range: 1 to 300. Source: placeholder, earth_faction.md 2.4.
+  "raise_cooldown_seconds": 45,
+  // Speed multiplier for enemy ground and water units standing on a raised tile of the raiser's team. Unit: multiplier of speed (0.6 = 60% of normal). Range: 0.1 to 1. Source: placeholder (earth_faction.md Q-5).
+  "raised_enemy_speed_multiplier": 0.6,
+  // Name of the raise-ground ability shown to players. Unit: text. Range: 1 to 40 characters. Source: placeholder, earth_faction.md 2.4.
+  "raise_display_name": "Raise Ground",
+  // One-line description of the raise-ground ability shown to players. Unit: text. Range: 1 to 200 characters. Source: placeholder, earth_faction.md 2.4.
+  "raise_description": "Raises the ground near the target point for a while; enemies cross it slowly and flood water runs off it."
 }

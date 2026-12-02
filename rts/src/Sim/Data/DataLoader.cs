@@ -218,6 +218,8 @@ namespace Rts.Sim.Data
             tuning.SetSourceDigest(tuningHasher.Hash);
             CheckQuakePathsClearOfSpawns(maps, tuning.Economy.StartingWorkerSearchRadiusTiles);
             CheckReferences(content, unitFiles, researchFiles, factionRoots);
+            // The Earth tuning lists (recast stations, raisers) name units; they can only be checked once the catalog is complete.
+            tuning.Earth.CheckReferences(content, EarthTuning.FilePath);
             CheckRequirementCycles(content, unitFiles);
             content.SetCombatRules(tuning.Combat.CreateRules());
             return new DataSet(content, tuning, maps, cycles, aiProfiles, aiWallLines);

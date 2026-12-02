@@ -66,6 +66,15 @@ namespace Rts.Sim.Units
         /// </summary>
         public bool CanTargetAirOnWater { get; }
 
+        /// <summary>Smallest air damage multiplier the schema accepts. Unit: multiplier of damage. Range: fixed schema bound, 0.1.</summary>
+        public static readonly Fix64 MinAirDamageMultiplier = Fix64.Parse("0.1");
+
+        /// <summary>Largest air damage multiplier the schema accepts. Unit: multiplier of damage. Range: fixed schema bound, 4.</summary>
+        public static readonly Fix64 MaxAirDamageMultiplier = Fix64.FromInt(4);
+
+        /// <summary>Extra multiplier on this weapon's damage against targets whose effective layer is Air, applied after the structure multiplier (earth_faction.md C3). Unit: multiplier of damage (fixed-point). Range: 0.1 to 4; 1 (no change) when absent.</summary>
+        public Fix64 AirDamageMultiplier { get; }
+
         /// <summary>True when <see cref="RangeTiles"/> is at most <see cref="MeleeMaxRangeTiles"/>.</summary>
         public bool IsMelee => RangeTiles <= MeleeMaxRangeTiles;
 
@@ -82,9 +91,10 @@ namespace Rts.Sim.Units
         /// <param name="splashRadiusTiles">Blast radius. Unit: tiles. Range: 0 to 4; 0 (the default) means no blast.</param>
         /// <param name="structureDamageMultiplier">Multiplier on damage against structures. Unit: multiplier. Range: 0.1 to 4; null (the default) means 1.</param>
         /// <param name="canTargetAirOnWater">True to let the weapon also hit flyers while the attacker stands on a flooded tile. Unit: boolean. Range: false when <paramref name="canTargetAir"/> is true.</param>
+        /// <param name="airDamageMultiplier">Multiplier on damage against targets whose effective layer is Air. Unit: multiplier. Range: 0.1 to 4; null (the default) means 1.</param>
         public WeaponDefinition(Fix64 damage, string damageType, Fix64 rangeTiles, Fix64 cooldownSeconds,
             bool canTargetGround, bool canTargetWater, bool canTargetAir, bool appliesDrench = false, int hitDelayTicks = 0,
-            Fix64 splashRadiusTiles = default, Fix64? structureDamageMultiplier = null, bool canTargetAirOnWater = false)
+            Fix64 splashRadiusTiles = default, Fix64? structureDamageMultiplier = null, bool canTargetAirOnWater = false, Fix64? airDamageMultiplier = null)
         {
             if (damage <= Fix64.Zero)
             {
@@ -124,6 +134,12 @@ namespace Rts.Sim.Units
             {
                 throw new ArgumentOutOfRangeException(nameof(structureDamageMultiplier), "weapon structure_damage_multiplier must be 0.1 to 4.");
             }
+            // Air multiplier to store. Unit: multiplier of damage. Range: 0.1 to 4.
+            Fix64 airMultiplier = airDamageMultiplier ?? Fix64.One;
+            if (airMultiplier < MinAirDamageMultiplier || airMultiplier > MaxAirDamageMultiplier)
+            {
+                throw new ArgumentOutOfRangeException(nameof(airDamageMultiplier), "weapon air_damage_multiplier must be 0.1 to 4.");
+            }
             if (canTargetAirOnWater && canTargetAir)
             {
                 throw new ArgumentException("weapon can_target_air_on_water is redundant: can_target already lists air.", nameof(canTargetAirOnWater));
@@ -140,6 +156,7 @@ namespace Rts.Sim.Units
             SplashRadiusTiles = splashRadiusTiles;
             StructureDamageMultiplier = structureMultiplier;
             CanTargetAirOnWater = canTargetAirOnWater;
+            AirDamageMultiplier = airMultiplier;
         }
 
         /// <summary>True when the weapon may hit a unit on <paramref name="layer"/>.</summary>
@@ -170,6 +187,7 @@ namespace Rts.Sim.Units
             hasher.Write(SplashRadiusTiles);
             hasher.Write(StructureDamageMultiplier);
             hasher.Write(CanTargetAirOnWater);
+            hasher.Write(AirDamageMultiplier);
         }
     }
 }

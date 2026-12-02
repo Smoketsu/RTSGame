@@ -405,7 +405,7 @@ namespace Rts.Sim.Tests.Economy
 
         // ------------------------------------------------------------------ W-15
 
-        /// <summary>W-15: is_wall with footprint 0 is rejected naming the file and is_wall; exactly the two shipped walls carry it, with the spec values.</summary>
+        /// <summary>W-15: is_wall with footprint 0 is rejected naming the file and is_wall; exactly the three shipped walls carry it, with the spec values.</summary>
         [Test]
         public void W15_Loader()
         {
@@ -415,7 +415,7 @@ namespace Rts.Sim.Tests.Economy
             Assert.That(ex.Message, Does.Contain("is_wall"));
             DataSet data = TestData.LoadAll();
             List<string> walls = data.Content.Units.Values.Where(u => u.Economy.IsWall && !u.Economy.IsGate).Select(u => u.Id).ToList();
-            Assert.That(walls, Is.EqualTo(new List<string> { "skai.wind_baffle", "water.coral_wall" }));
+            Assert.That(walls, Is.EqualTo(new List<string> { "earth.stone_wall", "skai.wind_baffle", "water.coral_wall" }));
             foreach (string id in walls)
             {
                 UnitDefinition wall = data.Content.Units[id];

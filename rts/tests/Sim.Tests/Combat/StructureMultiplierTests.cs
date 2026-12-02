@@ -123,7 +123,21 @@ namespace Rts.Sim.Tests.Combat
             Assert.That(rig.Health(s), Is.EqualTo(F("88.75")));
         }
 
-        /// <summary>B6: with the key absent the structure takes 15; every shipped weapon loads with 1 except the Leviathan's 1.5.</summary>
+        /// <summary>The structure_damage_multiplier a shipped weapon is expected to load with: the Leviathan 1.5, the Earth Bruiser 0.5, Lancer 0.3 and Siege Beast 0.5, 1 for every other unit.</summary>
+        /// <param name="unitId">Unit definition ID. Range: any shipped unit ID.</param>
+        private static Fix64 ShippedStructureMultiplier(string unitId)
+        {
+            switch (unitId)
+            {
+                case "water.leviathan": return F("1.5");
+                case "earth.bruiser": return F("0.5");
+                case "earth.lancer": return F("0.3");
+                case "earth.siege_beast": return F("0.5");
+                default: return Fix64.One;
+            }
+        }
+
+        /// <summary>B6: with the key absent the structure takes 15; every shipped weapon loads with 1 except the Leviathan's 1.5 and the Earth Bruiser, Lancer and Siege Beast (0.5, 0.3, 0.5).</summary>
         [Test]
         public void B6_Default()
         {
@@ -132,7 +146,7 @@ namespace Rts.Sim.Tests.Combat
             {
                 if (unit.Value.Weapon != null)
                 {
-                    Assert.That(unit.Value.Weapon.StructureDamageMultiplier, Is.EqualTo(unit.Key == "water.leviathan" ? F("1.5") : Fix64.One), unit.Key);
+                    Assert.That(unit.Value.Weapon.StructureDamageMultiplier, Is.EqualTo(ShippedStructureMultiplier(unit.Key)), unit.Key);
                 }
             }
         }

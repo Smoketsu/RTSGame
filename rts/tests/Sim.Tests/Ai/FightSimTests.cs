@@ -114,10 +114,12 @@ namespace Rts.Sim.Tests.Ai
             // Re-pinned for roster_numbers_1 (Reef Runner max_health 60 to 66): aggressive_s5 old end tick 9505 and hash 837f8e7118a9c9de, new 9336 and 5d921472ffe76c92, winner slot0 unchanged.
             // Re-pinned 25 Nov 2026 for water.reef_runner weight 30 in aggressive_s5 (developer decision): aggressive_s5 old end tick 9336 and hash 5d921472ffe76c92, new 9750 and 91c318f5a0ad05cb, winner slot0 unchanged.
             // Re-pinned for roster_numbers_2 (Shellback build 28 to 20 s, Spoutling damage 5 to 10 and health 70 to 90): aggressive_s5 old end tick 9750 and hash 91c318f5a0ad05cb, new 10557 and a8fdbab6b1d410a1, winner slot0 unchanged.
-            Assert.That(PlayTrace("aggressive_s5"), Is.EqualTo("\"result\":\"slot0\",\"end_tick\":10557,\"state_hash\":\"a8fdbab6b1d410a1\""));
+            // Re-pinned for Earth E1 (Earth data and earth.json change the content digest, air_damage_multiplier is in the weapon digest, the incoming-hit hook count is in the state hash): aggressive_s5 old hash a8fdbab6b1d410a1, new 47bac1d5b3cba903; end tick 10557 and winner slot0 unchanged.
+            Assert.That(PlayTrace("aggressive_s5"), Is.EqualTo("\"result\":\"slot0\",\"end_tick\":10557,\"state_hash\":\"47bac1d5b3cba903\""));
             // aggressive_s3 re-pinned for roster_numbers_1 too: old end tick 9223 and hash c04bdcc0d03b3910, new 9378 and e5cf4f79454bd01a, winner slot0 unchanged.
             // Re-pinned for roster_numbers_2: aggressive_s3 old end tick 9378 and hash e5cf4f79454bd01a, new 7660 and 118156933cdff0b5, winner slot0 unchanged.
-            Assert.That(PlayTrace("aggressive_s3"), Is.EqualTo("\"result\":\"slot0\",\"end_tick\":7660,\"state_hash\":\"118156933cdff0b5\""));
+            // Re-pinned for Earth E1: aggressive_s3 old hash 118156933cdff0b5, new fd8f610685909076; end tick 7660 and winner slot0 unchanged.
+            Assert.That(PlayTrace("aggressive_s3"), Is.EqualTo("\"result\":\"slot0\",\"end_tick\":7660,\"state_hash\":\"fd8f610685909076\""));
         }
 
         /// <summary>The text of a shipped profile file.</summary>
@@ -598,6 +600,37 @@ namespace Rts.Sim.Tests.Ai
                     Assert.That(index.Advantage, Is.EqualTo(scan.Advantage), what);
                 }
             }
+        }
+
+        /// <summary>A 12-damage blast shooter (range 1 so it needs no approach, cooldown 1 s, hits ground and air) with the air multiplier given (null leaves the key out).</summary>
+        /// <param name="air">Air multiplier text, or null for the key absent. Unit: multiplier. Range: 0.1 to 4.</param>
+        private static UnitDefinition AirShooter(string? air)
+        {
+            return new UnitDefinition("t.shooter", "t.shooter", "t", MovementLayer.Ground, Fix64.FromInt(100), F("2"), 1, F("0.5"), 0, 0, "light", Fix64.FromInt(8),
+                new WeaponDefinition(Fix64.FromInt(12), "blast", F("1"), F("1"), true, true, true, false, 0, default, null, false, air == null ? (Fix64?)null : F(air)), null, null, null);
+        }
+
+        /// <summary>An unarmed armoured target with 12 health on the given layer.</summary>
+        /// <param name="layer">Movement layer of the target.</param>
+        private static UnitDefinition Target12(MovementLayer layer)
+        {
+            return new UnitDefinition("t.target", "t.target", "t", layer, Fix64.FromInt(12), F("2"), 1, F("0.5"), 0, 0, "armoured", Fix64.FromInt(8), null, null, null,
+                layer == MovementLayer.Air ? Fix64.FromInt(4) : (Fix64?)null);
+        }
+
+        /// <summary>
+        /// E1-14 (c): in a 1-against-1 lane fight a shot at a 12-health armoured flyer removes 6 with air_damage_multiplier 0.5, so it takes two shots (one cooldown longer than the one
+        /// shot that kills it with the key absent or a ground target); the key is read from the definition layer.
+        /// </summary>
+        [Test]
+        public void E114_LaneShotAtTheFlyerRemovesSix()
+        {
+            // Time A needs to kill B. Unit: seconds.
+            Fix64 flyerScaled = P(new[] { E(AirShooter("0.5"), 1) }, new[] { E(Target12(MovementLayer.Air), 1) }).TimeAKillsB;
+            Fix64 flyerPlain = P(new[] { E(AirShooter(null), 1) }, new[] { E(Target12(MovementLayer.Air), 1) }).TimeAKillsB;
+            Fix64 groundScaled = P(new[] { E(AirShooter("0.5"), 1) }, new[] { E(Target12(MovementLayer.Ground), 1) }).TimeAKillsB;
+            Assert.That(groundScaled, Is.EqualTo(flyerPlain), "12 damage kills the 12 health target in one shot");
+            Assert.That(flyerScaled - flyerPlain, Is.EqualTo(F("1")), "6 damage needs a second shot one cooldown later");
         }
 
         /// <summary>The candidate profile plays a whole fixed-seed game without error and twice to the same final state hash (the sim predictor is deterministic inside a match).</summary>

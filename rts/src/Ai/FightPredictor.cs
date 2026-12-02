@@ -8,6 +8,7 @@
 // the same per-unit damage helpers (Dps, AverageDps). Not modelled on purpose: drench slow and grounding, splash, momentum, flooding,
 // Windstorm range, regeneration, hit delay and focus fire. One optional term, the kite factor of ai_kite_correction.md, scales the damage of
 // units that an enemy kites under rule D.6.2; it is read only by the predictor mix and is off (identity path) by default.
+// A weapon's air_damage_multiplier is read from the target definition's layer, so a grounded flyer is still scaled here (earth_faction.md C3).
 using System;
 using System.Collections.Generic;
 using Rts.Sim.Combat;
@@ -302,7 +303,13 @@ namespace Rts.Ai
             // The uphill factor: only ranged ground-or-water shots lose damage uphill.
             Fix64 up = uphill && !weapon.IsMelee && attacker.Layer != MovementLayer.Air && target.Layer != MovementLayer.Air
                 ? rules.UphillRangedDamageMultiplier : Fix64.One;
-            return weapon.Damage * rules.GetMultiplier(weapon.DamageType, target.ArmourType) * up / weapon.CooldownSeconds;
+            // Damage of one hit after the table factor and, when the target definition flies, the weapon's air multiplier (earth_faction.md C3). Unit: health points. Range: 0 upward.
+            Fix64 perHit = weapon.Damage * rules.GetMultiplier(weapon.DamageType, target.ArmourType);
+            if (target.Layer == MovementLayer.Air && weapon.AirDamageMultiplier != Fix64.One)
+            {
+                perHit = perHit * weapon.AirDamageMultiplier;
+            }
+            return perHit * up / weapon.CooldownSeconds;
         }
 
         /// <summary>

@@ -6,7 +6,7 @@
 // Left out on purpose (3.4): choke width and the number of melee units that can reach one target; the ramp and the high-ground vision rule (only the uphill damage multiplier); formation
 // depth (all units of a side start at one point); hit delay; Windstorm range; the AI's own focus-fire and kiting micro; Downdraft casts; pathing and unit separation; the footprints of
 // structures. Also not modelled: structure
-// damage multipliers (structures fight as speed-0 units). Water-layer units on a dry lane get the game's dry-ground speed factor (reviewer fix).
+// damage multipliers (structures fight as speed-0 units). A weapon's air_damage_multiplier applies on the target's effective layer, so a flyer grounded by drench is not scaled, as in CombatSystem (earth_faction.md C3; reviewer fix). Water-layer units on a dry lane get the game's dry-ground speed factor (reviewer fix).
 using System;
 using System.Collections.Generic;
 using Rts.Sim.Combat;
@@ -967,7 +967,13 @@ namespace Rts.Ai
                 Fix64 uphill = IsUphillShot(_context.AUphill, shooter.Side, weapon.IsMelee, shooter.Layer, target.Layer)
                     ? table.UphillRangedDamageMultiplier : Fix64.One;
                 // Damage to the target before domes. Unit: health points. Range: 0 upward.
-                Fix64 damage = weapon.Damage * table.GetMultiplier(weapon.DamageType, target.Def.ArmourType) * uphill * momentum;
+                Fix64 damage = weapon.Damage * table.GetMultiplier(weapon.DamageType, target.Def.ArmourType);
+                if (target.Layer == MovementLayer.Air && weapon.AirDamageMultiplier != Fix64.One)
+                {
+                    // The weapon's air multiplier (earth_faction.md C3), on the effective layer (a grounded flyer is not scaled), applied right after the table factor.
+                    damage = damage * weapon.AirDamageMultiplier;
+                }
+                damage = damage * uphill * momentum;
                 if (!weapon.IsMelee && damage > Fix64.Zero)
                 {
                     damage = Absorb(target, shooter.X, damage, now);
@@ -1039,6 +1045,11 @@ namespace Rts.Ai
                     SimUnit victim = enemies[victims[k]];
                     // Damage after the victim's armour row and the domes (which see the blast from the target's position). Unit: health points.
                     Fix64 damage = splashBase * _rules.Combat.GetMultiplier(weapon.DamageType, victim.Def.ArmourType);
+                    if (victim.Layer == MovementLayer.Air && weapon.AirDamageMultiplier != Fix64.One)
+                    {
+                        // The weapon's air multiplier (earth_faction.md C3) for a flying blast victim, on the effective layer (a grounded victim is not scaled).
+                        damage = damage * weapon.AirDamageMultiplier;
+                    }
                     if (damage > Fix64.Zero)
                     {
                         damage = Absorb(victim, target.X, damage, now);

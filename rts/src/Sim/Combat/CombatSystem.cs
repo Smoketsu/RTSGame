@@ -34,6 +34,14 @@
 //   * Structure multiplier (combat_mechanics.md package 2): a weapon's structure_damage_multiplier (default 1) multiplies damage against a structure
 //     target (a unit with a footprint, or an HQ that is Rooted) after the damage table and before the uphill multiplier and the modifiers. At fire
 //     time the target's state decides for the primary; at landing the victim's state decides for blast damage.
+//   * Air multiplier (earth_faction.md C3): a weapon's air_damage_multiplier (default 1) multiplies damage against a target whose effective layer is Air,
+//     right after the structure multiplier and before the uphill multiplier (air targets are exempt from uphill). At fire time the target's layer decides for
+//     the primary (a grounded flyer is a ground target; the damage is then fixed); at landing each blast victim's own layer decides, and the primary's multiplier
+//     never reaches the blast. Full order: table, structure, air, uphill, outgoing modifiers, domes, incoming-hit hooks, Last Stand.
+//   * Incoming-hit hooks (earth_faction.md C2, IIncomingHitHook): at landing, the damage left after the domes is multiplied by each registered hook in ascending
+//     Id order (negative answers count as 0), then the Last Stand check, SetHealth and UnitDamagedEvent; then each hook's OnHitLanded runs once per
+//     UnitDamagedEvent (a 0-damage hit on an invulnerable target included), in event order. Applies to the primary hit and to each blast victim.
+//     A hit carries its weapon's damage type (PendingHit.DamageType, hashed).
 //   * Reach: a target is in range when centre distance minus both radii is at most the range, i.e. the centre
 //     distance is at most range + attackerRadius + targetRadius (compared squared). The range is the weapon's, changed by
 //     the active Planetary Cycle for surface ranged units (CycleSystem.EffectiveRangeTiles, Windstorm), for both fire and acquire reach.
@@ -440,6 +448,11 @@ namespace Rts.Sim.Combat
             {
                 damage = damage * weapon.StructureDamageMultiplier;
             }
+            if (target.EffectiveLayer == MovementLayer.Air && weapon.AirDamageMultiplier != Fix64.One)
+            {
+                // Air multiplier (earth_faction.md C3): read from the target's effective layer at fire time; a grounded flyer is a ground target.
+                damage = damage * weapon.AirDamageMultiplier;
+            }
             if (IsUphill(sim, attacker, target, weapon))
             {
                 damage = damage * rules.UphillRangedDamageMultiplier;
@@ -482,11 +495,11 @@ namespace Rts.Sim.Combat
             FixVec2 fallback = hasBlast ? target.Position : FixVec2.Zero;
             if (weapon.HitDelayTicks == 0)
             {
-                Land(sim, new PendingHit(landTick, 0, attacker.Id, attacker.Owner, target.Id, damage, weapon.AppliesDrench, sourceId, splashBase, splashLayers, fallback), kills, domes);
+                Land(sim, new PendingHit(landTick, 0, attacker.Id, attacker.Owner, target.Id, damage, weapon.AppliesDrench, sourceId, splashBase, splashLayers, fallback, weapon.DamageType), kills, domes);
             }
             else
             {
-                sim.PendingHits.Enqueue(landTick, attacker.Id, attacker.Owner, target.Id, damage, weapon.AppliesDrench, sourceId, splashBase, splashLayers, fallback);
+                sim.PendingHits.Enqueue(landTick, attacker.Id, attacker.Owner, target.Id, damage, weapon.AppliesDrench, sourceId, splashBase, splashLayers, fallback, weapon.DamageType);
             }
         }
 
@@ -544,6 +557,46 @@ namespace Rts.Sim.Combat
         }
 
         /// <summary>
+        /// Multiplies <paramref name="damage"/> by every registered incoming-hit hook in ascending Id order (earth_faction.md C2). A negative answer counts as 0;
+        /// an answer of exactly 1 changes nothing. A hit with no damage type (built by a test) skips the hooks.
+        /// </summary>
+        /// <param name="target">The unit being hit.</param>
+        /// <param name="damageType">Damage type name of the weapon. Range: a key of the damage table, or "" (hooks skipped).</param>
+        /// <param name="damage">Damage left after domes. Unit: health points. Range: 0 or more.</param>
+        private static Fix64 ApplyIncomingHooks(Simulation sim, Unit target, string damageType, Fix64 damage)
+        {
+            if (damageType.Length == 0)
+            {
+                return damage;
+            }
+            foreach (IIncomingHitHook hook in sim.IncomingHitHooks)
+            {
+                // Hook multiplier for this hit; a negative answer counts as 0 so damage never heals.
+                Fix64 factor = Fix64.Max(Fix64.Zero, hook.IncomingDamageMultiplier(sim, target, damageType));
+                if (factor != Fix64.One)
+                {
+                    damage = damage * factor;
+                }
+            }
+            return damage;
+        }
+
+        /// <summary>Tells every incoming-hit hook, in ascending Id order, that a hit landed on <paramref name="target"/> (called right after its UnitDamagedEvent).</summary>
+        /// <param name="target">The unit that was hit.</param>
+        /// <param name="damageType">Damage type name of the weapon. Range: a key of the damage table, or "" (hooks skipped).</param>
+        private static void NotifyHitLanded(Simulation sim, Unit target, string damageType)
+        {
+            if (damageType.Length == 0)
+            {
+                return;
+            }
+            foreach (IIncomingHitHook hook in sim.IncomingHitHooks)
+            {
+                hook.OnHitLanded(sim, target, damageType);
+            }
+        }
+
+        /// <summary>
         /// Lands one hit (A.4.5): the primary target takes it unless it is gone or dead (damage, 0 on an invulnerable target, event, drench, pending kill);
         /// then, when the hit carries a blast, the blast falls even if the primary is gone (combat_mechanics.md 1.1, 1.3).
         /// </summary>
@@ -555,7 +608,7 @@ namespace Rts.Sim.Combat
             if (registered && target!.Health > Fix64.Zero)
             {
                 // Damage dealt. Unit: health points. Range: 0 or more.
-                Fix64 damage = hit.Damage;
+                Fix64 damage = ApplyIncomingHooks(sim, target, hit.DamageType, hit.Damage);
                 if (target.IsInvulnerable)
                 {
                     // Last Stand: the hit lands but does nothing (reported with damage 0).
@@ -567,6 +620,7 @@ namespace Rts.Sim.Combat
                     HqSystem.AfterDamage(sim, target);
                 }
                 sim.Events.Add(new UnitDamagedEvent(sim.Clock.Tick, hit.Attacker, target.Id, damage, target.Health));
+                NotifyHitLanded(sim, target, hit.DamageType);
                 if (hit.AppliesDrench)
                 {
                     // Spoutling drench: the status system counts the hit, slows the flyer and grounds it at the threshold (statuses.md 4). It ignores targets that are not in the air.
@@ -635,6 +689,11 @@ namespace Rts.Sim.Combat
                     // The victim's state now decides (an HQ that Uprooted while the shell flew is no structure).
                     damage = damage * weapon.StructureDamageMultiplier;
                 }
+                if (v.EffectiveLayer == MovementLayer.Air && weapon.AirDamageMultiplier != Fix64.One)
+                {
+                    // Air multiplier (earth_faction.md C3): this victim's own layer at landing decides; the primary's multiplier never reaches the blast.
+                    damage = damage * weapon.AirDamageMultiplier;
+                }
                 if (damage > Fix64.Zero)
                 {
                     // Damage left after domes covering the victim, fired from the blast centre.
@@ -644,6 +703,7 @@ namespace Rts.Sim.Combat
                         continue;
                     }
                 }
+                damage = ApplyIncomingHooks(sim, v, weapon.DamageType, damage);
                 if (v.IsInvulnerable)
                 {
                     damage = Fix64.Zero;
@@ -654,6 +714,7 @@ namespace Rts.Sim.Combat
                     HqSystem.AfterDamage(sim, v);
                 }
                 sim.Events.Add(new UnitDamagedEvent(sim.Clock.Tick, hit.Attacker, v.Id, damage, v.Health));
+                NotifyHitLanded(sim, v, weapon.DamageType);
                 if (v.Health <= Fix64.Zero)
                 {
                     kills.Add(new PendingKill(v.Id, hit.Attacker, hit.AttackerOwner));
