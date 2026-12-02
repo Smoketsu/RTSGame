@@ -418,7 +418,17 @@ namespace Rts.Tools.BalanceHarness
             {
                 canceller.Ledger.Refund(sim.Content.Units.TryGetValue(cancelled.DefinitionId, out UnitDefinition? cancelledDefinition) ? cancelledDefinition : null, cancelled.RefundCommon, cancelled.RefundRare);
             }
-            else if (simEvent is UnitTrainedEvent trained && _known.TryGetValue(trained.Unit, out Known? newUnit) && _slots.TryGetValue(newUnit.Owner.Value, out Slot? producer))
+            else if (simEvent is UnitRecastEvent recast && _slots.TryGetValue(recast.Owner.Value, out Slot? recaster))
+            {
+                // A recast is spending (the price paid, army class), not a trained unit (earth_faction.md section 5, Harness).
+                recaster.Ledger.SpendAmount(PlayerLedger.ClassArmy, recast.PaidCommon, recast.PaidRare);
+            }
+            else if (simEvent is ProductionCancelledEvent recastCancelled && recastCancelled.Origin.Length > 0 && _slots.TryGetValue(recastCancelled.Owner.Value, out Slot? recastCanceller))
+            {
+                // Only entries a mechanic enqueued (recasts) are refunded here, so the spend of an earlier recast nets to zero; train cancels stay as they were.
+                recastCanceller.Ledger.Refund(sim.Content.Units.TryGetValue(recastCancelled.DefinitionId, out UnitDefinition? recastTarget) ? recastTarget : null, recastCancelled.RefundCommon, recastCancelled.RefundRare);
+            }
+            else if (simEvent is UnitTrainedEvent trained && trained.Origin.Length == 0 && _known.TryGetValue(trained.Unit, out Known? newUnit) && _slots.TryGetValue(newUnit.Owner.Value, out Slot? producer))
             {
                 producer.Trained[trained.DefinitionId] = (producer.Trained.TryGetValue(trained.DefinitionId, out int count) ? count : 0) + 1;
                 producer.FirstTick.TryAdd(trained.DefinitionId, trained.Tick);

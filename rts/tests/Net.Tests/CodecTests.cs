@@ -11,6 +11,7 @@ using Rts.Sim.Commands;
 using Rts.Sim.Commands.Codec;
 using Rts.Sim.Core;
 using Rts.Sim.Factions;
+using Rts.Sim.Factions.Earth;
 using Rts.Sim.Factions.Water;
 using Rts.Sim.Statuses;
 using Rts.Sim.Teams;
@@ -59,6 +60,7 @@ namespace Rts.Net.Tests
                 new CastWaveCommand(22, P1, 16, new EntityId(54), Spot),
                 new CastGroundingCommand(23, P0, 17, new EntityId(55), Spot),
                 new BuildWallLineCommand(24, P0, 18, new EntityId(56), "skai.wind_baffle", new List<(int X, int Y)> { (21, 34), (22, 35), (23, -1) }),
+                new RecastUnitCommand(25, P0, 19, new EntityId(57), new EntityId(58), "earth.lancer"),
             };
         }
 

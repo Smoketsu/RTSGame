@@ -276,6 +276,16 @@ namespace Rts.Tools.BalanceHarness
                 canceller.Cancelled.Add(cancelled.Reason);
                 canceller.TotalCancelled.Add(cancelled.Reason);
             }
+            else if (simEvent is UnitRecastEvent recast && _players.TryGetValue(recast.Owner.Value, out PlayerTrace? recaster))
+            {
+                // A recast is spending (the price paid, army class), not a loss and not a trained unit (earth_faction.md section 5, Harness).
+                recaster.SpendAmount(PlayerLedger.ClassArmy, recast.PaidCommon, recast.PaidRare);
+            }
+            else if (simEvent is ProductionCancelledEvent recastCancelled && recastCancelled.Origin.Length > 0 && _players.TryGetValue(recastCancelled.Owner.Value, out PlayerTrace? recastCanceller))
+            {
+                // Only entries a mechanic enqueued (recasts) are refunded here, so the spend of an earlier recast nets to zero; train cancels stay as they were.
+                recastCanceller.Refund(recastCancelled.RefundCommon, recastCancelled.RefundRare);
+            }
             else if (simEvent is StructurePlacedEvent placed && _known.TryGetValue(placed.Structure, out Known? placedKnown) && _players.TryGetValue(placedKnown.Owner.Value, out PlayerTrace? placer))
             {
                 placer.TotalPlaced.Add(placed.DefinitionId);
@@ -286,7 +296,7 @@ namespace Rts.Tools.BalanceHarness
                     placer.FirstStructureTick = placed.Tick;
                 }
             }
-            else if (simEvent is UnitTrainedEvent trained && _known.TryGetValue(trained.Unit, out Known? newUnit) && _players.TryGetValue(newUnit.Owner.Value, out PlayerTrace? producer))
+            else if (simEvent is UnitTrainedEvent trained && trained.Origin.Length == 0 && _known.TryGetValue(trained.Unit, out Known? newUnit) && _players.TryGetValue(newUnit.Owner.Value, out PlayerTrace? producer))
             {
                 producer.Trained.Add(trained.DefinitionId);
                 producer.TotalTrained.Add(trained.DefinitionId);
@@ -305,7 +315,7 @@ namespace Rts.Tools.BalanceHarness
             {
                 builder.TotalCompleted.Add(done.DefinitionId);
             }
-            else if (simEvent is UnitRemovedEvent removed && _known.TryGetValue(removed.Unit, out Known? gone) && _players.TryGetValue(gone.Owner.Value, out PlayerTrace? loser))
+            else if (simEvent is UnitRemovedEvent removed && removed.Reason != "recast" && _known.TryGetValue(removed.Unit, out Known? gone) && _players.TryGetValue(gone.Owner.Value, out PlayerTrace? loser))
             {
                 loser.Lost.Add(gone.Definition.Id);
                 loser.TotalLost.Add(gone.Definition.Id + "(" + removed.Reason + ")");
