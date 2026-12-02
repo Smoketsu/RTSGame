@@ -256,7 +256,8 @@ namespace Rts.Sim.Factions.Water
                 TerrainTile tile = terrain[i];
                 field.LayerHeight[i] = tile.Height;
                 field.Wall[i] = (tile.Blockers & (TileBlockers.Wall | TileBlockers.BuiltWall | TileBlockers.Gate)) != 0;
-                field.Footprint[i] = (tile.Blockers & TileBlockers.Footprint) != 0;
+                // A Raised tile counts as a footprint (W1, earth_faction.md 2.4): its water is displaced and none is accepted while it stays raised.
+                field.Footprint[i] = (tile.Blockers & TileBlockers.Footprint) != 0 || tile.Surface == SurfaceState.Raised;
                 field.Drops[i] = FloodMath.ToDrops(tile.WaterDepth);
                 // Owner of the water. Water another system left unowned stays unowned (never given away) until a team's flow claims the tile.
                 field.Team[i] = field.Drops[i] > 0 && tile.WaterTeam.IsValid ? tile.WaterTeam.Value : FloodField.NoTeam;
