@@ -383,14 +383,15 @@ namespace Rts.Sim.Tests.Harness
             Assert.That(Files(dir2), Is.EqualTo(Files(dir1)));
             Assert.That(out1, Does.Contain("fights 4/6\nfights 6/6\n"));
             Assert.That(out1, Does.Contain("FIGHTS fights=6 decided="));
-            // One fights.jsonl line per fight in plan order, and the floor trials of both factions, units and no composition.
+            // One fights.jsonl line per fight in plan order, and the floor trials of every faction with an HQ, units and no composition.
             string[] lines = File.ReadAllLines(Path.Combine(dir1, "fights.jsonl"));
             Assert.That(lines.Length, Is.EqualTo(6));
             for (int i = 0; i < 6; i++)
             {
                 Assert.That(FightRecord.Parse(lines[i]).Fight, Is.EqualTo(FightTestSupport.QuickIds[i]));
             }
-            int floorTrials = HqFloorTrial.Plan(HarnessTestSupport.Load(folder), new[] { "skai_vs_skai", "skai_vs_water", "water_vs_water" }).Count;
+            // The coordinator plans floor trials for every faction with an HQ (since Earth E1: Earth, Skai and Water), whatever units the fights use.
+            int floorTrials = HqFloorTrial.Plan(HarnessTestSupport.Load(folder), new[] { "earth_vs_earth", "earth_vs_skai", "earth_vs_water", "skai_vs_skai", "skai_vs_water", "water_vs_water" }).Count;
             Assert.That(floorTrials, Is.GreaterThan(0));
             Assert.That(File.ReadAllLines(Path.Combine(dir1, "hq_floor.jsonl")).Length, Is.EqualTo(floorTrials), "every armed mobile unit, Rooted and Uprooted, and no composition");
         }

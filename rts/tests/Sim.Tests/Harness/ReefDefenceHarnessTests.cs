@@ -194,7 +194,7 @@ namespace Rts.Sim.Tests.Harness
             Assert.That(ok.PairedFaction, Is.EqualTo("water"));
             string folder = System.IO.Path.Combine(HarnessTestSupport.NewFolder(), "out");
             int exit = HarnessTestSupport.Run(new[] { "--data", TestData.FindDataDirectory(), "--behaviour", "--profile-a", "aggressive_s5", "--profile-b", "aggressive_s5", "--games", "4", "--matchups", "water_vs_water",
-                "--max-game-seconds", "60", "--jobs", "1", "--paired-faction", "earth", "--out", folder }, out string stdout, out string stderr);
+                "--max-game-seconds", "60", "--jobs", "1", "--paired-faction", "no_such_faction", "--out", folder }, out string stdout, out string stderr);
             Assert.That(exit, Is.EqualTo(1), stdout);
             Assert.That(stderr, Does.Contain("--paired-faction"));
         }
