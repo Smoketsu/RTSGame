@@ -34,6 +34,9 @@ Not moved: smoke, economy_smoke, `aggressive_s5` (end 10557), `aggressive_s3` (e
 5. The fade interval is clamped to at least 1 tick (derived, not hashed).
 6. A-6 rounding: 0.30 minus six 0.05 steps leaves a negative `Fix64` value, clamped to 0, so the entry is gone at t + 1200 as the spec says.
 7. Test set-up: an HQ spawned away from resources starts Uprooted (`HqSystem`), so the Titan tests root it explicitly on tick 0.
+8. **Deviation, resolved after review (S1):** the spec asks to update `HashCoverageTests`. Its `World` has no Tailoring player, so its case list cannot hold Attunement fields. The first build skipped it and A-10 checked one unit only, which is not enough. Resolution: `AttunementTests.A10_EachAttunementFieldChangesTheHash` is the coverage test for these fields. It has a hand-built layout with two units, two damage types and `LastHitTick` 20, plus per-field flips (one resistance value, one `LastHitTick`, one type count, the entry count). Each flip changes the state hash and restores it when undone, and the flips add no entity. It uses the internal `TailoringMechanic.Entries` (test assembly only).
+9. **S2 (review):** `TryGetAttunement` now returns a `ReadOnlyDictionary` view, so a caller cannot cast back to the hashed `SortedDictionary` (test `TryGetAttunement_ReturnsAReadOnlyView`).
+10. **N1 (review):** comments with meaning, unit and range added to the locals and loop variables of `OnTick` and `OnMatchStart`, and `<param>` tags on `IsLive` and `IsEligible`.
 
 ## Not checked
 

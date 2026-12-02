@@ -419,5 +419,92 @@ namespace Rts.Sim.Tests.Earth
             expected.Write(0);
             Assert.That(hasher.Hash, Is.EqualTo(expected.Hash), "layout of earth_faction.md 2.6 with a buffer count of 0");
         }
+
+        /// <summary>
+        /// A-10 (coverage): two units, two damage types, a non-zero LastHitTick. The mechanic's hash equals the hand-built layout of earth_faction.md 2.6, and changing
+        /// one resistance value, one LastHitTick, the type count of one entry or the entry count alone changes the state hash (and undoing it restores the hash).
+        /// No entity is added to the match; the flips edit the mechanic's entries directly (internal access, test only).
+        /// </summary>
+        [Test]
+        public void A10_EachAttunementFieldChangesTheHash()
+        {
+            CombatRig rig = NewRig();
+            EntityId v1 = rig.Add(Big, P2, "6.5", "10.5");
+            EntityId v2 = rig.Add(Big, P2, "6.5", "13.5");
+            EntityId k1 = rig.Add(Shooter, P1, "2.5", "10.5");
+            EntityId m1 = rig.Add(Mortar, P1, "2.5", "9.5");
+            EntityId k2 = rig.Add(Shooter, P1, "2.5", "13.5");
+            EntityId m2 = rig.Add(Mortar, P1, "2.5", "14.5");
+            rig.Attack(k1, v1);
+            rig.Attack(m1, v1);
+            rig.Attack(k2, v2);
+            rig.Attack(m2, v2);
+            // The second mortar is removed on tick 1, after one hit: v2 holds blast 0.01 and kinetic 0.02, v1 holds 0.02 of each; every entry was last hit on tick 20.
+            rig.Remove(1, m2);
+            rig.Step(21);
+            TailoringMechanic mech = Mech(rig);
+            StateHasher actual = new StateHasher();
+            mech.WriteHash(actual);
+            StateHasher expected = new StateHasher();
+            expected.Write(2);
+            expected.Write(v1);
+            expected.Write(20);
+            expected.Write(2);
+            expected.Write("blast");
+            expected.Write(Gain * 2);
+            expected.Write("kinetic");
+            expected.Write(Gain * 2);
+            expected.Write(v2);
+            expected.Write(20);
+            expected.Write(2);
+            expected.Write("blast");
+            expected.Write(Gain);
+            expected.Write("kinetic");
+            expected.Write(Gain * 2);
+            expected.Write(0);
+            expected.Write(0);
+            expected.Write(0);
+            Assert.That(actual.Hash, Is.EqualTo(expected.Hash), "two units, two types, last hit on tick 20");
+            // State hash of the untouched match, the reference for every flip. Range: any.
+            ulong baseline = rig.Sim.ComputeStateHash();
+            AttunementState first = mech.Entries[v1];
+            AttunementState second = mech.Entries[v2];
+            // One resistance value.
+            first.Resistance["kinetic"] = first.Resistance["kinetic"] + Fix64.Epsilon;
+            Assert.That(rig.Sim.ComputeStateHash(), Is.Not.EqualTo(baseline), "one resistance value");
+            first.Resistance["kinetic"] = Gain * 2;
+            Assert.That(rig.Sim.ComputeStateHash(), Is.EqualTo(baseline), "restored");
+            // One LastHitTick.
+            second.LastHitTick = 21;
+            Assert.That(rig.Sim.ComputeStateHash(), Is.Not.EqualTo(baseline), "one LastHitTick");
+            second.LastHitTick = 20;
+            Assert.That(rig.Sim.ComputeStateHash(), Is.EqualTo(baseline), "restored");
+            // The type count of one entry.
+            second.Resistance.Remove("blast");
+            Assert.That(rig.Sim.ComputeStateHash(), Is.Not.EqualTo(baseline), "one type count");
+            second.Resistance["blast"] = Gain;
+            Assert.That(rig.Sim.ComputeStateHash(), Is.EqualTo(baseline), "restored");
+            // The entry count (an entry for an ID no unit has; no unit is added).
+            EntityId ghost = new EntityId(99);
+            mech.Entries.Add(ghost, new AttunementState());
+            Assert.That(rig.Sim.ComputeStateHash(), Is.Not.EqualTo(baseline), "entry count");
+            mech.Entries.Remove(ghost);
+            Assert.That(rig.Sim.ComputeStateHash(), Is.EqualTo(baseline), "restored");
+            Assert.That(rig.Sim.Units.All.Count(), Is.EqualTo(5), "no unit was added by the flips (six spawned, the second mortar removed on tick 1)");
+        }
+
+        /// <summary>S2 (architecture rule 8): the view TryGetAttunement returns cannot be cast back to the hashed dictionary.</summary>
+        [Test]
+        public void TryGetAttunement_ReturnsAReadOnlyView()
+        {
+            CombatRig rig = NewRig();
+            EntityId a = rig.Add(Shooter, P1, "2.5", "10.5");
+            EntityId t = rig.Add(Big, P2, "6.5", "10.5");
+            rig.Attack(a, t);
+            rig.Step();
+            Assert.That(Mech(rig).TryGetAttunement(t, out IReadOnlyDictionary<string, Fix64>? view), Is.True);
+            Assert.That(view is IDictionary<string, Fix64> writable && !writable.IsReadOnly, Is.False, "not a writable dictionary");
+            Assert.That(view is SortedDictionary<string, Fix64>, Is.False, "not the hashed SortedDictionary");
+        }
     }
 }

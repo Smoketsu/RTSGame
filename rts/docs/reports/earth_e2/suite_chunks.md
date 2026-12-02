@@ -19,3 +19,14 @@ Build before the run: `dotnet build rts/RtsGame.sln --no-restore`, 0 warnings, 0
 | Replay | `tests/Replay.Tests` | `Passed! - Failed: 0, Passed: 30, Total: 30` | 1 m 13 s |
 
 Sim total **1382 run, 1382 passed, 0 failed** (E1: 1367; E2 adds 15 in `Earth/AttunementTests.cs`). With Net 33 and Replay 30: 1445 run, 1445 passed. The two `[Explicit]` measurement fixtures are not run, as before. c3 holds the `aggressive_s5` / `aggressive_s3` trace pins (end ticks 10557 and 7660, unchanged).
+
+## Review fixes S1, S2, N1, N2 (partial re-run)
+
+The table above was run on `da040d6`. The review fixes (read-only `TryGetAttunement` view, comments, the `Entries` test accessor, the coverage test and one more view test) changed `TailoringMechanic.cs` and `AttunementTests.cs` only, with no behaviour or hash change. Full build after the fixes: `dotnet build rts/RtsGame.sln --no-restore`, 0 warnings, 0 errors. Re-run: `dotnet test rts/RtsGame.sln --no-build --filter "FullyQualifiedName~Rts.Sim.Tests.Earth|FullyQualifiedName~Rts.Sim.Tests.Combat|FullyQualifiedName~HashCoverage|FullyQualifiedName~Determinism|FullyQualifiedName~StateHasher|FullyQualifiedName~Cycles|FullyQualifiedName~Factions"`.
+
+| Project | Result line | Duration |
+| --- | --- | --- |
+| Sim | `Passed!  - Failed: 0, Passed: 320, Skipped: 0, Total: 320` | 10 m 47 s |
+| Replay (name match only) | `Passed!  - Failed: 0, Passed: 2, Skipped: 0, Total: 2` | 24 s |
+
+The set includes `E18_EarthSmokeRunsTwiceToOnePinnedHash`: earth_smoke is still `1b85193f94a7d805`. No pin moved. The Ai, Harness, Net and the rest of the Replay tests were not re-run: the fixes touch only the two files named above.

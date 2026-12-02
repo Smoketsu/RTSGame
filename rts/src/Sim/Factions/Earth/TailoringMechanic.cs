@@ -10,6 +10,7 @@
 // numbers, no clock.
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using Rts.Sim.Combat;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
@@ -54,10 +55,14 @@ namespace Rts.Sim.Factions.Earth
         /// <summary>Number of units that currently hold Attunement. Range: 0 upward.</summary>
         public int AttunementCount => _attunement.Count;
 
+        /// <summary>The Attunement entries themselves, for the hash-coverage tests only (the test assembly sees internals); production code never writes them outside <see cref="OnTick"/>.</summary>
+        internal SortedDictionary<EntityId, AttunementState> Entries => _attunement;
+
         /// <summary>Reads the tuning, finds the Tailoring factions and registers this object as the incoming-hit hook (its Id is also "tailoring").</summary>
         /// <param name="sim">The simulation being started.</param>
         public void OnMatchStart(Simulation sim)
         {
+            // The Earth tuning file, read once. Unit: tuning values (see EarthTuning). Range: validated by the loader.
             EarthTuning earth = sim.Tuning.Earth;
             _gainPerHit = earth.AttunementGainPerHit;
             _cap = earth.AttunementCap;
@@ -65,6 +70,7 @@ namespace Rts.Sim.Factions.Earth
             _fadeIntervalTicks = Math.Max(1, earth.AttunementFadeIntervalTicks(sim.Clock));
             _appliesToStructures = earth.AttunementAppliesToStructures;
             _tailoringFactions.Clear();
+            // pair: one faction of the catalog, visited in ascending ID order. Range: every faction of the match's content.
             foreach (KeyValuePair<string, FactionDefinition> pair in sim.Content.Factions)
             {
                 if (string.Equals(pair.Value.MechanicId, MechanicId, StringComparison.Ordinal))
@@ -86,15 +92,17 @@ namespace Rts.Sim.Factions.Earth
             // Current tick. Unit: ticks. Range: 0 upward.
             int tick = sim.Clock.Tick;
             // 8.1: victims ascending, types ordinal. A victim that is no longer alive gains nothing.
+            // victim: one buffered victim (key: unit ID, value: hits per damage type), ascending ID. Range: 1 or more victims, or none.
             foreach (KeyValuePair<EntityId, SortedDictionary<string, int>> victim in _hitBuffer)
             {
                 if (!IsLive(sim, victim.Key))
                 {
                     continue;
                 }
-                // The victim's entry, created when it gains its first resistance.
+                // state: the victim's Attunement entry; null until it gains its first resistance. Range: null or an entry with at least one type.
                 AttunementState? state = null;
                 _attunement.TryGetValue(victim.Key, out state);
+                // hits: one damage type (ordinal order) and the number of hits of it that landed this tick. Unit: hits. Range: 1 or more.
                 foreach (KeyValuePair<string, int> hits in victim.Value)
                 {
                     // Resistance held against this type before the gain. Unit: fraction. Range: 0 to the cap.
@@ -122,6 +130,7 @@ namespace Rts.Sim.Factions.Earth
                 }
             }
             // 8.2: fade every entry that was not hit this tick, once each full interval since its last hit.
+            // entry: one unit's Attunement entry (unit ID, state), ascending ID. Range: every entry.
             foreach (KeyValuePair<EntityId, AttunementState> entry in _attunement)
             {
                 // Ticks since this unit was last hit. Unit: ticks. Range: 0 upward.
@@ -132,6 +141,7 @@ namespace Rts.Sim.Factions.Earth
                 }
                 // Damage types of the entry, copied so the dictionary can change while they are visited, ordinal order.
                 List<string> types = new List<string>(entry.Value.Resistance.Keys);
+                // type: one damage type name of the entry. Range: non-empty text, ordinal order.
                 foreach (string type in types)
                 {
                     // Resistance after one fade step, never below 0. Unit: fraction. Range: 0 to the cap.
@@ -147,7 +157,9 @@ namespace Rts.Sim.Factions.Earth
                 }
             }
             // 8.3: units that are gone or hold no resistance lose their entry, ascending.
+            // drop: IDs of the entries to remove, ascending. Range: 0 or more IDs of existing entries.
             List<EntityId> drop = new List<EntityId>();
+            // entry: one unit's Attunement entry (unit ID, state), ascending ID. Range: every entry.
             foreach (KeyValuePair<EntityId, AttunementState> entry in _attunement)
             {
                 if (entry.Value.Resistance.Count == 0 || !IsLive(sim, entry.Key))
@@ -155,6 +167,7 @@ namespace Rts.Sim.Factions.Earth
                     drop.Add(entry.Key);
                 }
             }
+            // id: one unit ID to drop. Range: a key of the Attunement entries.
             foreach (EntityId id in drop)
             {
                 _attunement.Remove(id);
@@ -225,15 +238,15 @@ namespace Rts.Sim.Factions.Earth
         }
 
         /// <summary>
-        /// Attunement of a unit for the UI and tests: resistance per damage type (ordinal order), or false when the unit holds none. The dictionary is live; do not change it.
+        /// Attunement of a unit for the UI and tests: resistance per damage type (ordinal order), or false when the unit holds none. The view is live (it follows later steps) but read-only.
         /// </summary>
         /// <param name="id">The unit's ID.</param>
-        /// <param name="resistance">Fraction of each type's damage removed, each in (0, the cap], when found.</param>
+        /// <param name="resistance">A read-only view of the fraction of each type's damage removed, each in (0, the cap], when found; it cannot be cast back to the hashed state.</param>
         public bool TryGetAttunement(EntityId id, [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)] out IReadOnlyDictionary<string, Fix64> resistance)
         {
             if (_attunement.TryGetValue(id, out AttunementState? state))
             {
-                resistance = state.Resistance;
+                resistance = new ReadOnlyDictionary<string, Fix64>(state.Resistance);
                 return true;
             }
             resistance = null;
@@ -255,6 +268,8 @@ namespace Rts.Sim.Factions.Earth
         }
 
         /// <summary>True when the unit is still in the world with health above 0.</summary>
+        /// <param name="sim">The running simulation.</param>
+        /// <param name="id">The unit's ID. Range: any ID.</param>
         private static bool IsLive(Simulation sim, EntityId id)
         {
             return sim.Units.TryGet(id, out Unit? unit) && unit.Health > Fix64.Zero;
@@ -264,6 +279,8 @@ namespace Rts.Sim.Factions.Earth
         /// Rule 1 of earth_faction.md 2.2: a Tailoring unit that is not a structure target (footprint above 0, or an HQ in state Rooted), or any Tailoring unit when
         /// attunement_applies_to_structures is true.
         /// </summary>
+        /// <param name="sim">The running simulation.</param>
+        /// <param name="unit">The unit that is hit; alive.</param>
         private bool IsEligible(Simulation sim, Unit unit)
         {
             return sim.Players.TryGet(unit.Owner, out Player? owner)
