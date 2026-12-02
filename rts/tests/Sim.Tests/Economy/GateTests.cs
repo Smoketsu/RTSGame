@@ -389,7 +389,7 @@ namespace Rts.Sim.Tests.Economy
 
         // ------------------------------------------------------------------ G-15
 
-        /// <summary>G-15: is_gate without is_wall is rejected naming the file and is_gate; exactly the two shipped gates carry it, with the spec values.</summary>
+        /// <summary>G-15: is_gate without is_wall is rejected naming the file and is_gate; exactly the three shipped gates carry it, with the spec values.</summary>
         [Test]
         public void G15_Loader()
         {
@@ -399,7 +399,7 @@ namespace Rts.Sim.Tests.Economy
             Assert.That(ex.Message, Does.Contain("is_gate"));
             DataSet data = TestData.LoadAll();
             List<string> gates = data.Content.Units.Values.Where(u => u.Economy.IsGate).Select(u => u.Id).ToList();
-            Assert.That(gates, Is.EqualTo(new List<string> { "skai.wind_gate", "water.coral_gate" }));
+            Assert.That(gates, Is.EqualTo(new List<string> { "earth.stone_gate", "skai.wind_gate", "water.coral_gate" }));
             foreach (string id in gates)
             {
                 UnitDefinition gate = data.Content.Units[id];

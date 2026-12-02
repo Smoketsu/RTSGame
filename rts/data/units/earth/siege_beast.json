@@ -1,0 +1,54 @@
+// rts/data/units/earth/siege_beast.json: Siege Beast, capstone artillery with a blast. Part of rts/data/units; read by the data loader (rts/src/Sim/Data) into a UnitDefinition at match start. Every number is a placeholder for playtesting, not a balance decision (earth_faction.md 3.1).
+{
+  "$schema_version": 1,
+  "$doc": "Siege Beast unit definition for the earth faction (capstone artillery with a blast); placeholder numbers from earth_faction.md 3.1.",
+  // Stable unit ID, equal to the faction folder, a dot and the file name. Unit: text ID. Range: lower-case letters, digits, underscores and dots. Source: docs/decisions/ADR-003-entity-ids.md.
+  "id": "earth.siege_beast",
+  // Name shown to players. Unit: text. Range: 1 to 40 characters. Source: earth_faction.md 3.1; placeholder name (CONCEPT_BRIEF.md).
+  "display_name": "Siege Beast",
+  // Faction that fields this unit; must equal the folder name and match a file in rts/data/factions. Unit: faction ID. Range: an existing faction ID. Source: Factions.
+  "faction_id": "earth",
+  // Whether the unit is a mobile unit or a building. Unit: kind name. Range: "unit" or "building" (default "unit" when absent). Source: Economy (buildings are units that stand still); earth_faction.md 3.1.
+  "kind": "unit",
+  // Pathing layer the unit moves on. Unit: layer name. Range: "ground", "water" or "air". Source: earth_faction.md 3.1 (Earth has no flyers and no swimmers).
+  "layer": "ground",
+  // Health at full. Unit: health points. Range: 1 to 100000. Source: earth_faction.md 3.1; placeholder.
+  "max_health": 400,
+  // Movement speed on open ground. Unit: tiles per second. Range: 0 to 100 (0 means the unit never moves). Source: earth_faction.md 3.1; placeholder.
+  "speed_tiles_per_second": 1.4,
+  // Supply used while the unit is alive. Unit: supply. Range: 0 to 100. Source: earth_faction.md 3.1; placeholder.
+  "supply": 4,
+  // Collision radius. Unit: tiles. Range: 0.05 to 10. Source: earth_faction.md 3.1; placeholder.
+  "radius_tiles": 1.2,
+  // Cost in the common resource. Unit: resource units. Range: 0 to 100000. Source: earth_faction.md 3.1; placeholder.
+  "cost_common": 300,
+  // Cost in the rare resource. Unit: resource units. Range: 0 to 100000. Source: earth_faction.md 3.1; placeholder.
+  "cost_rare": 80,
+  // Time to train this unit at a producer (or to construct it, for a structure). Unit: seconds. Range: 0.05 to 3600 (default 10 when absent). Source: earth_faction.md 3.1; placeholder.
+  "build_seconds": 60,
+  // Buildings the owner must have standing and complete, and research items the owner must have finished, to train or build this; checked only when the order is given. Unit: list of unit and research IDs. Range: 0 to 8 distinct IDs of buildings (footprint 1) or research items of this unit's faction, never this unit, no cycles (empty when absent). Source: research_and_unlocks.md R1.2; earth_faction.md 3.1; placeholder.
+  "requires": ["earth.resonance_vault", "earth.siege_beast_plans"],
+  // Armour type, picks the row of the damage table in tuning/combat.json that applies to hits on this unit. Unit: armour type name. Range: one of the armour_types in tuning/combat.json ("light", "armoured", "structure"). Source: earth_faction.md 3.1; placeholder.
+  "armour_type": "armoured",
+  // How far the unit sees. Unit: tiles. Range: 1 to 64. Source: earth_faction.md 3.1; placeholder.
+  "sight_range_tiles": 12,
+  // Weapon: every number is a placeholder for playtesting. Source: earth_faction.md 3.1.
+  "weapon": {
+    // Damage per hit before the damage table. Unit: health points. Range: 0.01 to 100000. Source: earth_faction.md 3.1; placeholder.
+    "damage": 45,
+    // Damage type, a key of the damage table. Unit: damage type name. Range: one of the damage_types in tuning/combat.json ("kinetic", "blast", "drench"). Source: earth_faction.md 3.1; placeholder.
+    "damage_type": "blast",
+    // Reach between unit edges (centre distance minus both radii); 1.5 or less counts as melee. Unit: tiles. Range: 0.1 to 64. Source: earth_faction.md 3.1; placeholder.
+    "range_tiles": 9,
+    // Time between two hits. Unit: seconds (20 ticks per second). Range: 0.05 to 60. Source: earth_faction.md 3.1; placeholder.
+    "cooldown_seconds": 3.5,
+    // Ticks between firing and the hit landing; the hit is bound to its target when fired and cannot be dodged. 0 for melee. Unit: ticks (20 per second). Range: 0 to 10 (0 when absent; must be 0 when range_tiles is 1.5 or less). Source: P-003 row 4 (developer, 16 Nov 2026: 2 ticks = 100 ms); earth_faction.md 3.1; placeholder.
+    "hit_delay_ticks": 2,
+    // Radius of the blast around the point the hit lands; every enemy unit on a layer this weapon can target whose edge is within it takes splash damage (combat.json splash_damage_fraction of the damage, then its own armour). 0 means no blast. Unit: tiles. Range: 0 to 4 (0 when absent). Source: earth_faction.md 3.1 (measured in section 4); placeholder.
+    "splash_radius_tiles": 0.75,
+    // Extra multiplier on this weapon's damage against structures (buildings with a footprint, and Rooted HQs), applied after the damage table. 1 means no bonus. Unit: multiplier of damage. Range: 0.1 to 4 (1 when absent). Source: earth_faction.md 3.1 (kept to hold the 15 s HQ floor, section 4.3); placeholder.
+    "structure_damage_multiplier": 0.5,
+    // Movement layers of targets the weapon may hit. Unit: list of layer names. Range: 1 to 3 distinct entries of "ground", "water", "air". Source: earth_faction.md 3.1; placeholder.
+    "can_target": ["ground", "water"]
+  }
+}

@@ -14,7 +14,7 @@
 //   6. combat (CombatSystem), in this order: 6a dome regen (units with a shield_dome, ascending ID; also collects the active domes);
 //      6b land due hits (PendingHits.TakeDue, in (land tick, sequence) order; a hit whose target is gone is dropped); 6c the unit loop
 //      (cooldown, target with armed-first acquisition, fire: damage fixed at fire time with the uphill multiplier, dome absorption,
-//      then land at once or queue for hit_delay_ticks; ascending ID order; a landing hit of a weapon with splash_radius_tiles also blasts the enemy units around its target, victims in ascending ID order; damage against a structure is also multiplied by the weapon's structure_damage_multiplier; a weapon with can_target_air_on_water also targets flyers while its unit stands on a flooded tile, checked whenever a target is chosen or kept); 6d deaths (sorted by victim, then killer; a dead worker's
+//      then land at once or queue for hit_delay_ticks; ascending ID order; a landing hit of a weapon with splash_radius_tiles also blasts the enemy units around its target, victims in ascending ID order; damage against a structure is also multiplied by the weapon's structure_damage_multiplier, and damage against a target whose effective layer is Air by its air_damage_multiplier (earth_faction.md C3); at landing the damage left after domes is multiplied by each incoming-hit hook in ascending Id order (IIncomingHitHook, C2) before the Last Stand check, and each hook then sees the landed hit; a weapon with can_target_air_on_water also targets flyers while its unit stands on a flooded tile, checked whenever a target is chosen or kept); 6d deaths (sorted by victim, then killer; a dead worker's
 //      pending build order is cancelled through the RemoveUnit hook)
 //   7. economy (EconomySystem: 7a gather slots (AssignGatherSlots: waiting workers take free field slots in (queue tick, slot grants, ID) order), 7b the unit loop: worker gather loops, build orders (walk to the site, placement, structure spawn; a worker with queued tiles takes the next one when a structure is placed or its tile fails), production queues (a trained unit is sent to its producer's rally point; a finished research item sets its owner's research flag, ResearchCompletedEvent),
 //      construction, supply; units in ascending ID order)
@@ -150,6 +150,15 @@ namespace Rts.Sim
 
         /// <summary>Backing store for <see cref="DamageModifiers"/>, kept sorted by Id.</summary>
         private readonly List<IDamageModifier> _damageModifiers = new List<IDamageModifier>();
+
+        /// <summary>
+        /// Incoming-hit hooks registered by mechanics at <see cref="IFactionMechanic.OnMatchStart"/>, in ascending
+        /// <see cref="IIncomingHitHook.Id"/> (ordinal) order. <see cref="CombatSystem"/> multiplies the damage left after domes by each in this order.
+        /// </summary>
+        public IReadOnlyList<IIncomingHitHook> IncomingHitHooks => _incomingHitHooks;
+
+        /// <summary>Backing store for <see cref="IncomingHitHooks"/>, kept sorted by Id.</summary>
+        private readonly List<IIncomingHitHook> _incomingHitHooks = new List<IIncomingHitHook>();
 
         /// <summary>True only while mechanics run <see cref="IFactionMechanic.OnMatchStart"/>, the one time modifiers may be registered.</summary>
         private bool _modifierRegistrationOpen;
@@ -361,6 +370,45 @@ namespace Rts.Sim
             _damageModifiers.Insert(index, modifier);
         }
 
+        /// <summary>
+        /// Adds an incoming-hit hook (the victim-side twin of a damage modifier, specs/earth_faction.md C2). Only allowed from
+        /// <see cref="IFactionMechanic.OnMatchStart"/>; the list is kept sorted by <see cref="IIncomingHitHook.Id"/> (ordinal).
+        /// A second hook with the same Id throws.
+        /// </summary>
+        /// <param name="hook">The hook; its Id must be non-empty.</param>
+        public void RegisterIncomingHitHook(IIncomingHitHook hook)
+        {
+            if (hook == null)
+            {
+                throw new ArgumentNullException(nameof(hook));
+            }
+            if (!_modifierRegistrationOpen)
+            {
+                throw new InvalidOperationException("Incoming-hit hooks can only be registered from IFactionMechanic.OnMatchStart.");
+            }
+            if (string.IsNullOrEmpty(hook.Id))
+            {
+                throw new ArgumentException("An incoming-hit hook needs a non-empty Id.", nameof(hook));
+            }
+            // Insertion index keeping the list sorted by Id. Unit: list position. Range: 0 to Count.
+            int index = 0;
+            while (index < _incomingHitHooks.Count)
+            {
+                // Comparison of the existing Id with the new one: negative when the existing one sorts first.
+                int order = string.CompareOrdinal(_incomingHitHooks[index].Id, hook.Id);
+                if (order == 0)
+                {
+                    throw new InvalidOperationException("An incoming-hit hook with id '" + hook.Id + "' is already registered.");
+                }
+                if (order > 0)
+                {
+                    break;
+                }
+                index++;
+            }
+            _incomingHitHooks.Insert(index, hook);
+        }
+
         /// <summary>Replaces the <see cref="HandOverPolicy"/>. Only allowed before <see cref="Start"/>, so one policy rules the whole match.</summary>
         /// <param name="policy">The policy for this match; not null.</param>
         public void SetHandOverPolicy(IHandOverPolicy policy)
@@ -498,7 +546,7 @@ namespace Rts.Sim
         /// <summary>
         /// Hashes the whole simulation state in a fixed order: content digest, clock, RNG, ID allocator, players, units,
         /// pending hits (count, next sequence, entries in landing order),
-        /// terrain, vision, resource fields, cycles and Core, mechanics, damage modifier IDs, speed modifier IDs, hand-over policy. Safe to call between steps; the result is never 0.
+        /// terrain, vision, resource fields, cycles and Core, mechanics, damage modifier IDs, speed modifier IDs, incoming-hit hook IDs, hand-over policy. Safe to call between steps; the result is never 0.
         /// </summary>
         public ulong ComputeStateHash()
         {
@@ -529,6 +577,11 @@ namespace Rts.Sim
             foreach (ISpeedModifier modifier in _speedModifiers)
             {
                 _hasher.Write(modifier.Id);
+            }
+            _hasher.Write(_incomingHitHooks.Count);
+            foreach (IIncomingHitHook hook in _incomingHitHooks)
+            {
+                _hasher.Write(hook.Id);
             }
             _hasher.Write(HandOverPolicy.Id);
             HandOverPolicy.WriteHash(_hasher);

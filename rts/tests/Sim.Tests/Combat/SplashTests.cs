@@ -384,11 +384,12 @@ namespace Rts.Sim.Tests.Combat
             Assert.That(shipped.Content.Units["water.ink_lobber"].Weapon!.SplashRadiusTiles, Is.EqualTo(F("1")));
             Assert.That(shipped.Content.Units["skai.thunderhead"].Weapon!.SplashRadiusTiles, Is.EqualTo(F("1.25")));
             Assert.That(shipped.Content.Units["water.leviathan"].Weapon!.SplashRadiusTiles, Is.EqualTo(F("2")));
+            Assert.That(shipped.Content.Units["earth.siege_beast"].Weapon!.SplashRadiusTiles, Is.EqualTo(F("0.75")));
             Assert.That(shipped.Content.Combat.SplashDamageFraction, Is.EqualTo(F("0.5")));
             // Every other shipped weapon has no blast.
             foreach (KeyValuePair<string, UnitDefinition> unit in shipped.Content.Units)
             {
-                if (unit.Value.Weapon != null && !new[] { "skai.stormcaller", "water.ink_lobber", "skai.thunderhead", "water.leviathan" }.Contains(unit.Key))
+                if (unit.Value.Weapon != null && !new[] { "skai.stormcaller", "water.ink_lobber", "skai.thunderhead", "water.leviathan", "earth.siege_beast" }.Contains(unit.Key))
                 {
                     Assert.That(unit.Value.Weapon.SplashRadiusTiles, Is.EqualTo(Fix64.Zero), unit.Key);
                 }

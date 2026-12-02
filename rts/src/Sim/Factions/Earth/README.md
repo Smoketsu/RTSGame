@@ -1,9 +1,13 @@
-<!-- rts/src/Sim/Factions/Earth/README.md: placeholder for the Earth faction mechanics (Tailoring, Recasting, Attunement); not built yet. -->
-# Earth faction (Phase 4 placeholder)
+<!-- rts/src/Sim/Factions/Earth/README.md: the Earth faction's mechanic plug-in (Tailoring: Attunement, Recasting, raised ground); built in packages E1 to E5 of rts/docs/specs/earth_faction.md. -->
+# Earth faction (Tailoring)
 
-Not built yet. Phase 4 (Earth update) adds the Earth faction mechanics here, as an `IFactionMechanic` plug-in.
+`TailoringMechanic` (ID `tailoring`) is the Earth faction's `IFactionMechanic`, registered in `Factions/BuiltInMechanics.cs`. The core never names Earth: the mechanic compares its own ID with the owner's faction `mechanic_id`.
 
-- Tailoring, including Recasting: Recasting takes 15 s, for 25% of cost.
-- Attunement: +1% per hit, capped at 30%, fading by 5% every 10 s.
+Build status (spec: `rts/docs/specs/earth_faction.md`):
 
-Values are data in `rts/data/tuning/earth.json`. The core never names this faction; it is registered by ID.
+- **E1 (built):** the shell (`TailoringMechanic.cs`: empty `OnMatchStart` and `OnTick`, `WriteHash` writes four zero counts), the faction-neutral core hooks it will use (production queue entries, `IIncomingHitHook`, weapon key `air_damage_multiplier`), all Earth data and every `rts/data/tuning/earth.json` key.
+- **E2 (not built):** Attunement, per damage type, through `IIncomingHitHook`.
+- **E3 (not built):** Recasting at the Shaping Structure (`RecastUnitCommand`).
+- **E5 (not built):** raised ground (`RaiseGroundCommand`, enemy slow through `ISpeedModifier`).
+
+Design values from the Game Design Proposal: Recasting takes 15 s, for 25% of cost; Attunement is +1% per hit, capped at 30%, fading by 5% every 10 s. All values are data in `rts/data/tuning/earth.json`, typed by `Data/Tuning/EarthTuning.cs`.

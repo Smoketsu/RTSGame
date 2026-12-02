@@ -20,9 +20,11 @@ The developer decided on 21 Nov: **get every feature usable by a player first, t
 
 | Check | New value |
 | --- | --- |
-| Harness, default script `rts/data/scripts/smoke.json` | `STATE_HASH=6032cbb453322ec8` |
-| Harness, `--script rts/data/scripts/economy_smoke.json` (the script `SimulationHost` plays by default) | `STATE_HASH=3c51166b41f970cb` |
+| Harness, default script `rts/data/scripts/smoke.json` | `STATE_HASH=b1ce6a7bd9467f9d` |
+| Harness, `--script rts/data/scripts/economy_smoke.json` (the script `SimulationHost` plays by default) | `STATE_HASH=fcc1c3c1ff6b32fe` |
+| Harness, `--script rts/data/scripts/earth_smoke.json` (Skai against Earth; new in Earth E1, not played by Unity) | `STATE_HASH=dca4794284e23bec` |
 
+- **Earth E1 (Dec 2026, `rts/docs/specs/earth_faction.md`): the pins above moved once more.** Why: the Earth data files and `tuning/earth.json` keys changed the content digest, `air_damage_multiplier` joined the weapon digest, and the state hash now writes the incoming-hit hook count. Skai and Water play exactly as before (traces and `--fights` records are unchanged apart from hashes). New for Unity: `Unit.ProductionEntries` (`IReadOnlyList<ProductionEntry>`: `Ticks`, `PaidCommon`, `PaidRare`, `HealthFraction`, `Origin`), one per `ProductionQueue` entry; the queue bar should read `ProductionEntries[0].Ticks` instead of `EconomyRules.QueueEntryTicks(queue[0])` (`CommandCard.cs` around line 550) once Recasting exists (E3); `UnitTrainedEvent.Origin` and `ProductionCancelledEvent.Origin` (empty for normal orders); `WeaponDefinition.AirDamageMultiplier` (no Unity script shows weapon damage yet). The Earth faction loads (mechanic `tailoring` is a shell until E2 to E5) and is not yet in the skirmish faction list.
 - **Research exists** (`rts/docs/specs/research_and_unlocks.md`, package R1). The Storm Spire and Reef Workshop each list research items in `Definition.Economy.Researches`. A player queues one with the ordinary train order: `train_unit(building, researchId)`. Stormcaller, Thunderhead, Ink Lobber and Leviathan cannot be trained until their item is done.
   - Queries: `Player.HasResearched(id)`, `EconomyRules.IsResearchQueued(...)`, `EconomyRules.QueueEntryTicks(...)`, `EconomyRules.FirstMissingRequirement(...)` (now also returns research IDs). Names: `Content.Researches[id].DisplayName`.
   - Event: `ResearchCompletedEvent`. Show it for the local player only; an enemy's research is never shown.
@@ -31,7 +33,7 @@ The developer decided on 21 Nov: **get every feature usable by a player first, t
 
 ## 4. The hash check (run first, and after every package)
 
-1. Headless: `dotnet run --project rts/tools/BalanceHarness -- --data rts/data --script rts/data/scripts/economy_smoke.json`. Note the `STATE_HASH=` line; on current `main` it is `98b2e00d9babe167`.
+1. Headless: `dotnet run --project rts/tools/BalanceHarness -- --data rts/data --script rts/data/scripts/economy_smoke.json`. Note the `STATE_HASH=` line; on the Earth E1 branch it is `fcc1c3c1ff6b32fe` (it was `98b2e00d9babe167` before roster_numbers_1, `3c51166b41f970cb` before Earth E1).
 2. Unity: enter Play Mode with the default script and no input. The final hash it logs must be the same.
 3. If they differ, stop and report it in `STATUS.md` before building anything. A mismatch means Unity and the headless run have diverged, and every later check would be meaningless.
 

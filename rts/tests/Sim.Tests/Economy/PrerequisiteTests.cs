@@ -289,13 +289,13 @@ namespace Rts.Sim.Tests.Economy
             Assert.That(chain.Content.Units["skai.storm_spire"].Economy.Requires, Is.EqualTo(new[] { "skai.wind_baffle" }));
         }
 
-        /// <summary>T-10: shipped data: exactly the Stormcaller, Thunderhead, Ink Lobber and Leviathan have requires (research_and_unlocks.md R1.2), and the tech buildings have the spec values.</summary>
+        /// <summary>T-10: shipped data: exactly the Guardian and Siege Beast (earth_faction.md 3.1), the Stormcaller, Thunderhead, Ink Lobber and Leviathan have requires (research_and_unlocks.md R1.2), and the tech buildings have the spec values.</summary>
         [Test]
         public void T10_ShippedData()
         {
             DataSet data = TestData.LoadAll();
             List<string> gated = data.Content.Units.Values.Where(u => u.Economy.Requires.Count > 0).Select(u => u.Id).ToList();
-            Assert.That(gated, Is.EqualTo(new List<string> { "skai.stormcaller", "skai.thunderhead", "water.ink_lobber", "water.leviathan" }));
+            Assert.That(gated, Is.EqualTo(new List<string> { "earth.guardian", "earth.siege_beast", "skai.stormcaller", "skai.thunderhead", "water.ink_lobber", "water.leviathan" }));
             // Research gates added by research_and_unlocks.md R1.2.
             Assert.That(data.Content.Units["skai.thunderhead"].Economy.Requires, Is.EqualTo(new[] { "skai.storm_spire", "skai.thunderhead_plans" }));
             Assert.That(data.Content.Units["water.leviathan"].Economy.Requires, Is.EqualTo(new[] { "water.reef_workshop", "water.leviathan_plans" }));

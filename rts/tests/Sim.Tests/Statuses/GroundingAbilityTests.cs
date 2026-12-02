@@ -313,7 +313,7 @@ namespace Rts.Sim.Tests.Statuses
             return hasher.Hash;
         }
 
-        /// <summary>D9: identical runs hash equal at every tick; a cast one tick later differs from the first tick the other run has cast; the shipped Stormcaller (only) carries the ability.</summary>
+        /// <summary>D9: identical runs hash equal at every tick; a cast one tick later differs from the first tick the other run has cast; the shipped Stormcaller and the Earth Gravity Spire (only) carry the ability.</summary>
         [Test]
         public void D9_Hash()
         {
@@ -335,7 +335,7 @@ namespace Rts.Sim.Tests.Statuses
             DataSet shipped = TestData.LoadAll();
             foreach (KeyValuePair<string, UnitDefinition> unit in shipped.Content.Units)
             {
-                Assert.That(unit.Value.GroundingAbility != null, Is.EqualTo(unit.Key == "skai.stormcaller"), unit.Key);
+                Assert.That(unit.Value.GroundingAbility != null, Is.EqualTo(unit.Key == "skai.stormcaller" || unit.Key == "earth.gravity_spire"), unit.Key);
             }
             GroundingAbilityDefinition storm = shipped.Content.Units["skai.stormcaller"].GroundingAbility!;
             Assert.That(storm.RangeTiles, Is.EqualTo(Fix64.FromInt(7)));

@@ -76,12 +76,16 @@ namespace Rts.Sim.Events
         /// <summary>Definition ID of the new unit, for example "skai.windrunner".</summary>
         public string DefinitionId { get; }
 
-        /// <summary>Builds the event from its fields.</summary>
-        public UnitTrainedEvent(int tick, EntityId producer, EntityId unit, string definitionId) : base(tick)
+        /// <summary>Origin of the queue entry that produced the unit: empty for a normal train_unit, otherwise the enqueuing mechanic's ID (for example a recast). Range: empty or a registered mechanic ID.</summary>
+        public string Origin { get; }
+
+        /// <summary>Builds the event from its fields; <paramref name="origin"/> defaults to empty.</summary>
+        public UnitTrainedEvent(int tick, EntityId producer, EntityId unit, string definitionId, string origin = "") : base(tick)
         {
             Producer = producer;
             Unit = unit;
             DefinitionId = definitionId;
+            Origin = origin;
         }
 
         /// <summary>Machine-readable kind name: "unit_trained".</summary>
@@ -139,9 +143,13 @@ namespace Rts.Sim.Events
         /// <summary>Rare resource refunded. Unit: resource units. Range: 0 to 100000.</summary>
         public int RefundRare { get; }
 
-        /// <summary>Builds the event from its fields.</summary>
-        public ProductionCancelledEvent(int tick, EntityId producer, PlayerId owner, string definitionId, int index, int refundCommon, int refundRare) : base(tick)
+        /// <summary>Origin of the cancelled entry: empty for train_unit and research, otherwise the enqueuing mechanic's ID. Range: empty or a registered mechanic ID.</summary>
+        public string Origin { get; }
+
+        /// <summary>Builds the event from its fields; <paramref name="origin"/> defaults to empty.</summary>
+        public ProductionCancelledEvent(int tick, EntityId producer, PlayerId owner, string definitionId, int index, int refundCommon, int refundRare, string origin = "") : base(tick)
         {
+            Origin = origin;
             Producer = producer;
             Owner = owner;
             DefinitionId = definitionId;

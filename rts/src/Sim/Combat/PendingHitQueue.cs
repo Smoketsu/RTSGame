@@ -55,13 +55,14 @@ namespace Rts.Sim.Combat
         /// <param name="splashDamage">Blast base damage. Unit: health points. Range: 0 or more.</param>
         /// <param name="splashLayers">Blast layer bit mask. Range: 0 to 7.</param>
         /// <param name="blastFallback">Blast centre when the target is gone. Unit: tiles.</param>
+        /// <param name="damageType">Damage type name of the firing weapon, passed to incoming-hit hooks at landing. Range: a key of the combat damage table, or "" for a hit queued by a test.</param>
         internal void Enqueue(int landTick, EntityId attacker, PlayerId attackerOwner, EntityId target, Fix64 damage, bool appliesDrench,
-            string sourceDefinitionId = "", Fix64 splashDamage = default, byte splashLayers = 0, FixVec2 blastFallback = default)
+            string sourceDefinitionId = "", Fix64 splashDamage = default, byte splashLayers = 0, FixVec2 blastFallback = default, string damageType = "")
         {
             // Sequence of this hit. Unit: count. Range: 0 upward.
             long sequence = NextSequence++;
             _hits.Add(new HitKey(landTick, sequence), new PendingHit(landTick, sequence, attacker, attackerOwner, target, damage, appliesDrench,
-                sourceDefinitionId, splashDamage, splashLayers, blastFallback));
+                sourceDefinitionId, splashDamage, splashLayers, blastFallback, damageType));
         }
 
         /// <summary>
@@ -108,7 +109,7 @@ namespace Rts.Sim.Combat
                     PendingHit old = pair.Value;
                     _hits.Remove(pair.Key);
                     _hits.Add(new HitKey(landTick, sequence), new PendingHit(landTick, sequence, old.Attacker, old.AttackerOwner, target, damage, old.AppliesDrench,
-                        old.SourceDefinitionId, old.SplashDamage, old.SplashLayers, old.BlastFallback));
+                        old.SourceDefinitionId, old.SplashDamage, old.SplashLayers, old.BlastFallback, old.DamageType));
                     return;
                 }
             }
@@ -133,6 +134,7 @@ namespace Rts.Sim.Combat
                 hasher.Write(hit.SplashDamage);
                 hasher.Write(hit.SplashLayers);
                 hasher.Write(hit.BlastFallback);
+                hasher.Write(hit.DamageType);
             }
         }
     }

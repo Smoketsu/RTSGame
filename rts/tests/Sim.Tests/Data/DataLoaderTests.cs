@@ -95,11 +95,12 @@ namespace Rts.Sim.Tests.Data
 
         // ---------------------------------------------------------------- content
 
-        /// <summary>Both playable factions and the neutral one load with the right mechanics.</summary>
+        /// <summary>The three playable factions and the neutral one load with the right mechanics.</summary>
         [Test]
         public void Factions_Load_WithMechanics()
         {
-            Assert.That(_data.Content.Factions.Count, Is.EqualTo(3));
+            Assert.That(_data.Content.Factions.Count, Is.EqualTo(4));
+            Assert.That(_data.Content.Factions["earth"].MechanicId, Is.EqualTo("tailoring"));
             Assert.That(_data.Content.Factions["skai"].MechanicId, Is.EqualTo("momentum"));
             Assert.That(_data.Content.Factions["water"].MechanicId, Is.EqualTo("flooding"));
             Assert.That(_data.Content.Factions["neutral"].MechanicId, Is.EqualTo(FactionDefinition.NoMechanic));
@@ -130,7 +131,7 @@ namespace Rts.Sim.Tests.Data
         [Test]
         public void Units_Load_WithLayersAndValues()
         {
-            Assert.That(_data.Content.Units.Count, Is.EqualTo(30));
+            Assert.That(_data.Content.Units.Count, Is.EqualTo(45));
             UnitDefinition windrunner = _data.Content.Units["skai.windrunner"];
             Assert.That(windrunner.Layer, Is.EqualTo(MovementLayer.Ground));
             Assert.That(windrunner.SpeedTilesPerSecond, Is.EqualTo(Fix64.Parse("3.5")));
@@ -143,6 +144,13 @@ namespace Rts.Sim.Tests.Data
                 if (unit.Hq != null || unit.Economy.FootprintTiles > 0)
                 {
                     // HQs and buildings have their own placeholder ranges (large health, slow or no movement).
+                    continue;
+                }
+                if (unit.Id == "earth.siege_beast")
+                {
+                    // The Earth capstone artillery (earth_faction.md 3.1) is outside the step 9 bounds on purpose: health 400, speed 1.4.
+                    Assert.That(unit.MaxHealth, Is.EqualTo(Fix64.FromInt(400)));
+                    Assert.That(unit.SpeedTilesPerSecond, Is.EqualTo(Fix64.Parse("1.4")));
                     continue;
                 }
                 if (unit.Id == "water.leviathan")

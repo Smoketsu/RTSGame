@@ -163,7 +163,7 @@ namespace Rts.Sim.Commands
                 return CommandResult.Reject("supply_cap");
             }
             owner.Spend(definition.CostCommon, definition.CostRare);
-            producer.EnqueueProduction(DefinitionId, EconomyRules.BuildTicks(sim, definition));
+            producer.EnqueueProduction(DefinitionId, EconomyRules.BuildTicks(sim, definition), definition.CostCommon, definition.CostRare, Fix64.One, string.Empty);
             EconomySystem.RecomputeSupply(sim);
             return CommandResult.Ok;
         }
@@ -213,7 +213,7 @@ namespace Rts.Sim.Commands
                 return CommandResult.Reject("insufficient_resources");
             }
             owner.Spend(research.CostCommon, research.CostRare);
-            producer.EnqueueProduction(DefinitionId, EconomyRules.QueueEntryTicks(sim, DefinitionId));
+            producer.EnqueueProduction(DefinitionId, EconomyRules.QueueEntryTicks(sim, DefinitionId), research.CostCommon, research.CostRare, Fix64.One, string.Empty);
             return CommandResult.Ok;
         }
 
@@ -320,7 +320,7 @@ namespace Rts.Sim.Commands
     }
 
     /// <summary>
-    /// Cancels one entry of a producer's production queue (a unit or a research item) and refunds it in full (specs/interface_support.md I4). Script name
+    /// Cancels one entry of a producer's production queue (a unit or a research item) and refunds what the entry stored as paid (the definition cost for train and research entries; specs/interface_support.md I4, earth_faction.md C1). Script name
     /// <c>cancel_production</c>. Rejections, in order: unknown_unit, not_owner (the issuer is a player other than the owner; the issuer None may command any unit),
     /// not_owner (the owner has no player record), no_entry (the index is outside the queue, an empty queue included), entry_mismatch (the entry at the index is not
     /// <see cref="DefinitionId"/>). A rejection changes nothing. Allowed while the producer is paused (an Uprooted HQ) and when the head waits for a spawn tile.
@@ -372,32 +372,24 @@ namespace Rts.Sim.Commands
             {
                 return CommandResult.Reject("entry_mismatch");
             }
-            // Refund amounts: the entry's full cost from the unit or the research definition. Unit: resource units. Range: 0 to 100000.
-            int refundCommon = 0;
-            int refundRare = 0;
-            if (sim.Content.Units.TryGetValue(DefinitionId, out UnitDefinition? unit))
-            {
-                refundCommon = unit.CostCommon;
-                refundRare = unit.CostRare;
-            }
-            else if (sim.Content.Researches.TryGetValue(DefinitionId, out ResearchDefinition? research))
-            {
-                refundCommon = research.CostCommon;
-                refundRare = research.CostRare;
-            }
+            // The entry being cancelled: its stored price is the refund and its origin goes on the event.
+            ProductionEntry entry = producer.ProductionEntries[Index];
+            // Refund amounts: what was paid when the entry was queued. Unit: resource units. Range: 0 to 100000.
+            int refundCommon = entry.PaidCommon;
+            int refundRare = entry.PaidRare;
             owner.AddResource(ResourceKind.Common, refundCommon);
             owner.AddResource(ResourceKind.Rare, refundRare);
             if (Index == 0)
             {
-                // The head's progress is lost; the next entry, if any, starts at its full length.
-                producer.FinishProductionHead(producer.ProductionQueue.Count > 1 ? EconomyRules.QueueEntryTicks(sim, producer.ProductionQueue[1]) : 0);
+                // The head's progress is lost; the next entry, if any, starts at its full stored length.
+                producer.FinishProductionHead();
             }
             else
             {
                 producer.RemoveQueuedProduction(Index);
             }
             EconomySystem.RecomputeSupply(sim);
-            sim.Events.Add(new ProductionCancelledEvent(sim.Clock.Tick, producer.Id, producer.Owner, DefinitionId, Index, refundCommon, refundRare));
+            sim.Events.Add(new ProductionCancelledEvent(sim.Clock.Tick, producer.Id, producer.Owner, DefinitionId, Index, refundCommon, refundRare, entry.Origin));
             return CommandResult.Ok;
         }
 

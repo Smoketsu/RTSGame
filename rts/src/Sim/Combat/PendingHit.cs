@@ -41,12 +41,15 @@ namespace Rts.Sim.Combat
         /// <summary>Where the blast falls when the target is no longer registered at landing: the target's position at fire time. Unit: tiles. Range: inside the map; zero vector without a blast.</summary>
         public readonly FixVec2 BlastFallback;
 
+        /// <summary>Damage type name of the weapon that fired the hit, set at fire time; incoming-hit hooks (IIncomingHitHook) receive it at landing. Range: a key of the combat damage table; "" only for a hit built by a test. Hashed.</summary>
+        public readonly string DamageType;
+
         /// <summary>True when the hit carries a blast.</summary>
         public bool HasBlast => SourceDefinitionId.Length > 0;
 
-        /// <summary>Stores every field. The four blast fields default to "no blast".</summary>
+        /// <summary>Stores every field. The four blast fields default to "no blast" and the damage type to "".</summary>
         public PendingHit(int landTick, long sequence, EntityId attacker, PlayerId attackerOwner, EntityId target, Fix64 damage, bool appliesDrench,
-            string sourceDefinitionId = "", Fix64 splashDamage = default, byte splashLayers = 0, FixVec2 blastFallback = default)
+            string sourceDefinitionId = "", Fix64 splashDamage = default, byte splashLayers = 0, FixVec2 blastFallback = default, string damageType = "")
         {
             LandTick = landTick;
             Sequence = sequence;
@@ -59,6 +62,7 @@ namespace Rts.Sim.Combat
             SplashDamage = splashDamage;
             SplashLayers = splashLayers;
             BlastFallback = blastFallback;
+            DamageType = damageType;
         }
     }
 }

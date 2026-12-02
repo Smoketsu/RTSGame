@@ -1,0 +1,61 @@
+// rts/data/units/earth/guardian.json: Guardian, support unit with a shield dome that raises ground. Part of rts/data/units; read by the data loader (rts/src/Sim/Data) into a UnitDefinition at match start. Every number is a placeholder for playtesting, not a balance decision (earth_faction.md 3.1).
+{
+  "$schema_version": 1,
+  "$doc": "Guardian unit definition for the earth faction (support unit with a shield dome that raises ground); placeholder numbers from earth_faction.md 3.1.",
+  // Stable unit ID, equal to the faction folder, a dot and the file name. Unit: text ID. Range: lower-case letters, digits, underscores and dots. Source: docs/decisions/ADR-003-entity-ids.md.
+  "id": "earth.guardian",
+  // Name shown to players. Unit: text. Range: 1 to 40 characters. Source: earth_faction.md 3.1; placeholder name (CONCEPT_BRIEF.md).
+  "display_name": "Guardian",
+  // Faction that fields this unit; must equal the folder name and match a file in rts/data/factions. Unit: faction ID. Range: an existing faction ID. Source: Factions.
+  "faction_id": "earth",
+  // Whether the unit is a mobile unit or a building. Unit: kind name. Range: "unit" or "building" (default "unit" when absent). Source: Economy (buildings are units that stand still); earth_faction.md 3.1.
+  "kind": "unit",
+  // Pathing layer the unit moves on. Unit: layer name. Range: "ground", "water" or "air". Source: earth_faction.md 3.1 (Earth has no flyers and no swimmers).
+  "layer": "ground",
+  // Health at full. Unit: health points. Range: 1 to 100000. Source: earth_faction.md 3.1; placeholder.
+  "max_health": 160,
+  // Movement speed on open ground. Unit: tiles per second. Range: 0 to 100 (0 means the unit never moves). Source: earth_faction.md 3.1; placeholder.
+  "speed_tiles_per_second": 2.0,
+  // Supply used while the unit is alive. Unit: supply. Range: 0 to 100. Source: earth_faction.md 3.1; placeholder.
+  "supply": 3,
+  // Collision radius. Unit: tiles. Range: 0.05 to 10. Source: earth_faction.md 3.1; placeholder.
+  "radius_tiles": 0.6,
+  // Cost in the common resource. Unit: resource units. Range: 0 to 100000. Source: earth_faction.md 3.1; placeholder.
+  "cost_common": 150,
+  // Cost in the rare resource. Unit: resource units. Range: 0 to 100000. Source: earth_faction.md 3.1; placeholder.
+  "cost_rare": 40,
+  // Time to train this unit at a producer (or to construct it, for a structure). Unit: seconds. Range: 0.05 to 3600 (default 10 when absent). Source: earth_faction.md 3.1; placeholder.
+  "build_seconds": 30,
+  // Buildings the owner must have standing and complete, and research items the owner must have finished, to train or build this; checked only when the order is given. Unit: list of unit and research IDs. Range: 0 to 8 distinct IDs of buildings (footprint 1) or research items of this unit's faction, never this unit, no cycles (empty when absent). Source: research_and_unlocks.md R1.2; earth_faction.md 3.1; placeholder.
+  "requires": ["earth.guardian_plans"],
+  // Armour type, picks the row of the damage table in tuning/combat.json that applies to hits on this unit. Unit: armour type name. Range: one of the armour_types in tuning/combat.json ("light", "armoured", "structure"). Source: earth_faction.md 3.1; placeholder.
+  "armour_type": "armoured",
+  // How far the unit sees. Unit: tiles. Range: 1 to 64. Source: earth_faction.md 3.1; placeholder.
+  "sight_range_tiles": 9,
+  // Weapon: every number is a placeholder for playtesting. Source: earth_faction.md 3.1.
+  "weapon": {
+    // Damage per hit before the damage table. Unit: health points. Range: 0.01 to 100000. Source: earth_faction.md 3.1; placeholder.
+    "damage": 6,
+    // Damage type, a key of the damage table. Unit: damage type name. Range: one of the damage_types in tuning/combat.json ("kinetic", "blast", "drench"). Source: earth_faction.md 3.1; placeholder.
+    "damage_type": "kinetic",
+    // Reach between unit edges (centre distance minus both radii); 1.5 or less counts as melee. Unit: tiles. Range: 0.1 to 64. Source: earth_faction.md 3.1; placeholder.
+    "range_tiles": 3,
+    // Time between two hits. Unit: seconds (20 ticks per second). Range: 0.05 to 60. Source: earth_faction.md 3.1; placeholder.
+    "cooldown_seconds": 1.0,
+    // Ticks between firing and the hit landing; the hit is bound to its target when fired and cannot be dodged. 0 for melee. Unit: ticks (20 per second). Range: 0 to 10 (0 when absent; must be 0 when range_tiles is 1.5 or less). Source: P-003 row 4 (developer, 16 Nov 2026: 2 ticks = 100 ms); earth_faction.md 3.1; placeholder.
+    "hit_delay_ticks": 2,
+    // Movement layers of targets the weapon may hit. Unit: list of layer names. Range: 1 to 3 distinct entries of "ground", "water", "air". Source: earth_faction.md 3.1; placeholder.
+    "can_target": ["ground", "water"]
+  },
+  // Dome shield, always on: absorbs ranged hits fired from outside the dome at the Guardian or at its owner's and allies' units inside it. Melee hits and shots fired from inside the dome pass. Source: earth_faction.md 3.1 (revision 2).
+  "shield_dome": {
+    // Dome radius around the unit's centre; a unit is inside when its centre is within it. Unit: tiles. Range: 0.5 to 16. Source: earth_faction.md 3.1; placeholder.
+    "radius_tiles": 3,
+    // Damage the dome absorbs before it goes down. Unit: health points. Range: 1 to 100000. Source: earth_faction.md 3.1 and 4.4; placeholder.
+    "pool": 90,
+    // Time without absorbing a hit before the pool starts to refill. Unit: seconds. Range: 0 to 60. Source: earth_faction.md 3.1; placeholder.
+    "regen_delay_seconds": 5,
+    // Refill rate while refilling; a dome that went down comes back up only when its pool is full again. Unit: health points per second. Range: 0.01 to 10000. Source: earth_faction.md 3.1; placeholder.
+    "regen_per_second": 6
+  }
+}
