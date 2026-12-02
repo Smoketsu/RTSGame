@@ -31,6 +31,7 @@ namespace Rts.Sim.Factions
         public static IReadOnlyList<IScriptCommandParser> ScriptParsers { get; } = new IScriptCommandParser[]
         {
             new CastWaveScriptParser(),
+            new RecastUnitScriptParser(),
         };
 
         /// <summary>
@@ -41,6 +42,7 @@ namespace Rts.Sim.Factions
         public static void RegisterCodecs(CommandCodecRegistry registry)
         {
             registry.Register(new CastWaveCodec());
+            registry.Register(new RecastUnitCodec());
         }
 
         /// <summary>

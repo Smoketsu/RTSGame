@@ -1,5 +1,5 @@
 // rts/src/Sim/Factions/Earth/TailoringMechanic.cs
-// Earth signature mechanic: Tailoring (spec: rts/docs/specs/earth_faction.md section 2). E2 builds Attunement: a unit of a Tailoring faction gains resistance
+// Earth signature mechanic: Tailoring (spec: rts/docs/specs/earth_faction.md section 2). E2 builds Attunement (E3 adds Recasting as RecastUnitCommand, which keeps no state here: the station queue holds it): a unit of a Tailoring faction gains resistance
 // to a damage type for each hit of that type that lands on it, up to a cap, and the resistance fades while it is not hit. Recasting (E3) and raised ground (E5)
 // are not built yet; their two hash counts are written as zero. Part of Rts.Sim.Factions.Earth.
 // Attunement runs through the IIncomingHitHook: at landing CombatSystem asks IncomingDamageMultiplier (read-only) and then calls OnHitLanded, which only
@@ -265,6 +265,14 @@ namespace Rts.Sim.Factions.Earth
             }
             lastHitTick = 0;
             return false;
+        }
+
+        /// <summary>True when the unit's owner is a player of a Tailoring faction (earth_faction.md 2: "Tailoring unit"). Read-only; used by <see cref="RecastUnitCommand"/>.</summary>
+        /// <param name="sim">The running simulation.</param>
+        /// <param name="unit">Any live unit.</param>
+        public bool IsTailoringUnit(Simulation sim, Unit unit)
+        {
+            return sim.Players.TryGet(unit.Owner, out Player? owner) && _tailoringFactions.Contains(owner.FactionId);
         }
 
         /// <summary>True when the unit is still in the world with health above 0.</summary>
