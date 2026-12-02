@@ -186,7 +186,8 @@ namespace Rts.Campaign
                 case ResourceDepositedEvent deposited:
                     return Passes(node, deposited.Owner, WorkerDefinition(sim, deposited.Worker), deposited.Worker) && sim.Units.Contains(deposited.Worker);
                 case UnitTrainedEvent trained:
-                    return PassesLive(node, sim, trained.Unit, trained.DefinitionId);
+                    // A unit a mechanic queued (a recast, non-empty Origin) is not a trained unit (earth_faction.md section 5).
+                    return trained.Origin.Length == 0 && PassesLive(node, sim, trained.Unit, trained.DefinitionId);
                 case StructureCompletedEvent completed:
                     return PassesLive(node, sim, completed.Structure, completed.DefinitionId);
                 case UnitKilledEvent killed:

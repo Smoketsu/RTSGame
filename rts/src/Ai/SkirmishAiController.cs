@@ -180,11 +180,12 @@ namespace Rts.Ai
                         Memory.WallTilesRefused.Add(sim.Terrain.IndexOf(gateOrder.TileX, gateOrder.TileY));
                     }
                 }
-                if (Profile.UseEnemyModel && simEvent.Tick > Memory.LastEventTickRead && simEvent is UnitKilledEvent killed
-                    && killed.VictimOwner.IsValid && sim.Players.AreEnemies(Player, killed.VictimOwner))
+                if (Profile.UseEnemyModel && simEvent.Tick > Memory.LastEventTickRead && simEvent is UnitRemovedEvent removed
+                    && Memory.LastVisibleEnemyTypes.ContainsKey(removed.Unit))
                 {
-                    // An enemy unit died: the enemy model subtracts it if it was visible at the last think (skirmish_ai_v3.md B.3).
-                    Memory.PendingEnemyKills.Add(killed.Victim);
+                    // An enemy unit left the world, killed or recast (earth_faction.md section 5): the enemy model subtracts it if it was visible at the last think (skirmish_ai_v3.md B.3).
+                    // UnitRemovedEvent carries no owner, so the test is the model's own list of enemies seen at the last think, the only IDs UpdateModel reads.
+                    Memory.PendingEnemyKills.Add(removed.Unit);
                     // Most kills kept: max_commands_per_think x 8; the oldest are dropped. Unit: entries. Range: 8 to 1600.
                     int keep = Profile.MaxCommandsPerThink * 8;
                     if (Memory.PendingEnemyKills.Count > keep)
