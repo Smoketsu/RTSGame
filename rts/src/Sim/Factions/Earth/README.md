@@ -5,8 +5,8 @@
 
 Build status (spec: `rts/docs/specs/earth_faction.md`):
 
-- **E1 (built):** the shell (`TailoringMechanic.cs`: empty `OnMatchStart` and `OnTick`, `WriteHash` writes four zero counts), the faction-neutral core hooks it will use (production queue entries, `IIncomingHitHook`, weapon key `air_damage_multiplier`), all Earth data and every `rts/data/tuning/earth.json` key.
-- **E2 (not built):** Attunement, per damage type, through `IIncomingHitHook`.
+- **E1 (built):** the shell (`TailoringMechanic.cs`, behaviourless until E2), the faction-neutral core hooks it will use (production queue entries, `IIncomingHitHook`, weapon key `air_damage_multiplier`), all Earth data and every `rts/data/tuning/earth.json` key.
+- **E2 (built):** Attunement, per damage type, through `IIncomingHitHook` (`TailoringMechanic.cs`, `AttunementState.cs`): +resistance per landed hit up to a cap, fade while not hit, off for structures and a Rooted HQ, state hashed in sorted order, `TryGetAttunement` for the UI.
 - **E3 (not built):** Recasting at the Shaping Structure (`RecastUnitCommand`).
 - **E5 (not built):** raised ground (`RaiseGroundCommand`, enemy slow through `ISpeedModifier`).
 
