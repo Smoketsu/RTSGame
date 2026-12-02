@@ -26,7 +26,7 @@ The developer deleted every other old branch on 16 Nov 2026, including the dupli
 | 1. Prototype, Skai versus water | Done, merged 26 Oct 2026 (skirmish AI 27 Oct) | `PHASE1_PLAN.md`, `CHANGELOG.md` |
 | 2. Vertical slice | In progress: see the table below | `PHASE2_PLAN.md` |
 | 3. Early access (late summer 2027) | Not started | Game Design Proposal |
-| 4 to 6. Earth, full release, fire | Earth: spec revision 2 (`specs/earth_faction.md`, 1 Dec 2026) after a code check and measured fight sweeps, with the developer's 1 Dec decisions applied; not built; awaiting the developer on its questions Q-1 to Q-15 (defaults stated). Known risks: the Lancer loses most ground pairs beyond the cap; unbuilt Attunement is estimated to push Earth over the cap against Skai. Rest not started | Game Design Proposal |
+| 4 to 6. Earth, full release, fire | Earth: spec revision 2.1 (`specs/earth_faction.md`, 2 Dec 2026): measured roster, the developer's 1 Dec decisions, and the coordinator's 2 Dec calls (developer delegated): weapon key `air_damage_multiplier` (C3), Lancer retuned, Bruiser-led AI composition accepted, other questions on defaults. Package E1 (core changes C1 to C3, all Earth data, one re-pin of every hash) is being built on `review/earth-e1-build`. Open for the developer: Q-1 (design-doc Earth text) and Q-15 (art). Known risk: unbuilt Attunement is estimated to push Earth over the cap against Skai; E-M re-measures. Rest not started | Game Design Proposal |
 
 ### Phase 2, step by step (`PHASE2_PLAN.md`)
 
