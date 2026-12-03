@@ -3718,7 +3718,7 @@ namespace Rts.Ai
                     // One support unit of the plan: Key the unit ID, Value the army supply per unit (1 to 200); ordinal ID order.
                     foreach (KeyValuePair<string, int> support in _plan.SupportUnits)
                     {
-                        // Needs of the unit, empty when it has no entry. Range: 0 to 3 layers.
+                        // Needs of the unit, empty when it has no entry (found: out variable of the lookup, the entry when present). Range: 0 to 3 layers.
                         IReadOnlyList<MovementLayer> needs = _plan.SupportNeeds.TryGetValue(support.Key, out IReadOnlyList<MovementLayer>? found) ? found : Array.Empty<MovementLayer>();
                         entries.Add(new SupportEntry(support.Key, support.Value, _profile.SupportMaxPerType, needs));
                     }
@@ -3749,7 +3749,7 @@ namespace Rts.Ai
             }
 
             /// <summary>Rule SU: own units of a support type plus entries of it in own production queues. Unit: units. Range: 0 upward.</summary>
-            /// <param name="unitId">Support unit ID. Range: a key of the plan's support_units.</param>
+            /// <param name="unitId">Support unit ID. Range: a key of the plan's support_units or of the plan's abilities.casters.</param>
             private int SupportHave(string unitId)
             {
                 // Running count. Unit: units. Range: 0 upward.
@@ -3772,7 +3772,7 @@ namespace Rts.Ai
             }
 
             /// <summary>
-            /// Rule SU (ai_mechanic_use.md M2.1, only with use_support_units): for each support unit in ordinal ID order that is wanted and not had, trains it at the lowest-ID free producer
+            /// Rule SU (ai_mechanic_use.md M2.1, with use_support_units or with the plan's abilities.casters, see SupportEntries): for each support entry in ordinal ID order that is wanted and not had, trains it at the lowest-ID free producer
             /// when its requirements are met. A free producer that cannot be paid reserves the cost (rule R, only while the player has income) or records the army want (budget queues) and
             /// stops Produce (returns true); without income the unit is skipped. No free producer, or no supply: the unit is skipped.
             /// </summary>
@@ -3984,7 +3984,7 @@ namespace Rts.Ai
                 return readyTick <= _view.Tick + _memory.CommandDelayTicks;
             }
 
-            /// <summary>Rule CG (ai_mechanic_use.md M1, only with use_casts): each own unit with a ready grounding ability, ascending ID, casts at the best visible flyer clump when it holds grounding_min_air_supply. Does not take control of the unit.</summary>
+            /// <summary>Rule CG (ai_mechanic_use.md M1, with use_casts, or from rule AB with the plan's abilities.grounding numbers): each own unit with a ready grounding ability, ascending ID, casts at the best visible flyer clump when it holds grounding_min_air_supply. Does not take control of the unit.</summary>
             /// <param name="minAirSupply">Least flyer supply the pulse must catch. Unit: supply. Range: 1 to 200 (the profile's grounding_min_air_supply or the plan's abilities.grounding value).</param>
             /// <param name="maxCommands">Most casts this think. Unit: commands. Range: 0 to 40.</param>
             private void CastGrounding(int minAirSupply, int maxCommands)

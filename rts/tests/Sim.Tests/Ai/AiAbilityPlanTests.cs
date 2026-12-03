@@ -274,22 +274,24 @@ namespace Rts.Sim.Tests.Ai
         public void A1_3_ShapeErrorsAreRejected()
         {
             // Rejects a block, with the file name in the message.
-            Action<string, string> reject = (block, why) =>
+            Action<string, string, string> rejectNaming = (block, why, key) =>
             {
                 DataValidationException error = Expect.Throws<DataValidationException>(() => Parsed(block));
                 Assert.That(error.Message, Does.Contain("ai/aggressive_s5.json"), why);
+                Assert.That(error.Message, Does.Contain(key), why + ": the message names " + key);
             };
+            Action<string, string> reject = (block, why) => rejectNaming(block, why, string.Empty);
             reject("\"abilities\": {},", "empty abilities");
-            reject(Block().Replace("\"abilities\": {", "\"abilities\": { \"burnout\": {},"), "unknown member of abilities");
+            reject(Block().Replace("\"abilities\": {", "\"abilities\": { \"extra\": {},"), "unknown member of abilities");
             reject(Block().Replace("\"grounding\": {", "\"grounding\": { \"extra\": 1,"), "unknown key of grounding");
             reject(Block().Replace("\"raise_ground\": {", "\"raise_ground\": { \"extra\": 1,"), "unknown key of raise_ground");
             reject(Block().Replace("\"recast\": {", "\"recast\": { \"extra\": 1,"), "unknown key of recast");
             reject(Block().Replace("\"max\": 2,", "\"max\": 2, \"extra\": 1,"), "unknown key of a caster entry");
-            reject(Block(casterId: "skai.stormcaller"), "a unit of another faction");
+            rejectNaming(Block(casterId: "skai.stormcaller"), "a unit of another faction", "casters");
             reject(Block(casterId: "earth.nothing"), "an unknown unit");
-            reject(Block(casterId: "earth.forge_ring"), "a structure");
-            reject(Block(casterId: "earth.quarrier"), "a worker");
-            reject(Block(casterId: "earth.titan"), "an HQ");
+            rejectNaming(Block(casterId: "earth.forge_ring"), "a structure", "casters");
+            rejectNaming(Block(casterId: "earth.quarrier"), "a worker", "casters");
+            rejectNaming(Block(casterId: "earth.titan"), "an HQ", "casters");
             reject(Block(needs: "[\"sky\"]"), "an unknown layer");
             reject(Block(needs: "[\"air\", \"air\"]"), "a repeated layer");
             reject(Block(new Dictionary<string, string> { ["recast.start_gap"] = "0.04", ["recast.stop_gap"] = "0.05" }), "stop_gap above start_gap");

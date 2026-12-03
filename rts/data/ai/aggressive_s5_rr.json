@@ -741,6 +741,19 @@
           "min_air_supply": 3,
           // Most grounding casts per think. Unit: commands. Range: 0 to 40. Source: rts/docs/specs/ai_earth_abilities.md section 2; placeholder.
           "max_commands_per_think": 4
+        },
+        // Rule raise_ground (rule RG): Guardians raise the ground under the densest visible enemy ground or water group in range. Unit: object. Range: all five keys present. Source: rts/docs/specs/ai_earth_abilities.md section 3.2; placeholder.
+        "raise_ground": {
+          // Least weighted enemy supply in one patch for a raise (two Talons; one Talon at home). Unit: weighted supply. Range: 0.5 to 200. Source: rts/docs/specs/ai_earth_abilities.md section 3.2; placeholder.
+          "min_enemy_supply": 4,
+          // Distance from the own HQ or a complete drop-off within which an enemy weighs home_weight times its supply (the defend_radius_tiles value). Unit: tiles. Range: 0 to 64. Source: rts/docs/specs/ai_earth_abilities.md section 3.2; placeholder.
+          "home_radius_tiles": 12,
+          // Weight multiplier of an enemy inside the home radius. Unit: multiplier. Range: 1 to 10. Source: rts/docs/specs/ai_earth_abilities.md section 3.2 and Q-6; placeholder.
+          "home_weight": 2,
+          // Shortfall kept from the raise range so movement during the command delay cannot break it. Unit: tiles. Range: 0 to 4. Source: rts/docs/specs/ai_earth_abilities.md section 3.2; placeholder.
+          "range_margin_tiles": 0.5,
+          // Most raise commands per think. Unit: commands. Range: 0 to 40. Source: rts/docs/specs/ai_earth_abilities.md section 3.2; placeholder.
+          "max_commands_per_think": 4
         }
       },
       // Openings drawn by weight at match start. Unit: array of openings. Range: 0 to 16 entries. Source: rts/docs/specs/earth_faction.md E4 (opening earth_standard, weight 1); placeholder.

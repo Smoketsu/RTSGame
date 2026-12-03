@@ -1,5 +1,5 @@
 // rts/tests/Sim.Tests/Ai/AiEarthAbilityTests.cs
-// Acceptance tests of rts/docs/specs/ai_earth_abilities.md, package A2 so far (casters and Gravity Spire grounding: A2-1 to A2-8; the later packages append A3 to A5 here). Each brain case builds
+// Acceptance tests of rts/docs/specs/ai_earth_abilities.md, packages A2 and A3 so far (casters and Gravity Spire grounding: A2-1 to A2-8; Raise Ground: A3-1 to A3-9; the later packages append A4 and A5 here). Each brain case builds
 // a real greybox_1v1 simulation (flat at height 1 for x 14 to 33, y 15 to 19) with P0 earth and P1 skai unless stated, spawns units by script and runs AiBrain.Decide on the built view, as
 // AiMechanicTests does; the profile is aggressive_s5 as shipped, edited per test where stated. A2-8 plays the traced earth_vs_skai game of AiEarthPlanTests.Ai2. Part of Rts.Sim.Tests.
 using System;
@@ -16,6 +16,7 @@ using Rts.Sim.Data;
 using Rts.Sim.Economy;
 using Rts.Sim.Events;
 using Rts.Sim.Factions;
+using Rts.Sim.Factions.Earth;
 using Rts.Sim.Teams;
 using Rts.Sim.Tests.Data;
 using Rts.Sim.Tests.Harness;
@@ -304,19 +305,41 @@ namespace Rts.Sim.Tests.Ai
             Assert.That(abilities.Casters["earth.guardian"].Needs, Is.EqualTo(new[] { MovementLayer.Ground, MovementLayer.Water }));
             Assert.That(abilities.Grounding!.MinAirSupply, Is.EqualTo(3));
             Assert.That(abilities.Grounding.MaxCommandsPerThink, Is.EqualTo(4));
-            Assert.That(abilities.RaiseGround, Is.Null, "package A3");
+            Assert.That(abilities.RaiseGround!.MinEnemySupply, Is.EqualTo(Fix64.FromInt(4)));
+            Assert.That(abilities.RaiseGround.HomeRadiusTiles, Is.EqualTo(Fix64.FromInt(12)));
+            Assert.That(abilities.RaiseGround.HomeWeight, Is.EqualTo(Fix64.FromInt(2)));
+            Assert.That(abilities.RaiseGround.RangeMarginTiles, Is.EqualTo(Fix64.Half));
+            Assert.That(abilities.RaiseGround.MaxCommandsPerThink, Is.EqualTo(4));
             Assert.That(abilities.Recast, Is.Null, "package A4");
         }
 
         /// <summary>Plays the traced earth_vs_skai game of AiEarthPlanTests.Ai2 (seed 20261026, 2400 s, aggressive_s5 on both sides); returns the trace text.</summary>
         private static string PlayEarthVersusSkai()
         {
-            // Trace file path in a temporary folder.
-            string path = Path.Combine(HarnessTestSupport.NewFolder(), "trace.txt");
-            int exit = HarnessTestSupport.Run(new[] { "--data", TestData.FindDataDirectory(), "--trace", "--map", "prototype_1v1", "--matchup", "earth_vs_skai", "--profile-a", "aggressive_s5",
-                "--profile-b", "aggressive_s5", "--seed", "20261026", "--max-game-seconds", "2400", "--out", path }, out string output, out string error);
-            Assert.That(exit, Is.EqualTo(0), error);
-            return File.ReadAllText(path);
+            return PlayEarth("earth_vs_skai");
+        }
+
+        /// <summary>Trace texts of the games already played, by matchup ID (each game is played once per test run). Range: earth_vs_skai or earth_vs_water.</summary>
+        private static readonly Dictionary<string, string> PlayedTraces = new Dictionary<string, string>();
+
+        /// <summary>Plays the traced game of <paramref name="matchup"/> (prototype_1v1, seed 20261026, 2400 s, aggressive_s5 on both sides) once and returns its trace text.</summary>
+        /// <param name="matchup">Matchup ID. Range: a matchup of the harness, here earth_vs_skai or earth_vs_water.</param>
+        private static string PlayEarth(string matchup)
+        {
+            lock (PlayedTraces)
+            {
+                if (PlayedTraces.TryGetValue(matchup, out string? known))
+                {
+                    return known;
+                }
+                // Trace file path in a temporary folder.
+                string path = Path.Combine(HarnessTestSupport.NewFolder(), "trace.txt");
+                int exit = HarnessTestSupport.Run(new[] { "--data", TestData.FindDataDirectory(), "--trace", "--map", "prototype_1v1", "--matchup", matchup, "--profile-a", "aggressive_s5",
+                    "--profile-b", "aggressive_s5", "--seed", "20261026", "--max-game-seconds", "2400", "--out", path }, out string output, out string error);
+                Assert.That(exit, Is.EqualTo(0), error);
+                PlayedTraces[matchup] = File.ReadAllText(path);
+                return PlayedTraces[matchup];
+            }
         }
 
         /// <summary>Commands in the per-interval trace columns (the kind:count pairs of the cmds= or rejected= column), summed over both players, for one key and one kind (empty = every kind).</summary>
@@ -351,6 +374,233 @@ namespace Rts.Sim.Tests.Ai
             int rejected = Sum(trace, "rejected", string.Empty);
             Assert.That(issued, Is.GreaterThan(0));
             Assert.That(rejected * 10, Is.LessThan(issued), "rejected " + rejected + " of " + issued);
+        }
+
+        // ---- Package A3: Raise Ground (rule RG) ----
+
+        /// <summary>aggressive_s5 with home_weight 1 (the A3 brain tests' default), plus any further old/new pairs.</summary>
+        /// <param name="oldNewPairs">Old text, new text, old text, new text and so on.</param>
+        private static AiProfile RaiseProfile(params string[] oldNewPairs)
+        {
+            // The pairs, the home weight edit first.
+            List<string> pairs = new List<string> { "\"home_weight\": 2", "\"home_weight\": 1" };
+            pairs.AddRange(oldNewPairs);
+            return Edited(pairs.ToArray());
+        }
+
+        /// <summary>The current position of every unit of the simulation, by ID. Unit: tiles.</summary>
+        private static Dictionary<EntityId, FixVec2> Positions(Simulation sim)
+        {
+            // Positions by unit ID.
+            Dictionary<EntityId, FixVec2> result = new Dictionary<EntityId, FixVec2>();
+            foreach (Unit unit in sim.Units.All)
+            {
+                result[unit.Id] = unit.Position;
+            }
+            return result;
+        }
+
+        /// <summary>Steps once, then puts every unit back at its recorded position and at full health, so a long wait keeps the scene standing where it was set up.</summary>
+        /// <param name="sim">The simulation.</param>
+        /// <param name="home">Positions from <see cref="Positions"/>. Unit: tiles.</param>
+        private static void StepHeld(Simulation sim, Dictionary<EntityId, FixVec2> home)
+        {
+            sim.Step();
+            // One unit of the simulation.
+            foreach (Unit unit in sim.Units.All)
+            {
+                unit.SetHealth(unit.Definition.MaxHealth);
+                if (home.TryGetValue(unit.Id, out FixVec2 point))
+                {
+                    unit.SetPosition(point);
+                }
+            }
+        }
+
+        /// <summary>Raise scene: P0's Titan, Guardians at the given "x,y" points (ascending IDs in the given order), then Skai Talons at the given points.</summary>
+        /// <param name="guardians">Guardian points as "x,y" text. Unit: tiles. Range: on the map.</param>
+        /// <param name="talons">Talon points as "x,y" text. Unit: tiles. Range: on the map.</param>
+        /// <param name="titan">Titan position, x and y alike. Unit: tiles. Range: a free tile of the home area.</param>
+        private (Simulation Sim, List<EntityId> Guardians, List<EntityId> Talons) RaiseScene(string[] guardians, string[] talons, string titan = "7")
+        {
+            Simulation sim = Greybox("earth", "skai");
+            Spawn(sim, "earth.titan", P0, titan, titan);
+            // The spawned Guardian and Talon IDs, in spawn order.
+            List<EntityId> g = new List<EntityId>();
+            List<EntityId> t = new List<EntityId>();
+            // One "x,y" point.
+            foreach (string point in guardians)
+            {
+                g.Add(Spawn(sim, "earth.guardian", P0, point.Split(',')[0], point.Split(',')[1]));
+            }
+            foreach (string point in talons)
+            {
+                t.Add(Spawn(sim, "skai.talon_archer", P1, point.Split(',')[0], point.Split(',')[1]));
+            }
+            // The enemy's HQ, far from the scene, so the enemy is not eliminated (and its Talons removed) during a long step.
+            Spawn(sim, "skai.great_aerie", P1, "57", "57");
+            return (sim, g, t);
+        }
+
+        /// <summary>The RaiseGround intents of a decision, in order.</summary>
+        private static List<AiIntent> Raises(List<AiIntent> intents)
+        {
+            return intents.FindAll(i => i.Kind == AiIntentKind.RaiseGround);
+        }
+
+        /// <summary>A3-1: the Guardian raises at the first of three equal candidates; submitted, the raise is accepted and covers tiles.</summary>
+        [Test]
+        public void A3_1_RaisesAtTheDensestGroup()
+        {
+            var scene = RaiseScene(new[] { "16.5,17.5" }, new[] { "20.5,17.5", "21.5,17.5", "21.5,16.5" });
+            List<AiIntent> raises = Raises(Decide(scene.Sim, RaiseProfile()));
+            Assert.That(raises.Count, Is.EqualTo(1));
+            Assert.That(raises[0].Unit, Is.EqualTo(scene.Guardians[0]));
+            Assert.That(raises[0].Point, Is.EqualTo(new FixVec2(Fix64.Parse("20.5"), Fix64.Parse("17.5"))));
+            scene.Sim.Submit(raises[0].ToCommand(scene.Sim.Clock.Tick, P0, 1));
+            scene.Sim.Step();
+            Assert.That(scene.Sim.Events.Current.OfType<CommandRejectedEvent>(), Is.Empty);
+            // The raise event of the step.
+            GroundRaisedEvent raised = scene.Sim.Events.Current.OfType<GroundRaisedEvent>().Single();
+            Assert.That(raised.TilesRaised, Is.GreaterThan(0));
+        }
+
+        /// <summary>A3-2: two Talons (score 4) raise, one (score 2) does not, one with min_enemy_supply 2 does.</summary>
+        [Test]
+        public void A3_2_MinimumEnemySupply()
+        {
+            Assert.That(Raises(Decide(RaiseScene(new[] { "16.5,17.5" }, new[] { "20.5,17.5", "21.5,17.5" }).Sim, RaiseProfile())).Count, Is.EqualTo(1));
+            var one = RaiseScene(new[] { "16.5,17.5" }, new[] { "20.5,17.5" });
+            Assert.That(Raises(Decide(one.Sim, RaiseProfile())), Is.Empty);
+            Assert.That(Raises(Decide(one.Sim, RaiseProfile("\"min_enemy_supply\": 4", "\"min_enemy_supply\": 2"))).Count, Is.EqualTo(1));
+        }
+
+        /// <summary>A3-3: range 5.6 gives none, 5.5 a raise; flyers do not count; enemies beyond sight are not in the view and give none.</summary>
+        [Test]
+        public void A3_3_RangeFlyersAndFog()
+        {
+            Assert.That(Raises(Decide(RaiseScene(new[] { "16.9,17.5" }, new[] { "22.5,17.5", "22.5,16.5" }).Sim, RaiseProfile())), Is.Empty, "5.6 tiles");
+            Assert.That(Raises(Decide(RaiseScene(new[] { "17,17.5" }, new[] { "22.5,17.5", "22.5,16.5" }).Sim, RaiseProfile())).Count, Is.EqualTo(1), "5.5 tiles");
+            Simulation air = Greybox("earth", "skai");
+            Spawn(air, "earth.titan", P0, "7", "7");
+            Spawn(air, "earth.guardian", P0, "16.5", "17.5");
+            // Row of one Roc Rider. Range: 16 to 18.
+            for (int row = 16; row <= 18; row++)
+            {
+                Spawn(air, "skai.roc_rider", P1, "20.5", row.ToString() + ".5");
+            }
+            Assert.That(Raises(Decide(air, RaiseProfile())), Is.Empty, "flyers");
+            var far = RaiseScene(new[] { "16.5,17.5" }, new[] { "29.5,17.5", "30.5,17.5" });
+            Assert.That(AiWorldView.Build(far.Sim, P0).VisibleEnemies.Count, Is.EqualTo(0), "beyond the Guardian's sight of 9 tiles");
+            Assert.That(Raises(Decide(far.Sim, RaiseProfile())), Is.Empty, "unseen");
+        }
+
+        /// <summary>A3-4: after an accepted raise on tick T no raise before T + 900 less the command delay; on that think it may raise again.</summary>
+        [Test]
+        public void A3_4_CooldownFollowsTheReadyTick()
+        {
+            var scene = RaiseScene(new[] { "16.5,17.5" }, new[] { "20.5,17.5", "21.5,17.5", "21.5,16.5" });
+            Dictionary<EntityId, FixVec2> home = Positions(scene.Sim);
+            scene.Sim.Submit(Raises(Decide(scene.Sim, RaiseProfile()))[0].ToCommand(scene.Sim.Clock.Tick, P0, 1));
+            scene.Sim.Step();
+            // The ready tick the view shows (the cast tick plus 900). Unit: ticks.
+            int ready = AiWorldView.Build(scene.Sim, P0).OwnUnits.First(u => u.Id == scene.Guardians[0]).RaiseReadyTick;
+            Assert.That(ready, Is.GreaterThan(0));
+            // Command delay of the test think. Unit: ticks.
+            const int Delay = 3;
+            while (scene.Sim.Clock.Tick + Delay < ready - 1)
+            {
+                StepHeld(scene.Sim, home);
+            }
+            // One step before the first think that may raise: none (fresh memory, so no raise memory interferes).
+            Assert.That(Raises(Decide(scene.Sim, RaiseProfile(), new AiMemory { AttackThreshold = 8, CommandDelayTicks = Delay })), Is.Empty);
+            scene.Sim.Step();
+            Assert.That(scene.Sim.Clock.Tick + Delay, Is.EqualTo(ready));
+            Assert.That(Raises(Decide(scene.Sim, RaiseProfile(), new AiMemory { AttackThreshold = 8, CommandDelayTicks = Delay })).Count, Is.EqualTo(1));
+        }
+
+        /// <summary>A3-5: two Guardians never raise on one group in one think: the second takes the next group; without it only the first raises.</summary>
+        [Test]
+        public void A3_5_GuardiansDoNotStack()
+        {
+            var both = RaiseScene(new[] { "16.5,17.5", "19.5,18.5" }, new[] { "20.5,17.5", "21.5,17.5", "21.5,16.5", "24.5,17.5", "24.5,18.5" });
+            List<AiIntent> raises = Raises(Decide(both.Sim, RaiseProfile()));
+            Assert.That(raises.Count, Is.EqualTo(2));
+            Assert.That(raises[0].Unit, Is.EqualTo(both.Guardians[0]));
+            Assert.That(raises[0].Point, Is.EqualTo(new FixVec2(Fix64.Parse("20.5"), Fix64.Parse("17.5"))));
+            Assert.That(raises[1].Unit, Is.EqualTo(both.Guardians[1]));
+            Assert.That(raises[1].Point, Is.EqualTo(new FixVec2(Fix64.Parse("24.5"), Fix64.Parse("17.5"))));
+            var only = RaiseScene(new[] { "16.5,17.5", "19.5,18.5" }, new[] { "20.5,17.5", "21.5,17.5", "21.5,16.5" });
+            Assert.That(Raises(Decide(only.Sim, RaiseProfile())).Count, Is.EqualTo(1));
+        }
+
+        /// <summary>A3-6: a patch the memory holds weighs 0 on the next think, and counts again once its entry has expired.</summary>
+        [Test]
+        public void A3_6_OwnRaiseIsNotRepeated()
+        {
+            var scene = RaiseScene(new[] { "16.5,17.5", "17.5,17.5" }, new[] { "20.5,17.5", "21.5,17.5", "21.5,16.5" });
+            Dictionary<EntityId, FixVec2> home = Positions(scene.Sim);
+            AiMemory memory = new AiMemory { AttackThreshold = 8 };
+            AiProfile profile = RaiseProfile();
+            Assert.That(Raises(Decide(scene.Sim, profile, memory)).Count, Is.EqualTo(1));
+            // Expiry of the entry: this tick plus the raise duration (600 ticks at 20 ticks per second). Unit: ticks.
+            int expiry = scene.Sim.Clock.Tick + 600;
+            Assert.That(memory.OwnRaises.Values, Is.EqualTo(new[] { expiry }));
+            StepHeld(scene.Sim, home);
+            Assert.That(Raises(Decide(scene.Sim, profile, memory)), Is.Empty, "the Talons stand on own raised ground");
+            while (scene.Sim.Clock.Tick < expiry)
+            {
+                StepHeld(scene.Sim, home);
+            }
+            Assert.That(Raises(Decide(scene.Sim, profile, memory)).Count, Is.EqualTo(1), "the entry expired");
+        }
+
+        /// <summary>A3-7: home_weight 2 picks the group within 12 tiles of the own Titan; 1 picks the group with the lower ID.</summary>
+        [Test]
+        public void A3_7_HomeWeight()
+        {
+            // Q (outside home, spawned first so with the lower IDs), then P (near the Titan at (10, 10)).
+            var scene = RaiseScene(new[] { "19.5,16.5" }, new[] { "24.5,17.5", "25.5,17.5", "14.5,15.5", "15.5,15.5" }, "10");
+            // The point of the raise with home_weight 2 (the shipped value) and with 1.
+            FixVec2 homeFirst = Raises(Decide(scene.Sim, Edited()))[0].Point;
+            FixVec2 plain = Raises(Decide(scene.Sim, RaiseProfile()))[0].Point;
+            Assert.That(homeFirst, Is.EqualTo(new FixVec2(Fix64.Parse("14.5"), Fix64.Parse("15.5"))));
+            Assert.That(plain, Is.EqualTo(new FixVec2(Fix64.Parse("24.5"), Fix64.Parse("17.5"))));
+        }
+
+        /// <summary>One intent as text, for comparing two decisions.</summary>
+        private static string Text(AiIntent intent)
+        {
+            return intent.Kind + "/" + intent.Unit.Value + "/" + intent.Target.Value + "/" + intent.Point + "/" + intent.DefinitionId;
+        }
+
+        /// <summary>A3-8: the same view and memory twice give the same intents.</summary>
+        [Test]
+        public void A3_8_Deterministic()
+        {
+            var scene = RaiseScene(new[] { "16.5,17.5", "19.5,18.5" }, new[] { "20.5,17.5", "21.5,17.5", "21.5,16.5", "24.5,17.5", "24.5,18.5" });
+            List<AiIntent> first = Decide(scene.Sim, RaiseProfile());
+            List<AiIntent> second = Decide(scene.Sim, RaiseProfile());
+            Assert.That(second.Select(Text), Is.EqualTo(first.Select(Text)));
+        }
+
+        /// <summary>The per-interval lines of the Earth player (label "P0 earth") of a trace.</summary>
+        private static string EarthLines(string trace)
+        {
+            return string.Join("\n", trace.Split('\n').Where(l => l.Contains(" P0 earth ")));
+        }
+
+        /// <summary>A3-9: in the traced earth_vs_skai and earth_vs_water games Earth issues at least one raise_ground and none is rejected.</summary>
+        [Test]
+        public void A3_9_TracedGamesRaise()
+        {
+            // One matchup of the two traced games.
+            foreach (string matchup in new[] { "earth_vs_skai", "earth_vs_water" })
+            {
+                string trace = PlayEarth(matchup);
+                Assert.That(Sum(trace, "cmds", "raise_ground"), Is.GreaterThan(0), matchup + ": a raise is issued");
+                Assert.That(EarthLines(trace), Does.Not.Match("rejected=\\S*(unknown_unit|not_owner|no_ability|under_construction|out_of_bounds|out_of_range|on_cooldown)"), matchup + ": no raise is rejected");
+            }
         }
     }
 }
