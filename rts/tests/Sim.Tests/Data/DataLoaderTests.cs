@@ -99,8 +99,9 @@ namespace Rts.Sim.Tests.Data
         [Test]
         public void Factions_Load_WithMechanics()
         {
-            Assert.That(_data.Content.Factions.Count, Is.EqualTo(4));
+            Assert.That(_data.Content.Factions.Count, Is.EqualTo(5));
             Assert.That(_data.Content.Factions["earth"].MechanicId, Is.EqualTo("tailoring"));
+            Assert.That(_data.Content.Factions["fire"].MechanicId, Is.EqualTo("scorching"));
             Assert.That(_data.Content.Factions["skai"].MechanicId, Is.EqualTo("momentum"));
             Assert.That(_data.Content.Factions["water"].MechanicId, Is.EqualTo("flooding"));
             Assert.That(_data.Content.Factions["neutral"].MechanicId, Is.EqualTo(FactionDefinition.NoMechanic));
@@ -131,7 +132,7 @@ namespace Rts.Sim.Tests.Data
         [Test]
         public void Units_Load_WithLayersAndValues()
         {
-            Assert.That(_data.Content.Units.Count, Is.EqualTo(45));
+            Assert.That(_data.Content.Units.Count, Is.EqualTo(59));
             UnitDefinition windrunner = _data.Content.Units["skai.windrunner"];
             Assert.That(windrunner.Layer, Is.EqualTo(MovementLayer.Ground));
             Assert.That(windrunner.SpeedTilesPerSecond, Is.EqualTo(Fix64.Parse("3.5")));
@@ -151,6 +152,13 @@ namespace Rts.Sim.Tests.Data
                     // The Earth capstone artillery (earth_faction.md 3.1) is outside the step 9 bounds on purpose: health 400, speed 1.4.
                     Assert.That(unit.MaxHealth, Is.EqualTo(Fix64.FromInt(400)));
                     Assert.That(unit.SpeedTilesPerSecond, Is.EqualTo(Fix64.Parse("1.4")));
+                    continue;
+                }
+                if (unit.Id == "fire.pyroclast")
+                {
+                    // The Fire capstone walker (fire_faction.md 3.1) is outside the step 9 bounds on purpose: health 330, speed 1.8.
+                    Assert.That(unit.MaxHealth, Is.EqualTo(Fix64.FromInt(330)));
+                    Assert.That(unit.SpeedTilesPerSecond, Is.EqualTo(Fix64.Parse("1.8")));
                     continue;
                 }
                 if (unit.Id == "water.leviathan")

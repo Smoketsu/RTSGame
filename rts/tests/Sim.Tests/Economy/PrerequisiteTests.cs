@@ -295,7 +295,7 @@ namespace Rts.Sim.Tests.Economy
         {
             DataSet data = TestData.LoadAll();
             List<string> gated = data.Content.Units.Values.Where(u => u.Economy.Requires.Count > 0).Select(u => u.Id).ToList();
-            Assert.That(gated, Is.EqualTo(new List<string> { "earth.guardian", "earth.siege_beast", "skai.stormcaller", "skai.thunderhead", "water.ink_lobber", "water.leviathan" }));
+            Assert.That(gated, Is.EqualTo(new List<string> { "earth.guardian", "earth.siege_beast", "fire.magma_mortar", "fire.pyroclast", "skai.stormcaller", "skai.thunderhead", "water.ink_lobber", "water.leviathan" }));
             // Research gates added by research_and_unlocks.md R1.2.
             Assert.That(data.Content.Units["skai.thunderhead"].Economy.Requires, Is.EqualTo(new[] { "skai.storm_spire", "skai.thunderhead_plans" }));
             Assert.That(data.Content.Units["water.leviathan"].Economy.Requires, Is.EqualTo(new[] { "water.reef_workshop", "water.leviathan_plans" }));
