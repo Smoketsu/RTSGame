@@ -133,11 +133,15 @@ namespace Rts.Sim.Tests.Combat
                 case "earth.bruiser": return F("0.5");
                 case "earth.lancer": return F("0.3");
                 case "earth.siege_beast": return F("0.5");
+                case "fire.slagfist": return F("0.5");
+                case "fire.skyburner": return F("0.4");
+                case "fire.magma_mortar": return F("0.5");
+                case "fire.pyroclast": return F("0.5");
                 default: return Fix64.One;
             }
         }
 
-        /// <summary>B6: with the key absent the structure takes 15; every shipped weapon loads with 1 except the Leviathan's 1.5 and the Earth Bruiser, Lancer and Siege Beast (0.5, 0.3, 0.5).</summary>
+        /// <summary>B6: with the key absent the structure takes 15; every shipped weapon loads with 1 except the Leviathan's 1.5 the Earth Bruiser, Lancer and Siege Beast (0.5, 0.3, 0.5) and the Fire Slagfist, Skyburner, Magma Mortar and Pyroclast (0.5, 0.4, 0.5, 0.5).</summary>
         [Test]
         public void B6_Default()
         {

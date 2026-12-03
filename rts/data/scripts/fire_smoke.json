@@ -1,0 +1,45 @@
+// rts/data/scripts/fire_smoke.json: Fire smoke script (fire_faction.md F1). A scripted command stream for the headless harness (rts/tools/BalanceHarness, pass --script rts/data/scripts/fire_smoke.json) and the Unity host; both parse it with Rts.Sim.Data.CommandScript, so their state hashes are comparable. Fire against Water on greybox_1v1: Fire spawns its Caldera (Rooted) and two Stokers beside its fields, gathers, trains a Stoker, builds a Plasma Forge, then trains Slagfists and an Ember Slinger and attack-moves them onto two Water units that the script spawns midfield, so that Slagfist blows land. CI runs the harness twice and requires identical STATE_HASH lines.
+{
+  "$schema_version": 1,
+  "$doc": "Fire smoke script: Fire economy, production and a first fight (Caldera, Stokers, Plasma Forge, Slagfists, Ember Slinger) against Water; 2400 ticks (120 seconds) with seed 6150241 on greybox_1v1. Entity IDs are listed in the command comments.",
+  // Seed for the simulation's one random number generator. Unit: unsigned integer. Range: 0 to 18446744073709551615. Source: docs/decisions/ADR-005-state-hash.md (same seed and commands give the same hash); fire_faction.md F1 (a seed in no file on any origin branch).
+  "seed": 6150241,
+  // How many ticks to simulate. Unit: ticks (20 per second, so 2400 is 120 seconds). Range: 0 to 1000000. Source: docs/decisions/ADR-004-tick-rate.md; fire_faction.md F1.
+  "ticks": 2400,
+  // The map to play on. Unit: map ID. Range: an ID under rts/data/maps. Source: Phase 1 plan (greybox_1v1).
+  "map": "greybox_1v1",
+  // Player slots. id: slot 0 to 254; team: 0 to 254 (different teams are enemies); faction: an ID from rts/data/factions; name: display text. Source: Game modes (any player count, teams explicit).
+  "players": [
+    { "id": 0, "team": 0, "faction": "fire", "name": "Fire" },
+    { "id": 1, "team": 1, "faction": "water", "name": "Water" }
+  ],
+  // Commands. tick: tick the command is applied on (0 to 1000000); issuer: player slot, or 255 for the script itself; sequence: per-issuer counter, unique per issuer. Types used here: spawn_unit (script only), gather (field = index in the map's resource_fields list), train_unit (producer = unit ID), build_structure (unit = the worker, x and y = tile), attack_move. Source: Phase 1 command set (rts/src/Sim/Commands).
+  "commands": [
+    // Tick 0: Fire's Caldera (unit 1) lands within 6 tiles of its fields, so it starts Rooted; two Stokers (units 2, 3) beside the fields at (4, 10) and (10, 4). Water's Grand Shell (unit 4) and two Tenders (units 5, 6) land at the far corner as in economy_smoke.json.
+    { "tick": 0, "issuer": 255, "sequence": 0, "type": "spawn_unit", "definition": "fire.caldera", "owner": 0, "x": "7", "y": "7" },
+    { "tick": 0, "issuer": 255, "sequence": 1, "type": "spawn_unit", "definition": "fire.stoker", "owner": 0, "x": "6", "y": "9" },
+    { "tick": 0, "issuer": 255, "sequence": 2, "type": "spawn_unit", "definition": "fire.stoker", "owner": 0, "x": "9", "y": "6" },
+    { "tick": 0, "issuer": 255, "sequence": 3, "type": "spawn_unit", "definition": "water.grand_shell", "owner": 1, "x": "58", "y": "58" },
+    { "tick": 0, "issuer": 255, "sequence": 4, "type": "spawn_unit", "definition": "water.tender", "owner": 1, "x": "57", "y": "56" },
+    { "tick": 0, "issuer": 255, "sequence": 5, "type": "spawn_unit", "definition": "water.tender", "owner": 1, "x": "56", "y": "57" },
+    // Fire opens at once: both Stokers gather the common fields (fields 0 and 1), the Caldera trains a third Stoker, and Stoker 2 builds a Plasma Forge (production building, +8 supply).
+    { "tick": 5, "issuer": 0, "sequence": 0, "type": "gather", "unit": 2, "field": 0 },
+    { "tick": 5, "issuer": 0, "sequence": 1, "type": "gather", "unit": 3, "field": 1 },
+    { "tick": 5, "issuer": 0, "sequence": 2, "type": "train_unit", "producer": 1, "definition": "fire.stoker" },
+    { "tick": 10, "issuer": 0, "sequence": 3, "type": "build_structure", "unit": 2, "definition": "fire.plasma_forge", "x": 9, "y": 9 },
+    // Water opens as in economy_smoke.json: both Tenders gather fields 2 and 3, the Grand Shell trains a Tender, Tender 5 builds a Tidepool.
+    { "tick": 5, "issuer": 1, "sequence": 0, "type": "gather", "unit": 5, "field": 2 },
+    { "tick": 5, "issuer": 1, "sequence": 1, "type": "gather", "unit": 6, "field": 3 },
+    { "tick": 5, "issuer": 1, "sequence": 2, "type": "train_unit", "producer": 4, "definition": "water.tender" },
+    { "tick": 10, "issuer": 1, "sequence": 3, "type": "build_structure", "unit": 5, "definition": "water.tidepool", "x": 55, "y": 54 },
+    // Tick 260: the new Stoker (unit 9, trained at tick 244) joins the mining.
+    { "tick": 260, "issuer": 0, "sequence": 4, "type": "gather", "unit": 9, "field": 0 },
+    // Tick 570: the finished Plasma Forge (unit 8, complete at tick 567) trains a Slagfist (unit 12, appears at tick 1009). The stock covers the next orders only later: tick 900 queues an Ember Slinger (done at 1409) and tick 1300 a second Slagfist (done at 1849 or later).
+    { "tick": 570, "issuer": 0, "sequence": 5, "type": "train_unit", "producer": 8, "definition": "fire.slagfist" },
+    { "tick": 900, "issuer": 0, "sequence": 6, "type": "train_unit", "producer": 8, "definition": "fire.ember_slinger" },
+    { "tick": 1300, "issuer": 0, "sequence": 7, "type": "train_unit", "producer": 8, "definition": "fire.slagfist" },
+    // Tick 1000: the script spawns a Water Reef Runner midfield (unit 11) so the Slagfist has something to hit; tick 1010 the Slagfist attack-moves onto it.
+    { "tick": 1000, "issuer": 255, "sequence": 6, "type": "spawn_unit", "definition": "water.reef_runner", "owner": 1, "x": "24", "y": "24" },
+    { "tick": 1010, "issuer": 0, "sequence": 8, "type": "attack_move", "unit": 12, "x": "24", "y": "24" }
+  ]
+}

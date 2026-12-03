@@ -399,7 +399,7 @@ namespace Rts.Sim.Tests.Economy
             Assert.That(ex.Message, Does.Contain("is_gate"));
             DataSet data = TestData.LoadAll();
             List<string> gates = data.Content.Units.Values.Where(u => u.Economy.IsGate).Select(u => u.Id).ToList();
-            Assert.That(gates, Is.EqualTo(new List<string> { "earth.stone_gate", "skai.wind_gate", "water.coral_gate" }));
+            Assert.That(gates, Is.EqualTo(new List<string> { "earth.stone_gate", "fire.obsidian_gate", "skai.wind_gate", "water.coral_gate" }));
             foreach (string id in gates)
             {
                 UnitDefinition gate = data.Content.Units[id];

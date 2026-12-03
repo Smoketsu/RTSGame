@@ -537,7 +537,7 @@ namespace Rts.Sim.Tests.Ai
             {
                 SupplyTuning supply = new SupplyTuning(JsonReader.Parse("{ \"supply_cap\": " + limit + ", \"static_defence_supply_cost\": " + shipped.Supply.StaticDefenceSupplyCost
                     + ", \"static_defences_per_base_max\": " + shipped.Supply.StaticDefencesPerBaseMax + " }", "supply.json"));
-                _tuning = new Tuning(shipped.Match, shipped.Hq, shipped.Momentum, shipped.Status, shipped.Flood, supply, shipped.Earth, shipped.Online, shipped.Harness, shipped.Terrain, shipped.Combat, shipped.Economy, shipped.HarnessBatch);
+                _tuning = new Tuning(shipped.Match, shipped.Hq, shipped.Momentum, shipped.Status, shipped.Flood, supply, shipped.Earth, shipped.Fire, shipped.Online, shipped.Harness, shipped.Terrain, shipped.Combat, shipped.Economy, shipped.HarnessBatch);
                 Simulation sim = SupplyScene(1, 5, 400);
                 _tuning = null;
                 AiProfile profile = SupplyProfile(Headroom(sim, 1) - 13);

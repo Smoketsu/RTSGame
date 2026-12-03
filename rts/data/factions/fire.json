@@ -1,0 +1,30 @@
+// rts/data/factions/fire.json: Fire faction definition. Part of rts/data/factions; read by the data loader (rts/src/Sim/Data) into a FactionDefinition at match start.
+{
+  "$schema_version": 1,
+  "$doc": "Fire faction: obsidian and magma constructs whose signature mechanics are Scorching and Burnout; lists the units, HQ and buildings of the Fire roster (rts/docs/specs/fire_faction.md section 3, names from rts/docs/proposals/P-008-fire-roster-and-burnout.md).",
+  // Stable faction ID, equal to the file name. Unit: text ID. Range: lower-case letters, digits and underscores. Source: docs/decisions/ADR-003-entity-ids.md.
+  "id": "fire",
+  // Name shown to players. Unit: text. Range: 1 to 40 characters. Source: fire_faction.md 1.1 (FD1).
+  "display_name": "Fire",
+  // Signature mechanic plug-in the simulation instantiates for this faction. Unit: mechanic ID. Range: an ID registered in BuiltInMechanics ("momentum", "flooding", "tailoring", "scorching") or "none". Source: fire_faction.md section 2 (Scorching and Burnout).
+  "mechanic_id": "scorching",
+  // The faction's mobile HQ unit: the unit a host or script spawns for each player at match start. Unit: unit ID. Range: a unit of this faction whose file has an hq object. Required for a faction that lists units. Source: The mobile HQ unit (one per player); fire_faction.md 3.1.
+  "hq_unit": "fire.caldera",
+  // Units the faction can field, in menu order. Unit: list of unit IDs. Range: IDs of files under rts/data/units/fire, no duplicates. Source: fire_faction.md 3.1 and 3.2 (worker, five combat units, HQ, then the seven buildings).
+  "units": [
+    "fire.stoker",
+    "fire.ember_slinger",
+    "fire.slagfist",
+    "fire.skyburner",
+    "fire.magma_mortar",
+    "fire.pyroclast",
+    "fire.caldera",
+    "fire.slag_pit",
+    "fire.vent_stack",
+    "fire.plasma_forge",
+    "fire.magma_crucible",
+    "fire.brazier",
+    "fire.obsidian_wall",
+    "fire.obsidian_gate"
+  ]
+}

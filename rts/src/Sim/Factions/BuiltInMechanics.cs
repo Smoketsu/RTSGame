@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using Rts.Sim.Commands.Codec;
 using Rts.Sim.Data;
 using Rts.Sim.Factions.Earth;
+using Rts.Sim.Factions.Fire;
 using Rts.Sim.Factions.Skai;
 using Rts.Sim.Factions.Water;
 
@@ -14,13 +15,14 @@ namespace Rts.Sim.Factions
     /// <summary>Registers every built-in mechanic plug-in into a registry.</summary>
     public static class BuiltInMechanics
     {
-        /// <summary>Adds "none", "momentum", "flooding" and "tailoring". Safe to call once per registry.</summary>
+        /// <summary>Adds "none", "momentum", "flooding", "tailoring" and "scorching". Safe to call once per registry.</summary>
         public static void RegisterAll(FactionMechanicRegistry registry)
         {
             NoFactionMechanic.RegisterInto(registry);
             registry.Register(MomentumMechanic.MechanicId, () => new MomentumMechanic());
             registry.Register(FloodingMechanic.MechanicId, () => new FloodingMechanic());
             registry.Register(TailoringMechanic.MechanicId, () => new TailoringMechanic());
+            registry.Register(ScorchingMechanic.MechanicId, () => new ScorchingMechanic());
         }
 
         /// <summary>

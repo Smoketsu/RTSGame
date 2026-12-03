@@ -6,7 +6,7 @@
   "id": "earth",
   // Name shown to players. Unit: text. Range: 1 to 40 characters. Source: Factions / Earth faction (name TBD).
   "display_name": "Earth",
-  // Signature mechanic plug-in the simulation instantiates for this faction. Unit: mechanic ID. Range: an ID registered in BuiltInMechanics ("momentum", "flooding", "tailoring") or "none". Source: Factions / Earth / Tailoring; rts/docs/specs/earth_faction.md section 2.
+  // Signature mechanic plug-in the simulation instantiates for this faction. Unit: mechanic ID. Range: an ID registered in BuiltInMechanics ("momentum", "flooding", "tailoring", "scorching") or "none". Source: Factions / Earth / Tailoring; rts/docs/specs/earth_faction.md section 2.
   "mechanic_id": "tailoring",
   // The faction's mobile HQ unit: the unit a host or script spawns for each player at match start. Unit: unit ID. Range: a unit of this faction whose file has an hq object. Required for a faction that lists units. Source: The mobile HQ unit (one per player); rts/docs/specs/earth_faction.md 3.1.
   "hq_unit": "earth.titan",

@@ -513,8 +513,10 @@ namespace Rts.Sim.Tests.Economy
                 ("water.leviathan_plans", "water", 25, 175, "45"),
                 ("earth.guardian_plans", "earth", 25, 125, "30"),
                 ("earth.siege_beast_plans", "earth", 25, 175, "45"),
+                ("fire.magma_mortar_plans", "fire", 25, 125, "30"),
+                ("fire.pyroclast_plans", "fire", 25, 175, "45"),
             };
-            Assert.That(data.Content.Researches.Count, Is.EqualTo(6));
+            Assert.That(data.Content.Researches.Count, Is.EqualTo(8));
             foreach ((string id, string faction, int common, int rare, string seconds) in expected)
             {
                 ResearchDefinition r = data.Content.Researches[id];
@@ -528,18 +530,20 @@ namespace Rts.Sim.Tests.Economy
             Assert.That(data.Content.Units["water.leviathan"].Economy.Requires, Is.EqualTo(new[] { "water.reef_workshop", "water.leviathan_plans" }));
             foreach (UnitDefinition unit in data.Content.Units.Values)
             {
-                bool gated = unit.Id == "skai.stormcaller" || unit.Id == "skai.thunderhead" || unit.Id == "water.ink_lobber" || unit.Id == "water.leviathan" || unit.Id == "earth.guardian" || unit.Id == "earth.siege_beast";
+                bool gated = unit.Id == "skai.stormcaller" || unit.Id == "skai.thunderhead" || unit.Id == "water.ink_lobber" || unit.Id == "water.leviathan" || unit.Id == "earth.guardian" || unit.Id == "earth.siege_beast" || unit.Id == "fire.magma_mortar" || unit.Id == "fire.pyroclast";
                 Assert.That(unit.Economy.Requires.Any(r => data.Content.Researches.ContainsKey(r)), Is.EqualTo(gated), unit.Id);
             }
             // Equal trees: count, common, rare and seconds per faction.
             List<(int, int, int, Fix64)> trees = new List<(int, int, int, Fix64)>();
-            foreach (string faction in new[] { "skai", "water", "earth" })
+            foreach (string faction in new[] { "skai", "water", "earth", "fire" })
             {
                 List<ResearchDefinition> items = data.Content.Researches.Values.Where(r => r.FactionId == faction).ToList();
                 trees.Add((items.Count, items.Sum(r => r.CostCommon), items.Sum(r => r.CostRare), items.Aggregate(Fix64.Zero, (sum, r) => sum + r.ResearchSeconds)));
             }
             Assert.That(trees[0], Is.EqualTo(trees[1]));
             Assert.That(trees[2], Is.EqualTo(trees[0]), "earth_faction.md 3.3: the Earth tree equals both others");
+            Assert.That(trees[3], Is.EqualTo(trees[0]), "fire_faction.md 3.3: the Fire tree equals the other three");
+            Assert.That(data.Content.Units["fire.magma_crucible"].Economy.Researches, Is.EqualTo(new[] { "fire.magma_mortar_plans", "fire.pyroclast_plans" }));
             Assert.That(data.Content.Units["earth.resonance_vault"].Economy.Researches, Is.EqualTo(new[] { "earth.guardian_plans", "earth.siege_beast_plans" }));
             Assert.That(trees[0], Is.EqualTo((2, 50, 300, Fix64.FromInt(75))));
         }
