@@ -756,6 +756,31 @@
           "range_margin_tiles": 0.5,
           // Most raise commands per think. Unit: commands. Range: 0 to 40. Source: rts/docs/specs/ai_earth_abilities.md section 3.2; placeholder.
           "max_commands_per_think": 4
+        },
+        // Rule recast (rule RC and the station step): units that cannot hit a layer the enemy fields are recast at a Shaping Structure into the mix unit that can. Unit: object. Range: all eleven keys present. Source: rts/docs/specs/ai_earth_abilities.md section 4; placeholder.
+        "recast": {
+          // Least share of the enemy model's army supply on a layer before rule RC covers it. Unit: fraction. Range: 0.05 to 1. Source: rts/docs/specs/ai_earth_abilities.md section 4.4; placeholder.
+          "min_enemy_layer_share": 0.15,
+          // Mix share minus army share on the layer at which rule RC starts. Unit: fraction. Range: 0.01 to 1. Source: rts/docs/specs/ai_earth_abilities.md section 4.4; placeholder.
+          "start_gap": 0.15,
+          // Gap below which an active rule RC stops. Unit: fraction. Range: 0 to start_gap. Source: rts/docs/specs/ai_earth_abilities.md section 4.4; placeholder.
+          "stop_gap": 0.05,
+          // Least own army supply for a station build or a new walk. Unit: supply. Range: 1 to 200. Source: rts/docs/specs/ai_earth_abilities.md section 4.4; placeholder.
+          "min_army_supply": 12,
+          // Radius around the unit, the station and the HQ that must hold no visible enemy army unit. Unit: tiles. Range: 2 to 40. Source: rts/docs/specs/ai_earth_abilities.md section 4.4; placeholder.
+          "safe_radius_tiles": 10,
+          // Most units walking plus entries queued at stations. Unit: units. Range: 1 to 10. Source: rts/docs/specs/ai_earth_abilities.md section 4.4; placeholder.
+          "max_in_flight": 3,
+          // Least time between two new walks. Unit: seconds. Range: 0 to 120. Source: rts/docs/specs/ai_earth_abilities.md section 4.4; placeholder.
+          "order_interval_seconds": 5,
+          // A walk older than this is dropped. Unit: seconds. Range: 5 to 300. Source: rts/docs/specs/ai_earth_abilities.md section 4.4; placeholder.
+          "walk_timeout_seconds": 30,
+          // Shortfall kept from the recast range. Unit: tiles. Range: 0 to 2. Source: rts/docs/specs/ai_earth_abilities.md section 4.4; placeholder.
+          "range_margin_tiles": 0.5,
+          // Most Shaping Structures the rule builds (Q-9). Unit: structures. Range: 0 to 4. Source: rts/docs/specs/ai_earth_abilities.md section 4.4; placeholder.
+          "station_max": 1,
+          // Most intents of rule RC per think. Unit: commands. Range: 0 to 40. Source: rts/docs/specs/ai_earth_abilities.md section 4.4; placeholder.
+          "max_commands_per_think": 4
         }
       },
       // Openings drawn by weight at match start. Unit: array of openings. Range: 0 to 16 entries. Source: rts/docs/specs/earth_faction.md E4 (opening earth_standard, weight 1); placeholder.

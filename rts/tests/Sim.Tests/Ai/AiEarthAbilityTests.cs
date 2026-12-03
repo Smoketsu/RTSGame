@@ -72,8 +72,10 @@ namespace Rts.Sim.Tests.Ai
         private static AiProfile Shipped => AiProfile.FromDataSet(Data, "aggressive_s5");
 
         /// <summary>A started greybox_1v1 simulation with the given factions in slots 0 and 1, the map explored.</summary>
-        private static Simulation Greybox(string faction0, string faction1)
+        private static Simulation Greybox(string faction0, string faction1, DataSet? edited = null)
         {
+            // The data the match runs on: the shipped set, or an edited copy.
+            DataSet data = edited ?? Data;
             // The two players of the case.
             List<PlayerSetup> players = new List<PlayerSetup>
             {
@@ -81,8 +83,8 @@ namespace Rts.Sim.Tests.Ai
                 new PlayerSetup(P1, new TeamId(1), faction1, "B"),
             };
             // The started match of this case (tick 0 upward).
-            Simulation sim = new Simulation(new SimulationConfig(Data.CreateMatchSettings(1234), Data.Content, players,
-                BuiltInMechanics.CreateRegistry(), Data.Tuning, Data.RequireMap("greybox_1v1")));
+            Simulation sim = new Simulation(new SimulationConfig(data.CreateMatchSettings(1234), data.Content, players,
+                BuiltInMechanics.CreateRegistry(), data.Tuning, data.RequireMap("greybox_1v1")));
             sim.Start();
             ExploreKit.ExploreAll(sim);
             return sim;
@@ -107,9 +109,9 @@ namespace Rts.Sim.Tests.Ai
         /// The Earth scene: P0's Titan at (7, 7), 5000 common and 400 rare, four Column Clusters, an optional idle Forge Ring (the returned ID) and <paramref name="bruisers"/> Bruisers on the
         /// army grid, <paramref name="guardians"/> Guardians, and the Guardian Plans research when asked.
         /// </summary>
-        private EntityId EarthScene(out Simulation sim, int bruisers, int guardians = 0, bool plans = true, int forges = 1, string faction1 = "skai")
+        private EntityId EarthScene(out Simulation sim, int bruisers, int guardians = 0, bool plans = true, int forges = 1, string faction1 = "skai", DataSet? edited = null)
         {
-            sim = Greybox("earth", faction1);
+            sim = Greybox("earth", faction1, edited);
             Spawn(sim, "earth.titan", P0, "7", "7");
             Assert.That(sim.Players.TryGet(P0, out Player? player), Is.True);
             player!.SetStock(5000, 400);
@@ -310,7 +312,18 @@ namespace Rts.Sim.Tests.Ai
             Assert.That(abilities.RaiseGround.HomeWeight, Is.EqualTo(Fix64.FromInt(2)));
             Assert.That(abilities.RaiseGround.RangeMarginTiles, Is.EqualTo(Fix64.Half));
             Assert.That(abilities.RaiseGround.MaxCommandsPerThink, Is.EqualTo(4));
-            Assert.That(abilities.Recast, Is.Null, "package A4");
+            AiRecastUse recast = abilities.Recast!;
+            Assert.That(recast.MinEnemyLayerShare, Is.EqualTo(Fix64.Parse("0.15")));
+            Assert.That(recast.StartGap, Is.EqualTo(Fix64.Parse("0.15")));
+            Assert.That(recast.StopGap, Is.EqualTo(Fix64.Parse("0.05")));
+            Assert.That(recast.MinArmySupply, Is.EqualTo(12));
+            Assert.That(recast.SafeRadiusTiles, Is.EqualTo(Fix64.FromInt(10)));
+            Assert.That(recast.MaxInFlight, Is.EqualTo(3));
+            Assert.That(recast.OrderIntervalSeconds, Is.EqualTo(Fix64.FromInt(5)));
+            Assert.That(recast.WalkTimeoutSeconds, Is.EqualTo(Fix64.FromInt(30)));
+            Assert.That(recast.RangeMarginTiles, Is.EqualTo(Fix64.Half));
+            Assert.That(recast.StationMax, Is.EqualTo(1));
+            Assert.That(recast.MaxCommandsPerThink, Is.EqualTo(4));
         }
 
         /// <summary>Plays the traced earth_vs_skai game of AiEarthPlanTests.Ai2 (seed 20261026, 2400 s, aggressive_s5 on both sides); returns the trace text.</summary>
@@ -601,6 +614,433 @@ namespace Rts.Sim.Tests.Ai
                 Assert.That(Sum(trace, "cmds", "raise_ground"), Is.GreaterThan(0), matchup + ": a raise is issued");
                 Assert.That(EarthLines(trace), Does.Not.Match("rejected=\\S*(unknown_unit|not_owner|no_ability|under_construction|out_of_bounds|out_of_range|on_cooldown)"), matchup + ": no raise is rejected");
             }
+        }
+
+        // ---- Package A4: Recasting and the station (rule RC) ----
+
+        /// <summary>
+        /// aggressive_s5 for the A4 brain cases: use_counter_mix false, the earth plan composition Bruiser 50 and Lancer 50 (so the Air mix share is 0.5), the earth openings removed, Guardians not wanted
+        /// (caster max 0), then the given old/new pairs (written against that text).
+        /// </summary>
+        /// <param name="oldNewPairs">Old text, new text, old text, new text and so on; each old text must occur once.</param>
+        private static AiProfile RecastProfile(params string[] oldNewPairs)
+        {
+            // The file text being edited.
+            string text = File.ReadAllText(Path.Combine(TestData.FindDataDirectory(), "ai", "aggressive_s5.json")).Replace("\r\n", "\n");
+            // Start of the earth plan's openings array (the last one in the file) and the end of its closing line. Range: indexes in the text.
+            int open = text.LastIndexOf("      \"openings\": [", StringComparison.Ordinal);
+            int close = text.IndexOf("\n      ],", open, StringComparison.Ordinal) + "\n      ],".Length;
+            text = text.Substring(0, open) + "      \"openings\": []," + text.Substring(close);
+            // The defaults, then the test's pairs.
+            List<string> pairs = new List<string>
+            {
+                "\"use_counter_mix\": true", "\"use_counter_mix\": false",
+                "\"use_tech_on_demand\": true", "\"use_tech_on_demand\": false",
+                "\"use_rare_priority\": true", "\"use_rare_priority\": false",
+                "\"use_predictor_mix\": true", "\"use_predictor_mix\": false",
+                "\n      \"composition\": { \"earth.bruiser\": 55, \"earth.sentinel\": 5, \"earth.lancer\": 5, \"earth.guardian\": 0, \"earth.siege_beast\": 0 },",
+                "\n      \"composition\": { \"earth.bruiser\": 50, \"earth.sentinel\": 0, \"earth.lancer\": 50, \"earth.guardian\": 0, \"earth.siege_beast\": 0 },",
+                "\"max\": 2,", "\"max\": 0,",
+            };
+            pairs.AddRange(oldNewPairs);
+            // Index of the old text of the pair being applied. Range: even numbers from 0.
+            for (int i = 0; i < pairs.Count; i += 2)
+            {
+                Assert.That(text, Does.Contain(pairs[i]));
+                text = text.Replace(pairs[i], pairs[i + 1]);
+            }
+            return AiProfile.Parse(text, "ai/aggressive_s5.json", Data.Content);
+        }
+
+        /// <summary>The A4 scene: <paramref name="bruisers"/> Bruisers on the army grid (15 to 23, 15 and 16), <paramref name="lancers"/> Lancers at (15 + n, 18), a complete Shaping Structure at (26.5, 17.5) when asked, P0 stock as given.</summary>
+        /// <param name="bruisers">Bruisers. Unit: units. Range: 0 to 18.</param>
+        /// <param name="lancers">Lancers. Unit: units. Range: 0 to 9.</param>
+        /// <param name="station">True for the station.</param>
+        /// <param name="forges">Forge Rings (0 or 1; with 0 nothing the AI buys uses rare). Range: 0 or 1.</param>
+        /// <param name="workers">Idle Quarriers for builds. Range: 0 to 4.</param>
+        /// <param name="common">Common stock. Unit: resource units. Range: 0 upward.</param>
+        /// <param name="rare">Rare stock. Unit: resource units. Range: 0 upward.</param>
+        /// <param name="edited">An edited data set, or null for the shipped one.</param>
+        private (Simulation Sim, EntityId Station, List<EntityId> Bruisers) RecastScene(int bruisers, int lancers, bool station = true, int forges = 1, int workers = 0, int common = 1000, int rare = 500, DataSet? edited = null)
+        {
+            EarthScene(out Simulation sim, bruisers, plans: false, forges: forges, edited: edited);
+            Assert.That(sim.Players.TryGet(P0, out Player? player), Is.True);
+            player!.SetStock(common, rare);
+            // One Lancer or Quarrier number.
+            for (int i = 0; i < lancers; i++)
+            {
+                Spawn(sim, "earth.lancer", P0, (15 + i).ToString(), "18");
+            }
+            for (int i = 0; i < workers; i++)
+            {
+                Spawn(sim, "earth.quarrier", P0, (9 + i).ToString() + ".5", "9.5");
+            }
+            EntityId stationId = station ? Spawn(sim, "earth.shaping_structure", P0, "26.5", "17.5") : EntityId.None;
+            // The Bruisers, ascending ID.
+            List<EntityId> ids = sim.Units.All.Where(u => u.Owner == P0 && u.Definition.Id == "earth.bruiser").Select(u => u.Id).OrderBy(i => i.Value).ToList();
+            return (sim, stationId, ids);
+        }
+
+        /// <summary>A memory whose enemy model holds <paramref name="rocs"/> Roc Riders and <paramref name="windrunners"/> Windrunners, as if seen now.</summary>
+        /// <param name="sim">The simulation (for the tick).</param>
+        /// <param name="rocs">Roc Riders (3 supply each, Air). Unit: units. Range: 0 upward.</param>
+        /// <param name="windrunners">Windrunners (1 supply each, Ground). Unit: units. Range: 0 upward.</param>
+        private static AiMemory ModelMemory(Simulation sim, int rocs = 4, int windrunners = 6)
+        {
+            AiMemory memory = new AiMemory { AttackThreshold = 8 };
+            memory.EnemyTypes["skai.roc_rider"] = new EnemyTypeEstimate { Count = Fix64.FromInt(rocs), LastSeenTick = sim.Clock.Tick };
+            memory.EnemyTypes["skai.windrunner"] = new EnemyTypeEstimate { Count = Fix64.FromInt(windrunners), LastSeenTick = sim.Clock.Tick };
+            return memory;
+        }
+
+        /// <summary>The Bruiser among <paramref name="ids"/> nearest to the station of the scene (squared distance, ties to the lower ID).</summary>
+        private static EntityId NearestTo(Simulation sim, List<EntityId> ids, EntityId station)
+        {
+            Assert.That(sim.Units.TryGet(station, out Unit? s), Is.True);
+            // Best ID and squared distance so far. Unit: squared tiles.
+            EntityId best = EntityId.None;
+            Fix64 bestSquared = Fix64.Zero;
+            foreach (EntityId id in ids)
+            {
+                Assert.That(sim.Units.TryGet(id, out Unit? u), Is.True);
+                Fix64 distance = (u!.Position - s!.Position).LengthSquared();
+                if (best == EntityId.None || distance < bestSquared)
+                {
+                    best = id;
+                    bestSquared = distance;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>The intents of a decision that name <paramref name="unit"/> as their unit.</summary>
+        private static List<AiIntent> About(List<AiIntent> intents, EntityId unit)
+        {
+            return intents.FindAll(i => i.Unit == unit);
+        }
+
+        /// <summary>The RecastUnit intents of a decision.</summary>
+        private static List<AiIntent> Recasts(List<AiIntent> intents)
+        {
+            return intents.FindAll(i => i.Kind == AiIntentKind.RecastUnit);
+        }
+
+        /// <summary>Places a unit at a point (internal setter) and returns it.</summary>
+        private static void PlaceAt(Simulation sim, EntityId id, string x, string y)
+        {
+            Assert.That(sim.Units.TryGet(id, out Unit? unit), Is.True);
+            unit!.SetPosition(new FixVec2(Fix64.Parse(x), Fix64.Parse(y)));
+        }
+
+        /// <summary>A4-1: the layer gap starts rule RC (10 Bruisers and 2 Lancers against a mostly air model), not for a ground model, and the hysteresis holds between 0.15 and 0.05.</summary>
+        [Test]
+        public void A4_1_HysteresisAndTrigger()
+        {
+            var scene = RecastScene(10, 2);
+            AiMemory memory = ModelMemory(scene.Sim);
+            Decide(scene.Sim, RecastProfile(), memory);
+            Assert.That(memory.RecastActive, Is.True);
+            Assert.That(memory.RecastLayer, Is.EqualTo(MovementLayer.Air));
+            var ground = RecastScene(10, 2);
+            AiMemory groundMemory = ModelMemory(ground.Sim, 1, 27);
+            Decide(ground.Sim, RecastProfile(), groundMemory);
+            Assert.That(groundMemory.RecastActive, Is.False, "Air share 0.1");
+            // Gap 0.10 (6 Bruisers and 4 Lancers: army share 0.4 against a mix share of 0.5).
+            var ten = RecastScene(6, 4);
+            AiMemory idle = ModelMemory(ten.Sim);
+            Decide(ten.Sim, RecastProfile(), idle);
+            Assert.That(idle.RecastActive, Is.False, "gap 0.10 while false");
+            AiMemory active = ModelMemory(ten.Sim);
+            active.RecastActive = true;
+            active.RecastLayer = MovementLayer.Air;
+            Decide(ten.Sim, RecastProfile(), active);
+            Assert.That(active.RecastActive, Is.True, "gap 0.10 while true");
+            // Gap about 0.04 (7 Bruisers and 6 Lancers: army share 0.46).
+            var thirteen = RecastScene(7, 6);
+            AiMemory falling = ModelMemory(thirteen.Sim);
+            falling.RecastActive = true;
+            falling.RecastLayer = MovementLayer.Air;
+            Decide(thirteen.Sim, RecastProfile(), falling);
+            Assert.That(falling.RecastActive, Is.False, "gap 0.04 while true");
+        }
+
+        /// <summary>A4-2: the station is built once when the rule is active; not with one standing, building or ordered, with 100 common, in Defend, or with an army supply of 10; and no reservation is added.</summary>
+        [Test]
+        public void A4_2_StationStep()
+        {
+            // The Build intents of the station of a decision.
+            Func<List<AiIntent>, int> builds = intents => intents.Count(i => i.Kind == AiIntentKind.Build && i.DefinitionId == "earth.shaping_structure");
+            var scene = RecastScene(10, 2, station: false, workers: 4);
+            Assert.That(builds(Decide(scene.Sim, RecastProfile(), ModelMemory(scene.Sim))), Is.EqualTo(1));
+            var building = RecastScene(10, 2, workers: 4);
+            Assert.That(building.Sim.Units.TryGet(building.Station, out Unit? under), Is.True);
+            under!.SetConstructionTicks(100);
+            Assert.That(builds(Decide(building.Sim, RecastProfile(), ModelMemory(building.Sim))), Is.EqualTo(0), "under construction");
+            var ordered = RecastScene(10, 2, station: false, workers: 4);
+            Assert.That(ordered.Sim.Units.TryGet(ordered.Sim.Units.All.First(u => u.Definition.Id == "earth.quarrier").Id, out Unit? worker), Is.True);
+            worker!.SetBuildOrder("earth.shaping_structure", 12, 12, -1);
+            Assert.That(builds(Decide(ordered.Sim, RecastProfile(), ModelMemory(ordered.Sim))), Is.EqualTo(0), "a pending build order");
+            var poor = RecastScene(10, 2, station: false, workers: 4, common: 100);
+            List<string> withRule = Trains(Decide(poor.Sim, RecastProfile(), ModelMemory(poor.Sim)));
+            var reference = RecastScene(10, 2, station: false, workers: 4, common: 100);
+            Assert.That(builds(Decide(poor.Sim, RecastProfile(), ModelMemory(poor.Sim))), Is.EqualTo(0), "100 common");
+            Assert.That(Trains(Decide(reference.Sim, RecastProfile("\"station_max\": 1", "\"station_max\": 0"), ModelMemory(reference.Sim))), Is.EqualTo(withRule), "no reservation is added");
+            var defend = RecastScene(10, 2, station: false, workers: 4);
+            AiMemory defending = ModelMemory(defend.Sim);
+            defending.Stance = AiStance.Defend;
+            Assert.That(builds(Decide(defend.Sim, RecastProfile(), defending)), Is.EqualTo(0), "Defend");
+            var small = RecastScene(5, 0, station: false, workers: 4);
+            Assert.That(builds(Decide(small.Sim, RecastProfile(), ModelMemory(small.Sim))), Is.EqualTo(0), "army supply 10");
+        }
+
+        /// <summary>A4-3: the Bruiser nearest the station walks to the stand point and gets no other order; on the next think no second walk and no repeated move.</summary>
+        [Test]
+        public void A4_3_WalkStartsOnce()
+        {
+            var scene = RecastScene(10, 2);
+            AiMemory memory = ModelMemory(scene.Sim);
+            AiProfile profile = RecastProfile();
+            EntityId walker = NearestTo(scene.Sim, scene.Bruisers, scene.Station);
+            List<AiIntent> first = Decide(scene.Sim, profile, memory);
+            List<AiIntent> mine = About(first, walker);
+            Assert.That(mine.Count, Is.EqualTo(1), "only the walk's move");
+            Assert.That(mine[0].Kind, Is.EqualTo(AiIntentKind.Move));
+            Assert.That(mine[0].Point, Is.EqualTo(new FixVec2(Fix64.Parse("25.5"), Fix64.Parse("16.5"))));
+            Assert.That(memory.RecastWalks.Keys, Is.EqualTo(new[] { walker }));
+            scene.Sim.Submit(mine[0].ToCommand(scene.Sim.Clock.Tick, P0, 1));
+            scene.Sim.Step();
+            List<AiIntent> second = Decide(scene.Sim, profile, memory);
+            Assert.That(About(second, walker), Is.Empty, "same goal, no stance order");
+            Assert.That(memory.RecastWalks.Count, Is.EqualTo(1), "no second walk within 5 seconds");
+        }
+
+        /// <summary>A4-4: a walker in range recasts; the ledger shrinks by the price (62 rare pays two, 61 rare one); accepted, a Lancer appears 299 ticks after the command tick.</summary>
+        [Test]
+        public void A4_4_RecastAndLedger()
+        {
+            var scene = RecastScene(10, 2);
+            EntityId walker = scene.Bruisers[0];
+            PlaceAt(scene.Sim, walker, "25.5", "16.5");
+            AiMemory memory = ModelMemory(scene.Sim);
+            memory.RecastWalks[walker] = new AiRecastWalk(scene.Station, "earth.lancer", scene.Sim.Clock.Tick);
+            List<AiIntent> recasts = Recasts(Decide(scene.Sim, RecastProfile(), memory));
+            Assert.That(recasts.Count, Is.EqualTo(1));
+            Assert.That(recasts[0].Unit, Is.EqualTo(walker));
+            Assert.That(recasts[0].Target, Is.EqualTo(scene.Station));
+            Assert.That(recasts[0].DefinitionId, Is.EqualTo("earth.lancer"));
+            Assert.That(memory.RecastWalks.ContainsKey(walker), Is.False, "the walk ended with the recast (another unit may start a new one)");
+            // Tick of the command's step. Unit: ticks.
+            int commandTick = scene.Sim.Clock.Tick;
+            scene.Sim.Submit(recasts[0].ToCommand(commandTick, P0, 1));
+            scene.Sim.Step();
+            Assert.That(scene.Sim.Events.Current.OfType<CommandRejectedEvent>(), Is.Empty);
+            Assert.That(scene.Sim.Events.Current.OfType<UnitRecastEvent>().Count(), Is.EqualTo(1));
+            // Tick the new Lancer appeared on, 0 until seen. Unit: ticks.
+            int appeared = 0;
+            for (int i = 0; i < 400 && appeared == 0; i++)
+            {
+                scene.Sim.Step();
+                foreach (UnitSpawnedEvent spawned in scene.Sim.Events.Current.OfType<UnitSpawnedEvent>())
+                {
+                    appeared = spawned.DefinitionId == "earth.lancer" ? spawned.Tick : appeared;
+                }
+            }
+            Assert.That(appeared, Is.EqualTo(commandTick + 299));
+            // The ledger: two walkers in range, rare stock 62 or 61 (no Forge Ring, so nothing else spends rare).
+            foreach (int rare in new[] { 62, 61 })
+            {
+                var two = RecastScene(10, 2, forges: 0, rare: rare);
+                PlaceAt(two.Sim, two.Bruisers[0], "25.5", "16.5");
+                PlaceAt(two.Sim, two.Bruisers[1], "27.5", "16.5");
+                AiMemory both = ModelMemory(two.Sim);
+                both.RecastWalks[two.Bruisers[0]] = new AiRecastWalk(two.Station, "earth.lancer", two.Sim.Clock.Tick);
+                both.RecastWalks[two.Bruisers[1]] = new AiRecastWalk(two.Station, "earth.lancer", two.Sim.Clock.Tick);
+                Assert.That(Recasts(Decide(two.Sim, RecastProfile(), both)).Count, Is.EqualTo(rare == 62 ? 2 : 1), "rare " + rare);
+            }
+        }
+
+        /// <summary>A4-5: a visible enemy army unit 9 tiles from the station stops a new walk and drops a walk (the unit is released); at 11 tiles the walk goes on; Defend, Retreat and age drop walks; the attack group is never chosen.</summary>
+        [Test]
+        public void A4_5_Safety()
+        {
+            // Walks of the scene's nearest Bruiser, with an enemy Talon at the given x (east of the station at 26.5) and a Sentinel at (33.5, 17.5) that sees it.
+            Func<string, AiMemory, Action<AiMemory>?, (List<AiIntent> Intents, AiMemory Memory, EntityId Walker)> run = (enemyX, memory, edit) =>
+            {
+                var scene = RecastScene(10, 2);
+                Spawn(scene.Sim, "earth.sentinel", P0, "33.5", "17.5");
+                Spawn(scene.Sim, "skai.talon_archer", P1, enemyX, "17.5");
+                EntityId walker = NearestTo(scene.Sim, scene.Bruisers, scene.Station);
+                AiMemory m = ModelMemory(scene.Sim);
+                edit?.Invoke(m);
+                if (memory != null)
+                {
+                    m.RecastWalks[walker] = new AiRecastWalk(scene.Station, "earth.lancer", scene.Sim.Clock.Tick);
+                }
+                return (Decide(scene.Sim, RecastProfile(), m), m, walker);
+            };
+            // 9 tiles from the station: no new walk.
+            var near = run("35.5", null!, null);
+            Assert.That(near.Memory.RecastWalks, Is.Empty, "no new walk with an enemy 9 tiles from the station");
+            // 9 tiles with an existing walk: dropped, the unit gets its stance orders.
+            var dropped = run("35.5", new AiMemory(), null);
+            Assert.That(dropped.Memory.RecastWalks, Is.Empty, "walk dropped");
+            Assert.That(About(dropped.Intents, dropped.Walker), Is.Not.Empty, "released: stance orders");
+            // 11 tiles: a new walk starts, and an existing walk goes on.
+            var far = run("37.5", null!, null);
+            Assert.That(far.Memory.RecastWalks.Count, Is.EqualTo(1), "new walk at 11 tiles");
+            var goes = run("37.5", new AiMemory(), null);
+            Assert.That(goes.Memory.RecastWalks.ContainsKey(goes.Walker), Is.True, "the existing walk goes on");
+            Assert.That(About(goes.Intents, goes.Walker).Count, Is.EqualTo(1));
+            // Defend, Retreat: dropped and none started.
+            foreach (AiStance stance in new[] { AiStance.Defend, AiStance.Retreat })
+            {
+                var stanced = run("37.5", new AiMemory(), m => m.Stance = stance);
+                Assert.That(stanced.Memory.RecastWalks, Is.Empty, stance.ToString());
+            }
+            // A walk older than 30 seconds (600 ticks) is dropped.
+            var scene = RecastScene(10, 2);
+            AiMemory old = ModelMemory(scene.Sim);
+            EntityId oldWalker = NearestTo(scene.Sim, scene.Bruisers, scene.Station);
+            old.RecastWalks[oldWalker] = new AiRecastWalk(scene.Station, "earth.lancer", scene.Sim.Clock.Tick - 700);
+            Decide(scene.Sim, RecastProfile(), old);
+            // The unit may start a fresh walk in the same think; the old entry (start tick 700 ticks back) is gone either way.
+            Assert.That(old.RecastWalks.TryGetValue(oldWalker, out AiRecastWalk? kept) ? kept.StartTick : scene.Sim.Clock.Tick, Is.EqualTo(scene.Sim.Clock.Tick), "old walk dropped");
+            // The attack group is never chosen.
+            var grouped = RecastScene(10, 2);
+            AiMemory attack = ModelMemory(grouped.Sim);
+            EntityId nearest = NearestTo(grouped.Sim, grouped.Bruisers, grouped.Station);
+            attack.AttackGroup.Add(nearest);
+            Decide(grouped.Sim, RecastProfile(), attack);
+            Assert.That(attack.RecastWalks.Count, Is.EqualTo(1));
+            Assert.That(attack.RecastWalks.ContainsKey(nearest), Is.False, "the attack group is not a source");
+        }
+
+        /// <summary>A4-6: against air, Lancers, Sentinels and a Siege Beast are never sources; with the Lancer a caster the Sentinel is the target.</summary>
+        [Test]
+        public void A4_6_SourcesAndTargets()
+        {
+            var scene = RecastScene(0, 2);
+            Spawn(scene.Sim, "earth.sentinel", P0, "18", "19");
+            for (int i = 0; i < 6; i++)
+            {
+                Spawn(scene.Sim, "earth.siege_beast", P0, (15 + i).ToString(), "16");
+            }
+            AiMemory memory = ModelMemory(scene.Sim);
+            Decide(scene.Sim, RecastProfile(), memory);
+            Assert.That(memory.RecastActive, Is.True);
+            Assert.That(memory.RecastWalks, Is.Empty, "Lancers, Sentinels and Siege Beasts are no sources");
+            // The shipped Sentinel (value 100) is worth less than a Bruiser (125), so no Bruiser may become one (rule RC throws no value away); the test edit makes the Sentinel cost 150 common so the choice of target shows.
+            DataSet dearer = HarnessTestSupport.Load(HarnessTestSupport.CopyData(new[] { new DataEdit("units/earth/sentinel.json", "\"cost_common\": 100,", "\"cost_common\": 150,") }));
+            var casters = RecastScene(8, 0, edited: dearer);
+            AiMemory caster = ModelMemory(casters.Sim);
+            Decide(casters.Sim, RecastProfile("\"earth.sentinel\": 0, \"earth.lancer\": 50", "\"earth.sentinel\": 25, \"earth.lancer\": 50",
+                "\"casters\": {", "\"casters\": { \"earth.lancer\": { \"per_army_supply\": 16, \"max\": 2, \"needs\": [] },"), caster);
+            Assert.That(caster.RecastWalks.Values.Select(w => w.Into).ToArray(), Is.EqualTo(new[] { "earth.sentinel" }));
+        }
+
+        /// <summary>A4-7: payability, supply cap, queue and in-flight limits.</summary>
+        [Test]
+        public void A4_7_Limits()
+        {
+            // Walks after one decision with the given scene; the scene has no Forge Ring so nothing else spends.
+            Func<int, int, int> walks = (common, rare) =>
+            {
+                var scene = RecastScene(10, 2, forges: 0, common: common, rare: rare);
+                AiMemory memory = ModelMemory(scene.Sim);
+                Decide(scene.Sim, RecastProfile(), memory);
+                return memory.RecastWalks.Count;
+            };
+            Assert.That(walks(24, 500), Is.EqualTo(0), "24 common");
+            Assert.That(walks(1000, 30), Is.EqualTo(0), "30 rare");
+            Assert.That(walks(25, 31), Is.EqualTo(1), "exactly the price");
+            // At the supply cap a Bruiser into a Lancer (equal supply) still starts; into a supply-3 Lancer it does not.
+            Func<DataSet?, int> atCap = edited =>
+            {
+                var scene = RecastScene(10, 2, forges: 0, edited: edited);
+                // Fill the cap with Bruisers (2 supply) and a Quarrier (1 supply).
+                for (int n = 0; n < 40; n++)
+                {
+                    AiWorldView view = AiWorldView.Build(scene.Sim, P0);
+                    int free = view.SupplyCap - view.SupplyUsed;
+                    if (free <= 0)
+                    {
+                        break;
+                    }
+                    Spawn(scene.Sim, free >= 2 ? "earth.bruiser" : "earth.quarrier", P0, (28 + n % 6).ToString(), (10 + n / 6).ToString());
+                }
+                AiWorldView full = AiWorldView.Build(scene.Sim, P0);
+                Assert.That(full.SupplyUsed, Is.EqualTo(full.SupplyCap));
+                AiMemory memory = ModelMemory(scene.Sim);
+                Decide(scene.Sim, RecastProfile(), memory);
+                return memory.RecastWalks.Count;
+            };
+            Assert.That(atCap(null), Is.EqualTo(1), "equal supply at the cap");
+            string folder = HarnessTestSupport.CopyData(new[] { new DataEdit("units/earth/lancer.json", "\"supply\": 2,", "\"supply\": 3,") });
+            Assert.That(atCap(HarnessTestSupport.Load(folder)), Is.EqualTo(0), "a target of higher supply at the cap");
+            // The station queue at its length: none.
+            var queued = RecastScene(10, 2);
+            Assert.That(queued.Sim.Units.TryGet(queued.Station, out Unit? station), Is.True);
+            for (int i = 0; i < AiWorldView.Build(queued.Sim, P0).MaxQueueLength; i++)
+            {
+                station!.EnqueueProduction("earth.lancer", 1000, 0, 0, Fix64.One, TailoringMechanic.MechanicId);
+            }
+            AiMemory full5 = ModelMemory(queued.Sim);
+            Decide(queued.Sim, RecastProfile(), full5);
+            Assert.That(full5.RecastWalks, Is.Empty, "queue full");
+            // Three walks in flight: no fourth.
+            var flight = RecastScene(10, 2);
+            AiMemory three = ModelMemory(flight.Sim);
+            for (int i = 0; i < 3; i++)
+            {
+                three.RecastWalks[flight.Bruisers[i]] = new AiRecastWalk(flight.Station, "earth.lancer", flight.Sim.Clock.Tick);
+            }
+            Decide(flight.Sim, RecastProfile(), three);
+            Assert.That(three.RecastWalks.Count, Is.EqualTo(3), "3 in flight");
+        }
+
+        /// <summary>A4-8: a target with an unmet requirement is skipped (the Sentinel is chosen); with no eligible target no walk starts.</summary>
+        [Test]
+        public void A4_8_Requirements()
+        {
+            // The Lancer needs a research nobody has; the Sentinel costs 150 common so that a Bruiser (value 125) may become one (see A4-6).
+            string folder = HarnessTestSupport.CopyData(new[]
+            {
+                new DataEdit("units/earth/lancer.json", "\"supply\": 2,", "\"supply\": 2,\n  \"requires\": [\"earth.guardian_plans\"],"),
+                new DataEdit("units/earth/sentinel.json", "\"cost_common\": 100,", "\"cost_common\": 150,"),
+            });
+            DataSet edited = HarnessTestSupport.Load(folder);
+            var withSentinel = RecastScene(8, 0, edited: edited);
+            AiMemory memory = ModelMemory(withSentinel.Sim);
+            Decide(withSentinel.Sim, RecastProfile("\"earth.sentinel\": 0, \"earth.lancer\": 50", "\"earth.sentinel\": 25, \"earth.lancer\": 50"), memory);
+            Assert.That(memory.RecastWalks.Values.Select(w => w.Into).ToArray(), Is.EqualTo(new[] { "earth.sentinel" }), "active " + memory.RecastActive + " layer " + memory.RecastLayer + " last " + memory.LastRecastOrderTick);
+            var none = RecastScene(8, 0, edited: edited);
+            AiMemory empty = ModelMemory(none.Sim);
+            Decide(none.Sim, RecastProfile(), empty);
+            Assert.That(empty.RecastWalks, Is.Empty, "no eligible target");
+        }
+
+        /// <summary>A4-9: in the traced earth_vs_water game no recast and no Shaping Structure; in earth_vs_skai at least one Shaping Structure completes and one recast is issued, none rejected.</summary>
+        [Test]
+        public void A4_9_TracedGames()
+        {
+            // The reasons a recast_unit can be refused with.
+            const string Reasons = "(unknown_unit|not_owner|not_recastable|no_station|under_construction|cannot_recast_into|missing_prerequisite|out_of_range|queue_full|insufficient_resources|supply_cap)";
+            string water = PlayEarth("earth_vs_water");
+            Assert.That(Sum(water, "cmds", "recast_unit"), Is.EqualTo(0));
+            Assert.That(EarthLines(water), Does.Not.Contain("earth.shaping_structure"));
+            string skai = PlayEarth("earth_vs_skai");
+            Assert.That(EarthLines(skai), Does.Contain("earth.shaping_structure"), "a Shaping Structure is built");
+            Assert.That(Sum(skai, "cmds", "recast_unit"), Is.GreaterThan(0));
+            Assert.That(EarthLines(skai), Does.Not.Match("rejected=\\S*" + Reasons));
+        }
+
+        /// <summary>A4-10: the same view and memory twice give the same intents (with a walk started and one in range).</summary>
+        [Test]
+        public void A4_10_Deterministic()
+        {
+            var scene = RecastScene(10, 2);
+            Func<List<AiIntent>> decide = () => Decide(scene.Sim, RecastProfile(), ModelMemory(scene.Sim));
+            Assert.That(decide().Select(Text), Is.EqualTo(decide().Select(Text)));
         }
     }
 }
