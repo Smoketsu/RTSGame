@@ -1105,11 +1105,11 @@ namespace Rts.Sim.Tests.Ai
             Assert.That(game.Summary0.FirstTick["earth.guardian_plans"], Is.LessThanOrEqualTo((420 + 30) * 20));
         }
 
-        /// <summary>Pinned traced games (A5-4): matchup, state hash, end tick, play signature. Set once at the end of package A5 from the rules as built.</summary>
+        /// <summary>Pinned traced games (A5-4): matchup, state hash, end tick, play signature. Set once at the end of package A5 from the rules as built, after Fire F1 re-pinned the content digest (before F1 the hashes were 753b0d9a9d531b49 and 7cd0a1bf3154ff09 with the same end ticks and signatures).</summary>
         private static readonly string[][] EarthPins =
         {
-            new[] { "earth_vs_skai", "PIN", "0", "PIN" },
-            new[] { "earth_vs_water", "PIN", "0", "PIN" },
+            new[] { "earth_vs_skai", "c7730373cc2139f8", "10834", "509253faa4c144e6" },
+            new[] { "earth_vs_water", "8116f98ef958746e", "12934", "f295310adc06d55e" },
         };
 
         /// <summary>A5-4: the traced earth_vs_skai and earth_vs_water games (seed 20261026, 2400 s) keep the hash, end tick and play signature recorded after A5. These games moved on purpose with ai_earth_abilities.md (Raise Ground, recasting, casters, openings).</summary>
@@ -1120,10 +1120,6 @@ namespace Rts.Sim.Tests.Ai
             GameRecord game = GameRunner.Play(Data, "prototype_1v1", pin[0], 0, 20261026UL, "aggressive_s5", "aggressive_s5", 2400);
             // Hash, end tick and play signature of this run.
             string actual = game.StateHash.ToString("x16") + "/" + game.EndTick + "/" + game.PlaySignature.ToString("x16");
-            if (pin[1] == "PIN")
-            {
-                Assert.Ignore("pin pending (set after Fire F1 re-pins the content digest); this run: " + pin[0] + " " + actual);
-            }
             Assert.That(actual, Is.EqualTo(pin[1] + "/" + pin[2] + "/" + pin[3]), pin[0]);
         }
 
