@@ -1,0 +1,46 @@
+== earth_vs_skai 72 games; results by slot {'slot1': 36, 'slot0': 36}
+Earth wins 0 of 72
+end_tick median 11239.0 min 9036 max 16637
+  trained earth.bruiser          median  34.0 mean  34.86  games with >0: 72
+  trained earth.guardian         median   0.0 mean   1.65  games with >0: 34
+  trained earth.lancer           median  31.0 mean  30.58  games with >0: 72
+  trained earth.quarrier         median  37.0 mean  37.19  games with >0: 72
+  trained earth.sentinel         median   6.0 mean   6.15  games with >0: 72
+  army share of all trained combat units (summed over games): {'earth.bruiser': 0.476, 'earth.guardian': 0.023, 'earth.lancer': 0.418, 'earth.sentinel': 0.084}
+  Earth mechanics counters summed over games: {'core_capture': 316, 'expansion': 335, 'rare': 17425, 'static_defence': 241, 'shield_dome': 1617, 'cycle_pick': 13, 'hq_move': 19}
+  overrun_second: earth median 315.5, skai median 0.0
+  worker_losses: earth median 32.5, skai median 2.0
+  worker_losses_pre_overrun: earth median 6.0, skai median 2.0
+  raid_seconds: earth median 122.5, skai median 14.5
+  army_supply at 180/300/450 s: earth [12.0, 16.0, 24.0] skai [14.0, 32.0, 62.0]
+  skai trained, summed over games: {'skai.fledgling': 2250, 'skai.roc_rider': 1371, 'skai.stormcaller': 28, 'skai.talon_archer': 949, 'skai.thunderhead': 126, 'skai.windrunner': 4508}
+  skai mechanics summed: {'core_capture': 1054, 'cycle_pick': 96, 'expansion': 315, 'hq_move': 72, 'momentum': 132553, 'rare': 28751, 'splash': 526, 'static_defence': 304}
+  mentions of raise / recast in the records: 0 0 0
+== earth_vs_water 72 games; results by slot {'slot0': 36, 'slot1': 36}
+Earth wins 66 of 72
+end_tick median 11520.0 min 9327 max 16915
+  trained earth.bruiser          median  48.0 mean  48.46  games with >0: 72
+  trained earth.guardian         median   0.0 mean   0.24  games with >0: 8
+  trained earth.lancer           median  40.0 mean  42.82  games with >0: 72
+  trained earth.quarrier         median  33.0 mean  33.50  games with >0: 72
+  trained earth.sentinel         median   6.0 mean   6.07  games with >0: 72
+  army share of all trained combat units (summed over games): {'earth.bruiser': 0.497, 'earth.guardian': 0.002, 'earth.lancer': 0.439, 'earth.sentinel': 0.062}
+  Earth mechanics counters summed over games: {'core_capture': 739, 'cycle_pick': 48, 'expansion': 372, 'hq_move': 71, 'rare': 25268, 'static_defence': 342, 'shield_dome': 18}
+  overrun_second: earth median 339.0, water median 396.0
+  worker_losses: earth median 9.5, water median 21.0
+  worker_losses_pre_overrun: earth median 5.0, water median 4.0
+  raid_seconds: earth median 68.5, water median 104.0
+  army_supply at 180/300/450 s: earth [12.0, 34.0, 62.0] water [13.5, 34.5, 37.0]
+  water trained, summed over games: {'water.grasper': 2379, 'water.ink_lobber': 30, 'water.leviathan': 41, 'water.reef_runner': 1825, 'water.shellback': 712, 'water.spoutling': 1646, 'water.tender': 2413}
+  water mechanics summed: {'core_capture': 708, 'cycle_pick': 67, 'expansion': 387, 'flood_source': 723, 'hq_move': 59, 'rare': 18816, 'shield_dome': 7622, 'splash': 333, 'static_defence': 294}
+  mentions of raise / recast in the records: 0 0 0
+== earth_vs_earth 24 games; results by slot {'slot1': 17, 'slot0': 7}
+Earth wins 0 of n/a
+end_tick median 11651.5 min 9743 max 19192
+  trained earth.bruiser          median  32.0 mean  35.25  games with >0: 48
+  trained earth.lancer           median  49.0 mean  53.23  games with >0: 48
+  trained earth.quarrier         median  33.0 mean  35.04  games with >0: 48
+  trained earth.sentinel         median  10.5 mean  10.54  games with >0: 48
+  army share of all trained combat units (summed over games): {'earth.bruiser': 0.356, 'earth.lancer': 0.538, 'earth.sentinel': 0.106}
+  Earth mechanics counters summed over games: {'core_capture': 489, 'cycle_pick': 52, 'expansion': 274, 'hq_move': 47, 'rare': 16268, 'static_defence': 255}
+  mentions of raise / recast in the records: 0 0 0
