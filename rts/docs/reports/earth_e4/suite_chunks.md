@@ -17,3 +17,15 @@ The remaining chunks were not run: the failures above are not inventory-only, so
 | `Rts.Sim.Tests.Ai` before fp2/rr edit | Failed 3 of 445: FightSimTests.Profiles_ParseModelsAndRanges and ReefDefenceProfileTests.Rr1 (candidate line counts: add earth block to _fp2 and _rr), SkirmishAiTests.Loader_RoutesAiFolder (faction count 2 expected, 3 found: inventory) |
 | `Harness` + `Campaign` before fp2/rr edit | Passed 189 of 189 |
 | The 3 failures after fix (filter by name) | Passed 6 of 6 |
+
+## Round 3, final code (Release, `--no-build`)
+
+| Chunk | Result |
+|---|---|
+| `Rts.Sim.Tests.Ai` | Passed 445 of 445 (34 m 57 s) |
+| `Rts.Sim.Tests.Harness.` + `Campaign` | Passed 189 of 189 (30 m 57 s) |
+| Rest of Rts.Sim.Tests (everything else, includes the pin tests for aggressive_s3, smoke, economy_smoke and earth_smoke) | Passed 772 of 772 |
+| Rts.Net.Tests | Passed 33 of 33 |
+| Rts.Replay.Tests | Passed 31 of 31 |
+
+Total 1470 passed, 0 failed, 0 build warnings.
