@@ -1275,7 +1275,13 @@ namespace Rts.Ai
                 _enemies = AiCounter.Entries(view, _model);
                 // Package B: buy through the queues when the switch is on and some worker is earning; the rare surplus (step 5) may re-weight the composition.
                 _bq = profile.UseBudgetQueues && _income;
-                _composition = BudgetComposition(profile.UseCounterMix ? AiCounter.Mix(view, profile, plan, memory) : plan.Composition);
+                // The mix before the anti-air floor (rule AI-1) and the budget. Unit: weight. Range: 0 upward each.
+                IReadOnlyDictionary<string, int> baseMix = profile.UseCounterMix ? AiCounter.Mix(view, profile, plan, memory) : plan.Composition;
+                if (plan.MinAntiAirShare > Fix64.Zero)
+                {
+                    baseMix = AiAirFloor.Apply(view, plan, baseMix, AiIntel.ModelCounts(view, profile, memory));
+                }
+                _composition = BudgetComposition(baseMix);
             }
 
             /// <summary>

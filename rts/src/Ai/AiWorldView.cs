@@ -18,6 +18,7 @@
 // AiIntent.cs is the other); the brain itself names no faction.
 // ai_earth_abilities.md 1.5 adds the own units' raise ready tick (read through TailoringMechanic, Rts.Sim.Factions.Earth: the plumbing exception now
 // covers this file and AiIntent.cs for Earth as well as Water) and the public Earth tuning the ability rules need (raise and recast ranges, radii, costs).
+// fire_faction.md F4.3 adds the own units' Burnout health cost and ready tick (read through ScorchingMechanic, Rts.Sim.Factions.Fire: the plumbing exception now covers Fire too).
 // ai_mechanic_use.md P4 adds the own workers' wall build queue (BuildQueue) and the public map ID (MapId), which rule WL uses to find the authored wall lines.
 using System;
 using System.Collections.Generic;
@@ -28,6 +29,7 @@ using Rts.Sim.Data;
 using Rts.Sim.Economy;
 using Rts.Sim.Factions;
 using Rts.Sim.Factions.Earth;
+using Rts.Sim.Factions.Fire;
 using Rts.Sim.Factions.Water;
 using Rts.Sim.Teams;
 using Rts.Sim.Terrain;
@@ -67,6 +69,12 @@ namespace Rts.Ai
 
         /// <summary>Own units: first tick the unit can raise ground again (TailoringMechanic.TryGetRaiseReadyTick; 0 when never raised or the unit cannot raise). Enemy units: 0. Unit: ticks. Range: 0 upward.</summary>
         public int RaiseReadyTick { get; }
+
+        /// <summary>Own units: health one Burnout cast costs (ScorchingMechanic.BurnoutHealthCost) when the unit can cast Burnout now, else 0 (not a Fire Burnout unit, an enemy view). Unit: health points. Range: 0 to the unit's maximum health.</summary>
+        public Fix64 BurnoutHealthCost { get; }
+
+        /// <summary>Own units with a Burnout ability: first tick a cast is accepted (ScorchingMechanic.TryGetBurnout ready tick; 0 when never cast). Enemy units and units without the ability: 0. Unit: ticks. Range: 0 upward.</summary>
+        public int BurnoutReadyTick { get; }
 
         /// <summary>Own workers: tile indices of the queued wall-line tiles after the current build order, head first (a copy of Unit.BuildQueue). Enemy units: empty. Unit: tile indices (y * map width + x). Range: 0 to 255 entries, each 0 to map tile count - 1.</summary>
         public IReadOnlyList<int> BuildQueue { get; }
@@ -140,8 +148,10 @@ namespace Rts.Ai
             EntityId attackTarget, bool isAttackTargetForced, GatherState gatherState, int gatherFieldIndex, IReadOnlyList<string> queue,
             BuildOrderState buildState = BuildOrderState.None, string buildDefinitionId = "", int buildTileX = -1, int buildTileY = -1,
             int waveReadyTick = 0, int groundingReadyTick = 0, FixVec2 moveTarget = default, IReadOnlyList<int>? buildQueue = null,
-            int raiseReadyTick = 0)
+            int raiseReadyTick = 0, Fix64 burnoutHealthCost = default, int burnoutReadyTick = 0)
         {
+            BurnoutHealthCost = burnoutHealthCost;
+            BurnoutReadyTick = burnoutReadyTick;
             RaiseReadyTick = raiseReadyTick;
             BuildQueue = buildQueue ?? Array.Empty<int>();
             MoveTarget = moveTarget;
@@ -173,13 +183,15 @@ namespace Rts.Ai
         /// <param name="unit">A unit of the AI's player.</param>
         /// <param name="waveReadyTick">The unit's wave ready tick from the flooding mechanic, 0 when none. Unit: ticks. Range: 0 upward.</param>
         /// <param name="raiseReadyTick">The unit's raise ready tick from the tailoring mechanic, 0 when none. Unit: ticks. Range: 0 upward.</param>
-        internal static AiUnitView Own(Unit unit, int waveReadyTick = 0, int raiseReadyTick = 0)
+        /// <param name="burnoutHealthCost">Health a Burnout cast costs this unit, 0 when it cannot cast Burnout. Unit: health points. Range: 0 to maximum health.</param>
+        /// <param name="burnoutReadyTick">The unit's Burnout ready tick, 0 when none. Unit: ticks. Range: 0 upward.</param>
+        internal static AiUnitView Own(Unit unit, int waveReadyTick = 0, int raiseReadyTick = 0, Fix64 burnoutHealthCost = default, int burnoutReadyTick = 0)
         {
             return new AiUnitView(unit.Id, unit.Owner, unit.Definition, unit.Position, unit.Health, unit.EffectiveLayer, unit.HqState,
                 unit.IsUnderConstruction, unit.HasMoveTarget, unit.IsAttackMoving, unit.AttackMoveGoal, unit.AttackTarget,
                 unit.IsAttackTargetForced, unit.GatherState,
                 unit.GatherState == GatherState.Idle ? -1 : unit.GatherFieldIndex, new List<string>(unit.ProductionQueue).AsReadOnly(),
-                unit.BuildState, unit.BuildDefinitionId, unit.BuildTileX, unit.BuildTileY, waveReadyTick, unit.GroundingReadyTick, unit.HasMoveTarget ? unit.MoveTarget : FixVec2.Zero, new List<int>(unit.BuildQueue).AsReadOnly(), raiseReadyTick);
+                unit.BuildState, unit.BuildDefinitionId, unit.BuildTileX, unit.BuildTileY, waveReadyTick, unit.GroundingReadyTick, unit.HasMoveTarget ? unit.MoveTarget : FixVec2.Zero, new List<int>(unit.BuildQueue).AsReadOnly(), raiseReadyTick, burnoutHealthCost, burnoutReadyTick);
         }
 
         /// <summary>Copies a visible enemy unit: only what a player sees (type, position, health, layer, HQ state, construction).</summary>
@@ -611,6 +623,9 @@ namespace Rts.Ai
             // The tailoring mechanic, or null when the match has none (then no unit has a raise cooldown).
             // The registry's entry for the tailoring mechanic ID, or null when absent (out variable of the lookup below).
             TailoringMechanic? tailoring = sim.Mechanics.TryGetValue(TailoringMechanic.MechanicId, out IFactionMechanic? foundTailoring) ? foundTailoring as TailoringMechanic : null;
+            // The scorching mechanic, or null when the match has no Fire player (then no unit can cast Burnout).
+            // The registry's entry for the scorching mechanic ID, or null when absent (out variable of the lookup below).
+            ScorchingMechanic? scorching = sim.Mechanics.TryGetValue(ScorchingMechanic.MechanicId, out IFactionMechanic? foundScorching) ? foundScorching as ScorchingMechanic : null;
             // Own units in ascending ID order.
             List<AiUnitView> own = new List<AiUnitView>();
             foreach (Unit unit in sim.Units.All)
@@ -629,7 +644,18 @@ namespace Rts.Ai
                     {
                         raiseReady = nextRaise;
                     }
-                    own.Add(AiUnitView.Own(unit, waveReady, raiseReady));
+                    // The unit's Burnout cost, 0 when it cannot cast, and its ready tick, 0 when it has not cast. Unit: health points; ticks.
+                    Fix64 burnoutCost = Fix64.Zero;
+                    int burnoutReady = 0;
+                    if (scorching != null && scorching.CanBurnout(sim, unit))
+                    {
+                        burnoutCost = scorching.BurnoutHealthCost(unit);
+                        if (scorching.TryGetBurnout(unit.Id, out _, out int nextBurnout))
+                        {
+                            burnoutReady = nextBurnout;
+                        }
+                    }
+                    own.Add(AiUnitView.Own(unit, waveReady, raiseReady, burnoutCost, burnoutReady));
                     view.MarkOccupied(terrain, unit);
                 }
             }

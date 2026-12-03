@@ -5,11 +5,13 @@
 // ai_mechanic_use.md P1: this file constructs CastWaveCommand (Rts.Sim.Factions.Water), a plumbing exception to "the AI never names a faction type"
 // (AiWorldView.cs is the other); the brain itself names no faction. ai_earth_abilities.md 1.6 adds RaiseGroundCommand and RecastUnitCommand
 // (Rts.Sim.Factions.Earth): the exception now covers Earth in this file and in AiWorldView.cs.
+// fire_faction.md F4.3 adds BurnoutCommand (Rts.Sim.Factions.Fire), the same exception for Fire.
 using System;
 using System.Collections.Generic;
 using Rts.Sim.Commands;
 using Rts.Sim.Core;
 using Rts.Sim.Factions.Earth;
+using Rts.Sim.Factions.Fire;
 using Rts.Sim.Factions.Water;
 
 namespace Rts.Ai
@@ -58,6 +60,9 @@ namespace Rts.Ai
 
         /// <summary>RecastUnitCommand(unit, station, into): a unit recast at a Shaping Structure (ai_earth_abilities.md 4).</summary>
         RecastUnit = 13,
+
+        /// <summary>BurnoutCommand(unit): a Fire unit's Burnout (fire_faction.md F4.3, rule BU).</summary>
+        Burnout = 14,
     }
 
     /// <summary>One decided action. Immutable.</summary>
@@ -164,6 +169,10 @@ namespace Rts.Ai
         /// <param name="into">Definition ID of the unit to become. Range: a unit the station can recast into.</param>
         public static AiIntent RecastUnit(EntityId unit, EntityId station, string into) => new AiIntent(AiIntentKind.RecastUnit, unit, -1, into, 0, 0, FixVec2.Zero, station);
 
+        /// <summary>Cast Burnout with <paramref name="unit"/>.</summary>
+        /// <param name="unit">Own Fire unit listed in burnout_units. Range: a live own unit off cooldown, not under construction, with health above the cast cost.</param>
+        public static AiIntent Burnout(EntityId unit) => new AiIntent(AiIntentKind.Burnout, unit, -1, string.Empty, 0, 0, FixVec2.Zero);
+
         /// <summary>Order a worker to build a line of walls on the given tiles.</summary>
         /// <param name="worker">Own worker. Range: a live own unit that can gather.</param>
         /// <param name="definitionId">Wall definition ID. Range: a definition with Economy.IsWall.</param>
@@ -207,6 +216,8 @@ namespace Rts.Ai
                     return new RaiseGroundCommand(tick, issuer, sequence, Unit, Point);
                 case AiIntentKind.RecastUnit:
                     return new RecastUnitCommand(tick, issuer, sequence, Unit, Target, DefinitionId);
+                case AiIntentKind.Burnout:
+                    return new BurnoutCommand(tick, issuer, sequence, Unit);
                 default:
                     throw new InvalidOperationException("Unknown intent kind " + Kind + ".");
             }
