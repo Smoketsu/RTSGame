@@ -23,7 +23,7 @@ The developer decided on 21 Nov: **get every feature usable by a player first, t
 | Harness, default script `rts/data/scripts/smoke.json` | `STATE_HASH=e91629021ebc2502` |
 | Harness, `--script rts/data/scripts/economy_smoke.json` (the script `SimulationHost` plays by default) | `STATE_HASH=40b4d352b3931f29` |
 | Harness, `--script rts/data/scripts/earth_smoke.json` (Skai against Earth; new in Earth E1, re-pinned in E2, E5 and Fire F1, not played by Unity) | `STATE_HASH=c61e64bdfb128da5` |
-| Harness, `--script rts/data/scripts/fire_smoke.json` (Fire against Water; new in Fire F1, not played by Unity) | `STATE_HASH=51ee17d9f1a4384a` |
+| Harness, `--script rts/data/scripts/fire_smoke.json` (Fire against Water; new in Fire F1, re-pinned in F2 and F3, not played by Unity) | `STATE_HASH=1a7152f1dd9d293f` |
 
 - **Fire F1 (Dec 2026, `rts/docs/specs/fire_faction.md`): smoke, economy_smoke and earth_smoke moved once more.** Why: the Fire data files and `tuning/fire.json` changed the content digest (and the terrain tuning comment text). Skai, Water and Earth play exactly as before (end ticks and winners unchanged; see `rts/docs/reports/fire_f1/README.md`). Old values: smoke `b1ce6a7bd9467f9d`, economy_smoke `fcc1c3c1ff6b32fe`, earth_smoke `1616e3515b950326`.
 

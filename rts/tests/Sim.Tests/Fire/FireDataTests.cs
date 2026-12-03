@@ -328,8 +328,8 @@ namespace Rts.Sim.Tests.Fire
             Assert.That(HarnessTestSupport.Run(new[] { "--data", folder, "--script", SmokePath() }, out string second, out _), Is.EqualTo(0));
             Assert.That(second, Is.EqualTo(first));
             Assert.That(first, Does.Contain("OUTCOME undecided tick=2399"));
-            // First pinned for Fire F1 (fire_faction.md F1): Fire against Water on greybox_1v1, 2400 ticks, seed 6150241.
-            Assert.That(first, Does.Contain("STATE_HASH=51ee17d9f1a4384a\n"));
+            // First pinned for Fire F1 (fire_faction.md F1): Fire against Water on greybox_1v1, 2400 ticks, seed 6150241. Re-pinned in F2 (51ee17d9f1a4384a to this value): the shot hook and speed modifier are registered and the mechanic hash holds scorched tiles.
+            Assert.That(first, Does.Contain("STATE_HASH=1a7152f1dd9d293f\n"));
         }
 
         /// <summary>F1-6: the Fire smoke script plays as written: no command is rejected, the Fire units appear in order, a Slagfist blow lands on the Water unit and kills it.</summary>
