@@ -239,63 +239,67 @@ Comment line example: `// Share of the unit's maximum health that Burnout costs,
 
 ---
 
-## 3. Roster: measured role frames, not units (Q-2 blocks the unit files)
+## 3. Roster (P-008; decided by coordinator, 3 Dec)
 
-The design doc's Fire roster is not in the repository, and a unit the design doc does not name needs its own proposal (standing decision). So this section does not create units. It gives **role frames**: stat lines measured in section 4 that cover the roles every existing faction has (worker, core ranged, a dome-walking melee holder, anti-air, long-range splash, a capstone, HQ, and the standard buildings). When the developer pastes the roster (Q-1) or approves a roster proposal (Q-2), each named unit takes the frame of its role and its ID, display name and `$doc`; F1 then writes the files exactly as Earth's E1 did. A role the doc has and the frames lack, or a frame the doc has no unit for, goes back to the developer before F1.
+The roster of `proposals/P-008-fire-roster-and-burnout.md`: one named unit per measured frame of revision 1, with the frame's numbers unchanged. The frame IDs of `reports/fire_spec/frames.json` (scratch data) map to the shipped IDs below, so every table of section 4 applies to the named unit without a new run. Field meanings, units and comment lines as in the existing unit files (`earth/lancer.json` pattern); each number's comment ends `Source: fire_faction.md 3.1 (measured frame f_<role>, reports/fire_spec); placeholder.` Every number is a placeholder. Files go in `rts/data/units/fire/<name>.json`.
 
-Frame IDs below are the scratch IDs of `reports/fire_spec/frames.json`; the shipped IDs come from Q-2. Field meanings, units and comment lines as in the existing unit files (`earth/lancer.json` pattern). Every number is a placeholder.
+### 3.1 Mobile units (kind unit, layer ground)
 
-### 3.1 Mobile frames (kind unit, layer ground)
+| ID (display name; frame) | health | speed t/s | supply | radius t | cost c/r | build s | armour | sight t | weapon: damage, type, range t, cooldown s, hit delay ticks, targets; extras | scorches | Burnout |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `fire.stoker` (Stoker; `f_worker`) | 50 | 2.2 | 1 | 0.35 | 50/0 | 12 | light | 8 | 3, kinetic, 0.3, 1.0, 0, G W; `can_gather` | no | no |
+| `fire.ember_slinger` (Ember Slinger; `f_core`) | 100 | 2.6 | 2 | 0.45 | 100/0 | 20 | light | 9 | 9, kinetic, 5, 1.0, 2, G W A | while burning | yes (cost 25) |
+| `fire.slagfist` (Slagfist; `f_brawler`) | 135 | 2.6 | 2 | 0.5 | 125/0 | 22 | armoured | 8 | 10, blast, 1 (melee), 1.2, 0, G W; `splash_radius_tiles` 0.75, `structure_damage_multiplier` 0.5 | yes | yes (cost 33.75) |
+| `fire.skyburner` (Skyburner; `f_flak`) | 95 | 2.4 | 2 | 0.4 | 100/25 | 22 | light | 10 | 12, blast, 7, 1.0, 2, G W A; `air_damage_multiplier` 1.1 (13.2 against flyers), `structure_damage_multiplier` 0.4 | while burning | yes (cost 23.75) |
+| `fire.magma_mortar` (Magma Mortar; `f_artillery`) | 95 | 2.0 | 3 | 0.5 | 150/40 | 30 | light | 10 | 32, blast, 8, 3.0, 2, G W; `splash_radius_tiles` 1.0, `structure_damage_multiplier` 0.5; `requires` `fire.magma_mortar_plans` | yes | yes (cost 23.75) |
+| `fire.pyroclast` (Pyroclast; `f_capstone`) | 330 | 1.8 | 4 | 1.0 | 300/80 | 60 | armoured | 11 | 30, blast, 6, 2.0, 2, G W; `splash_radius_tiles` 1.0, `structure_damage_multiplier` 0.5; `requires` `fire.magma_crucible` and `fire.pyroclast_plans` | yes | yes (cost 82.5) |
+| `fire.caldera` (Caldera; `f_hq`) | 1600 | 1.2 | 0 | 1.3 | 0/0 | 60 | armoured | 12 | 12, kinetic, 5, 1.0, 2, G W A; `hq`: `is_hq`, `rooted_armour_type` structure, `uprooted_armour_type` armoured, `worker_unit` `fire.stoker` | no | no |
 
-| Frame (role) | health | speed t/s | supply | radius t | cost c/r | build s | armour | sight t | weapon: damage, type, range t, cooldown s, hit delay ticks, targets; extras | scorches |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `f_worker` (worker) | 50 | 2.2 | 1 | 0.35 | 50/0 | 12 | light | 8 | 3, kinetic, 0.3, 1.0, 0, G W; `can_gather` | no |
-| `f_core` (core ranged, hits air) | 100 | 2.6 | 2 | 0.45 | 100/0 | 20 | light | 9 | 9, kinetic, 5, 1.0, 2, G W A | no |
-| `f_brawler` (melee splash, walks through domes) | 135 | 2.6 | 2 | 0.5 | 125/0 | 22 | armoured | 8 | 10, blast, 1 (melee), 1.2, 0, G W; `splash_radius_tiles` 0.75, `structure_damage_multiplier` 0.5 | yes |
-| `f_flak` (anti-air, anti-armour) | 95 | 2.4 | 2 | 0.4 | 100/25 | 22 | light | 10 | 12, blast, 7, 1.0, 2, G W A; `air_damage_multiplier` 1.1 (13.2 against flyers), `structure_damage_multiplier` 0.4 | no |
-| `f_artillery` (long-range splash) | 95 | 2.0 | 3 | 0.5 | 150/40 | 30 | light | 10 | 32, blast, 8, 3.0, 2, G W; `splash_radius_tiles` 1.0, `structure_damage_multiplier` 0.5; `requires` artillery research | yes |
-| `f_capstone` (heavy splash walker) | 330 | 1.8 | 4 | 1.0 | 300/80 | 60 | armoured | 11 | 30, blast, 6, 2.0, 2, G W; `splash_radius_tiles` 1.0, `structure_damage_multiplier` 0.5; `requires` tech building and capstone research | yes |
-| `f_hq` (HQ) | 1600 | 1.2 | 0 | 1.3 | 0/0 | 60 | armoured | 12 | 12, kinetic, 5, 1.0, 2, G W A; `hq`: `is_hq`, `rooted_armour_type` structure, `uprooted_armour_type` armoured, `worker_unit` the worker frame | no |
+Burnout cost = maximum health x 0.25 (2b.1). For scale: Great Aerie 1500 health and 1.5 tiles/s, Grand Shell 1800 and 1.0, Titan 2000 and 0.8 (Q-12). Two of the three units in the AI mix (Ember Slinger, Skyburner) and the Caldera hit air; the Brazier does too (3.2).
 
-For scale: Great Aerie 1500 health and 1.5 tiles/s, Grand Shell 1800 and 1.0, Titan 2000 and 0.8 (Q-12). Two of the three units in the AI mix (core, flak) and the HQ hit air; the static defence does too (3.2).
+### 3.2 Buildings (kind building, layer ground, footprint 1, speed 0, armour structure, radius 0.5)
 
-### 3.2 Building frames (kind building, layer ground, footprint 1, speed 0, armour structure, radius 0.5)
-
-| Frame (job) | health | cost c/r | build s | sight | supply | keys |
+| ID (display name; job) | health | cost c/r | build s | sight | supply | keys |
 | --- | --- | --- | --- | --- | --- | --- |
-| drop-off | 400 | 100/0 | 20 | 8 | 0 | `is_drop_off` |
-| supply | 350 | 100/0 | 20 | 8 | 0 | `provides_supply` 8 (Q-13) |
-| production | 450 | 150/0 | 25 | 8 | 0 | `provides_supply` 8, `trains` the five combat frames |
-| tech | 400 | 150/50 | 30 | 8 | 0 | `researches` the two research items of 3.3 |
-| static defence (hits air) | 300 | 100/0 | 20 | 9 | 1 | `is_static_defence`; weapon 7, kinetic, 7, 1.0, 2, G W A (the Perch Tower's numbers; not measurable in `--fights`) |
-| wall | 200 | 25/0 | 5 | 3 | 0 | `is_wall` |
-| gate | 200 | 50/0 | 10 | 3 | 0 | `is_wall`, `is_gate` |
+| `fire.slag_pit` (Slag Pit; drop-off) | 400 | 100/0 | 20 | 8 | 0 | `is_drop_off` |
+| `fire.vent_stack` (Vent Stack; supply) | 350 | 100/0 | 20 | 8 | 0 | `provides_supply` 8 (Q-13) |
+| `fire.plasma_forge` (Plasma Forge; production) | 450 | 150/0 | 25 | 8 | 0 | `provides_supply` 8, `trains` `fire.ember_slinger`, `fire.slagfist`, `fire.skyburner`, `fire.magma_mortar`, `fire.pyroclast` |
+| `fire.magma_crucible` (Magma Crucible; tech) | 400 | 150/50 | 30 | 8 | 0 | `researches` `fire.magma_mortar_plans`, `fire.pyroclast_plans` |
+| `fire.brazier` (Brazier; static defence, hits air) | 300 | 100/0 | 20 | 9 | 1 | `is_static_defence`; weapon 7, kinetic, 7, 1.0, 2, G W A (the Perch Tower's numbers; not measurable in `--fights`) |
+| `fire.obsidian_wall` (Obsidian Wall; wall) | 200 | 25/0 | 5 | 3 | 0 | `is_wall` |
+| `fire.obsidian_gate` (Obsidian Gate; gate) | 200 | 50/0 | 10 | 3 | 0 | `is_wall`, `is_gate` |
 
-Faction file `rts/data/factions/fire.json`: `id` fire, `display_name` "Fire" (FD1 calls it the fire faction; final name per Q-1), `mechanic_id` "scorching", `hq_unit` the HQ, `units` in the order of 3.1 then 3.2. Add `"scorching"` to the `mechanic_id` comment range of all four existing faction files.
+The Caldera trains `fire.stoker` through its `hq.worker_unit` key (the builder copies the HQ block of `earth/titan.json` with Fire IDs and the numbers of 3.1).
+
+Faction file `rts/data/factions/fire.json`: `id` `fire`, `display_name` "Fire" (FD1), `mechanic_id` "scorching", `hq_unit` `fire.caldera`, `units` in the order of 3.1 then 3.2. Add `"scorching"` to the `mechanic_id` comment range of all four existing faction files.
 
 ### 3.3 Research (`rts/data/research/fire/`)
 
-| Item | At | Gates | cost c/r | seconds |
+| ID (display name) | At | Gates | cost c/r | seconds |
 | --- | --- | --- | --- | --- |
-| artillery research | tech building | artillery frame | 25/125 | 30 |
-| capstone research | tech building | capstone frame (also needs the tech building standing) | 25/175 | 45 |
+| `fire.magma_mortar_plans` (Magma Mortar Plans) | `fire.magma_crucible` | `fire.magma_mortar` | 25/125 | 30 |
+| `fire.pyroclast_plans` (Pyroclast Plans) | `fire.magma_crucible` | `fire.pyroclast` (also needs the Magma Crucible standing) | 25/175 | 45 |
 
-Total 50 c, 300 r, 75 s: equal to the Skai, Water and Earth trees (P-007 decision: the same size for every faction; Q-14 for which units are gated).
+Total 50 c, 300 r, 75 s: equal to the Skai, Water and Earth trees (P-007 decision: the same size for every faction; Q-14).
 
 ### 3.4 Roles (from the measured tables at 1500; the source of `matchups.json` entries in F-M)
 
-| Frame | Role | Wins (measured) | Loses (measured) |
+| Unit | Role | Wins (measured) | Loses (measured) |
 | --- | --- | --- | --- |
-| core | core ranged, hits air | Stormcaller +0.39, Spoutling +0.52; even with Roc (+0.29), Lancer (+0.21) | Pummeler -0.49, Shellback -0.98, Thunderhead -0.67, Siege Beast -0.48 |
-| brawler | melee holder; ignores domes | Windrunner +0.53, Talon +0.50, Reef Runner +0.51, Pummeler +0.46, Shellback +0.54, Guardian +0.82 | air (cannot hit it), Brinecaster -0.62, Siege Beast -0.65, Leviathan -0.99 |
-| flak | anti-air, anti-armour | Roc +0.30, Guardian +0.59, Bruiser +0.38 | light ground (Windrunner -0.44, Reef Runner -0.51, Sentinel -0.42), Shellback -0.78 |
-| artillery | long-range splash | Windrunner +0.41, Spoutling +0.57, Pummeler +0.38 | air, Shellback -0.97, Siege Beast -0.53 |
-| capstone | heavy splash walker | Windrunner +0.37, Reef Runner +0.43 | air, Shellback -0.98, Lancer -0.52 |
-| static defence | static anti-air and anti-ground | not measurable in `--fights` (mobile units only) | |
+| Ember Slinger | core ranged, hits air | Stormcaller +0.39, Spoutling +0.52; even with Roc (+0.29), Lancer (+0.21) | Pummeler -0.49, Shellback -0.98, Thunderhead -0.67, Siege Beast -0.48 |
+| Slagfist | melee holder; ignores domes | Windrunner +0.53, Talon +0.50, Reef Runner +0.51, Pummeler +0.46, Shellback +0.54, Guardian +0.82 | air (cannot hit it), Brinecaster -0.62, Siege Beast -0.65, Leviathan -0.99 |
+| Skyburner | anti-air, anti-armour | Roc +0.30, Guardian +0.59, Bruiser +0.38 | light ground (Windrunner -0.44, Reef Runner -0.51, Sentinel -0.42), Shellback -0.78 |
+| Magma Mortar | long-range splash | Windrunner +0.41, Spoutling +0.57, Pummeler +0.38 | air, Shellback -0.97, Siege Beast -0.53 |
+| Pyroclast | heavy splash walker | Windrunner +0.37, Reef Runner +0.43 | air, Shellback -0.98, Lancer -0.52 |
+| Brazier | static anti-air and anti-ground | not measurable in `--fights` (mobile units only) | |
+
+In sections 4 and 5 below, which are revision 1's measurement record, the frame names map as: core = Ember Slinger, brawler = Slagfist, flak = Skyburner, artillery = Magma Mortar, capstone = Pyroclast, worker = Stoker, HQ = Caldera, static defence = Brazier.
 
 ---
 
 ## 4. Measured balance (no Scorching, no Burnout)
+
+**Revision 2: not re-measured.** No unit number changed from revision 1's frames (section 3 is the frames under P-008 names), so the tables below and `reports/fire_spec/` stand as the record. Burnout cannot be measured with `--fights` (the fight tool issues no commands); the AI games of F-M and F-P are where it is seen. Frame names below map to units as stated at the end of 3.4.
 
 ### 4.1 Method
 
@@ -357,7 +361,7 @@ A crude proxy (`reports/fire_spec/README.md`, round v9s): the three scorching fr
 
 ## 5. Core changes (faction-neutral)
 
-One core change. Everything else Fire needs already exists: the speed-modifier chain (Momentum, Tailoring), the water mutators (`TerrainGrid.SetWater`, `SetWaterDepth`, internal to `Rts.Sim`), the floored non-combat damage pattern (quake), `air_damage_multiplier` (Earth C3), the faction-tuning loader pattern (`EarthTuning`).
+One core change. Everything else Fire needs already exists: the speed-modifier chain (Momentum, Tailoring), the damage-modifier chain (Momentum; Burnout's damage burst), the faction command, codec and script-parser registration (`cast_wave`, `raise_ground`, `recast_unit`; Burnout's command), the water mutators (`TerrainGrid.SetWater`, `SetWaterDepth`, internal to `Rts.Sim`), the floored non-combat damage pattern (quake), `air_damage_multiplier` (Earth C3), the faction-tuning loader pattern (`EarthTuning`).
 
 | ID | Change | Where | Pins |
 | --- | --- | --- | --- |
@@ -365,13 +369,13 @@ One core change. Everything else Fire needs already exists: the speed-modifier c
 
 **Why a hook and not something already there.** At landing (C2) a hit without a blast no longer knows its source weapon (`PendingHit.SourceDefinitionId` is "" without a blast), and the attacker may be dead, so a landing hook cannot tell a scorching shot from another. `IDamageModifier` sees the attacker but must stay read-only. Reading `ShotFiredEvent` back from the event log inside the step would make events an input (architecture rule 8). Detecting "fired this tick" in step 8 from `Unit.CooldownTicksRemaining` would work today but couples Fire to an unwritten invariant of the cooldown code and loses shots whose target died in 6d. The hook is the smallest explicit seam, and any later faction can use it.
 
-**Why the hash write is conditional.** It keeps F0 a zero-pin change that can merge before the roster question is answered. The order is still fixed: when present, the list is always in the same place. Precedent: E1's queue-entry fields add bytes only when an entry exists.
+**Why the hash write is conditional.** It keeps F0 a zero-pin change that can merge before F1. The order is still fixed: when present, the list is always in the same place. Precedent: E1's queue-entry fields add bytes only when an entry exists.
 
 Outside the core:
 - **Loader (F1):** `FireTuning` joins the required tuning files in `DataLoader.BuildTuning` (316 to 337) and `Tuning`; `FireTuning.CheckReferences` after `CheckReferences`, as `EarthTuning` (the existing faction-tuning-in-core debt, noted again).
 - **Terrain comment (F1):** the comment of `ground_scorched_speed_multiplier` in `tuning/terrain.json` and `TerrainTuning.cs` says the key is unused because Scorching keeps its tiles in mechanic state (2, Q-8). The text change moves the tuning digest, inside F1's one re-pin.
-- **AI (F4):** rule AI-1 (anti-air floor) and two optional faction-plan keys; no faction or unit named in code.
-- **Harness:** nothing. `--fights` and `--hq-floor` use the real `Simulation`, so Scorching is measured once built; burn reports `UnitDamagedEvent` with attacker `None`, which `SummaryObserver` and `GameTrace` already handle for quake damage.
+- **AI (F4):** rule AI-1 (anti-air floor) and two optional faction-plan keys; the generic ability-use path (view field `Abilities`, intent `UseAbility`, plan block `abilities`) and rule BU for Burnout. The brain names no faction or unit; the two plumbing files name `Rts.Sim.Factions.Fire` types, as they already name Water types.
+- **Harness (F4):** two mechanic detectors in `MechanicDetectors.All`: `scorching` (`GroundScorchedEvent`, every player of the event's team) and `burnout` (`BurnoutStartedEvent`, the owner); applicable when the faction's `mechanic_id` is `scorching` (the Momentum detector's pattern). Otherwise nothing: `--fights` and `--hq-floor` use the real `Simulation`, so Scorching is measured once built; burn and the Burnout cost report `UnitDamagedEvent` with attacker `None`, which `SummaryObserver` and `GameTrace` already handle for quake damage.
 
 ---
 
