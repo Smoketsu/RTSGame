@@ -20,9 +20,12 @@ The developer decided on 21 Nov: **get every feature usable by a player first, t
 
 | Check | New value |
 | --- | --- |
-| Harness, default script `rts/data/scripts/smoke.json` | `STATE_HASH=b1ce6a7bd9467f9d` |
-| Harness, `--script rts/data/scripts/economy_smoke.json` (the script `SimulationHost` plays by default) | `STATE_HASH=fcc1c3c1ff6b32fe` |
-| Harness, `--script rts/data/scripts/earth_smoke.json` (Skai against Earth; new in Earth E1, re-pinned in E2 and E5, not played by Unity) | `STATE_HASH=1616e3515b950326` |
+| Harness, default script `rts/data/scripts/smoke.json` | `STATE_HASH=e91629021ebc2502` |
+| Harness, `--script rts/data/scripts/economy_smoke.json` (the script `SimulationHost` plays by default) | `STATE_HASH=40b4d352b3931f29` |
+| Harness, `--script rts/data/scripts/earth_smoke.json` (Skai against Earth; new in Earth E1, re-pinned in E2, E5 and Fire F1, not played by Unity) | `STATE_HASH=c61e64bdfb128da5` |
+| Harness, `--script rts/data/scripts/fire_smoke.json` (Fire against Water; new in Fire F1, not played by Unity) | `STATE_HASH=51ee17d9f1a4384a` |
+
+- **Fire F1 (Dec 2026, `rts/docs/specs/fire_faction.md`): smoke, economy_smoke and earth_smoke moved once more.** Why: the Fire data files and `tuning/fire.json` changed the content digest (and the terrain tuning comment text). Skai, Water and Earth play exactly as before (end ticks and winners unchanged; see `rts/docs/reports/fire_f1/README.md`). Old values: smoke `b1ce6a7bd9467f9d`, economy_smoke `fcc1c3c1ff6b32fe`, earth_smoke `1616e3515b950326`.
 
 - **Earth E1 (Dec 2026, `rts/docs/specs/earth_faction.md`): the pins above moved once more.** Why: the Earth data files and `tuning/earth.json` keys changed the content digest, `air_damage_multiplier` joined the weapon digest, and the state hash now writes the incoming-hit hook count. Skai and Water play exactly as before (traces and `--fights` records are unchanged apart from hashes). New for Unity: `Unit.ProductionEntries` (`IReadOnlyList<ProductionEntry>`: `Ticks`, `PaidCommon`, `PaidRare`, `HealthFraction`, `Origin`), one per `ProductionQueue` entry; the queue bar should read `ProductionEntries[0].Ticks` instead of `EconomyRules.QueueEntryTicks(queue[0])` (`CommandCard.cs` around line 550) now that Recasting is merged (E3); `UnitTrainedEvent.Origin` and `ProductionCancelledEvent.Origin` (empty for normal orders); `WeaponDefinition.AirDamageMultiplier` (no Unity script shows weapon damage yet). The Earth faction loads (mechanic `tailoring` was a shell in E1; packages E2 to E5 are now merged on `main`, see the section below) and is not yet in the skirmish faction list.
 - **Research exists** (`rts/docs/specs/research_and_unlocks.md`, package R1). The Storm Spire and Reef Workshop each list research items in `Definition.Economy.Researches`. A player queues one with the ordinary train order: `train_unit(building, researchId)`. Stormcaller, Thunderhead, Ink Lobber and Leviathan cannot be trained until their item is done.
@@ -33,7 +36,7 @@ The developer decided on 21 Nov: **get every feature usable by a player first, t
 
 ### Earth for the PC session (E-U, 3 Dec 2026)
 
-Packages E1 to E5 are merged on main; current hashes smoke `b1ce6a7bd9467f9d`, economy_smoke `fcc1c3c1ff6b32fe`, earth_smoke `1616e3515b950326`; new command kinds `recast_unit` and `raise_ground` (23 kinds, `ProtocolVersion` 3, replay format 2 unchanged).
+Packages E1 to E5 are merged on main; current hashes smoke `e91629021ebc2502`, economy_smoke `40b4d352b3931f29`, earth_smoke `c61e64bdfb128da5` (all moved once by Fire F1); new command kinds `recast_unit` and `raise_ground` (23 kinds, `ProtocolVersion` 3, replay format 2 unchanged).
 
 1. Earth in the skirmish faction list; cubes until models exist.
 2. Command card:
@@ -52,7 +55,7 @@ The AI does not yet use Raise Ground or Recasting, so those are only reachable b
 
 ## 4. The hash check (run first, and after every package)
 
-1. Headless: `dotnet run --project rts/tools/BalanceHarness -- --data rts/data --script rts/data/scripts/economy_smoke.json`. Note the `STATE_HASH=` line; on the Earth E1 branch it is `fcc1c3c1ff6b32fe` (it was `98b2e00d9babe167` before roster_numbers_1, `3c51166b41f970cb` before Earth E1).
+1. Headless: `dotnet run --project rts/tools/BalanceHarness -- --data rts/data --script rts/data/scripts/economy_smoke.json`. Note the `STATE_HASH=` line; with Fire F1 it is `40b4d352b3931f29` (it was `fcc1c3c1ff6b32fe` before Fire F1, `98b2e00d9babe167` before roster_numbers_1, `3c51166b41f970cb` before Earth E1).
 2. Unity: enter Play Mode with the default script and no input. The final hash it logs must be the same.
 3. If they differ, stop and report it in `STATUS.md` before building anything. A mismatch means Unity and the headless run have diverged, and every later check would be meaningless.
 

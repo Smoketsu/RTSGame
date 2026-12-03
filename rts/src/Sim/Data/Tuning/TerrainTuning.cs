@@ -23,7 +23,7 @@ namespace Rts.Sim.Data
         /// <summary>Ground-layer multiplier on raised ground. Unit: multiplier of base speed. Range: 0.1 to 2. Source: placeholder (Phase 4).</summary>
         public Fix64 GroundRaisedSpeedMultiplier { get; }
 
-        /// <summary>Ground-layer multiplier on scorched ground. Unit: multiplier of base speed. Range: 0.1 to 2. Source: Fire faction / Scorching; placeholder (Phase 6).</summary>
+        /// <summary>Ground-layer multiplier on scorched ground. Unused: Scorching keeps its tiles in mechanic state and applies its own slow (fire.json scorch_enemy_speed_multiplier), so the shipped value stays 1.0. Unit: multiplier of base speed. Range: 0.1 to 2. Source: fire_faction.md section 2 and Q-8; ADR-006.</summary>
         public Fix64 GroundScorchedSpeedMultiplier { get; }
 
         /// <summary>Water-layer multiplier on dry ground. Unit: multiplier of base speed. Range: 0.1 to 2. Source: Water faction (weak on dry land); placeholder.</summary>

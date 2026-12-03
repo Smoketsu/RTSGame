@@ -881,8 +881,9 @@ namespace Rts.Sim.Tests.Ai
         /// Re-pinned for roster_numbers_1 (Reef Runner max_health 60 to 66 changes the content digest): old value 0xdfc8991f885607f2; outcome unchanged (winner 1, tick 7613).
         /// Re-pinned for roster_numbers_2 (Shellback build 28 to 20 s, Spoutling damage 5 to 10 and health 70 to 90): old value 0xd4d353b73e0eae16 and OUTCOME winner=1 tick=7613; new OUTCOME winner=1 tick=5850 (winner unchanged, the game ends earlier).
         /// </summary>
+        // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): old hash 0x293ee3d4fbaaab81; OUTCOME winner=1 tick=5850 does not move.
         // Re-pinned for Earth E1: old hash 0x94a98279b5b8d5c6 (same reasons as the other Earth E1 pins); OUTCOME winner=1 tick=5850 does not move.
-        private const ulong V2ReferenceHash = 0x293ee3d4fbaaab81UL;
+        private const ulong V2ReferenceHash = 0x7f0c433e3f8fd4d2UL;
 
         /// <summary>A-11 (skirmish_ai_v3.md A.5): the harness run of the exit script still prints the pinned v2 reference hash, so profile switches added later cannot change today's behaviour.</summary>
         [Test]
@@ -921,7 +922,8 @@ namespace Rts.Sim.Tests.Ai
 
         /// <summary>The state hash that goes with <see cref="BlindTraceEndTick"/>, as 16 lower-case hex digits.</summary>
         // Re-pinned for Earth E1 (Earth data and earth.json change the content digest, air_damage_multiplier is in the weapon digest, the incoming-hit hook count is in the state hash): old hash f2176c63a13a133e; the end tick (20401) and the winner (slot 1) do not move.
-        private const string BlindTraceHash = "a4faa226994138a9";
+        // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): old hash a4faa226994138a9; the end tick (20401), the play signature and the winner (slot 1) are unchanged.
+        private const string BlindTraceHash = "4577ba9fe10a8674";
 
         /// <summary>C2-11: abl_s2_blind plays exactly as before package C2: the traced game still ends on the same tick with the same state hash.</summary>
         [Test]

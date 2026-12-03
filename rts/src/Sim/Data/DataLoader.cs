@@ -220,6 +220,8 @@ namespace Rts.Sim.Data
             CheckReferences(content, unitFiles, researchFiles, factionRoots);
             // The Earth tuning lists (recast stations, raisers) name units; they can only be checked once the catalog is complete.
             tuning.Earth.CheckReferences(content, EarthTuning.FilePath);
+            // The Fire tuning lists (scorching and Burnout units) name units, and the boil depth is bounded by the terrain tuning; checked once the catalog is complete.
+            tuning.Fire.CheckReferences(content, tuning.Terrain, FireTuning.FilePath);
             CheckRequirementCycles(content, unitFiles);
             content.SetCombatRules(tuning.Combat.CreateRules());
             return new DataSet(content, tuning, maps, cycles, aiProfiles, aiWallLines);
@@ -315,7 +317,7 @@ namespace Rts.Sim.Data
             {
                 if (path != MatchTuning.FilePath && path != HqTuning.FilePath && path != MomentumTuning.FilePath
                     && path != StatusTuning.FilePath && path != FloodTuning.FilePath && path != SupplyTuning.FilePath
-                    && path != EarthTuning.FilePath && path != OnlineTuning.FilePath && path != HarnessTuning.FilePath
+                    && path != EarthTuning.FilePath && path != FireTuning.FilePath && path != OnlineTuning.FilePath && path != HarnessTuning.FilePath
                     && path != TerrainTuning.FilePath && path != CombatTuning.FilePath && path != EconomyTuning.FilePath
                     && path != HarnessBatchTuning.FilePath)
                 {
@@ -330,6 +332,7 @@ namespace Rts.Sim.Data
                 new FloodTuning(RequireTuningRoot(roots, FloodTuning.FilePath)),
                 new SupplyTuning(RequireTuningRoot(roots, SupplyTuning.FilePath)),
                 new EarthTuning(RequireTuningRoot(roots, EarthTuning.FilePath)),
+                new FireTuning(RequireTuningRoot(roots, FireTuning.FilePath)),
                 new OnlineTuning(RequireTuningRoot(roots, OnlineTuning.FilePath)),
                 new HarnessTuning(RequireTuningRoot(roots, HarnessTuning.FilePath)),
                 new TerrainTuning(RequireTuningRoot(roots, TerrainTuning.FilePath)),

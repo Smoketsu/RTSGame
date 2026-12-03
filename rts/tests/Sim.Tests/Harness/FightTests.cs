@@ -390,8 +390,8 @@ namespace Rts.Sim.Tests.Harness
             {
                 Assert.That(FightRecord.Parse(lines[i]).Fight, Is.EqualTo(FightTestSupport.QuickIds[i]));
             }
-            // The coordinator plans floor trials for every faction with an HQ (since Earth E1: Earth, Skai and Water), whatever units the fights use.
-            int floorTrials = HqFloorTrial.Plan(HarnessTestSupport.Load(folder), new[] { "earth_vs_earth", "earth_vs_skai", "earth_vs_water", "skai_vs_skai", "skai_vs_water", "water_vs_water" }).Count;
+            // The coordinator plans floor trials for every faction with an HQ (since Earth E1: Earth, Skai and Water; since Fire F1 also Fire), whatever units the fights use.
+            int floorTrials = HqFloorTrial.Plan(HarnessTestSupport.Load(folder), new[] { "earth_vs_earth", "earth_vs_fire", "earth_vs_skai", "earth_vs_water", "fire_vs_fire", "fire_vs_skai", "fire_vs_water", "skai_vs_skai", "skai_vs_water", "water_vs_water" }).Count;
             Assert.That(floorTrials, Is.GreaterThan(0));
             Assert.That(File.ReadAllLines(Path.Combine(dir1, "hq_floor.jsonl")).Length, Is.EqualTo(floorTrials), "every armed mobile unit, Rooted and Uprooted, and no composition");
         }

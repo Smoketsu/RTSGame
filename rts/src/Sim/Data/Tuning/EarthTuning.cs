@@ -133,7 +133,7 @@ namespace Rts.Sim.Data
         /// <summary>Reads a required array of 0 to 8 distinct unit ID strings. The IDs are checked against the catalog later, by <see cref="CheckReferences"/>.</summary>
         /// <param name="root">The tuning file's root object.</param>
         /// <param name="key">Member name of the array.</param>
-        private static IReadOnlyList<string> ReadIdList(JsonValue root, string key)
+        internal static IReadOnlyList<string> ReadIdList(JsonValue root, string key)
         {
             // Elements of the array in file order. Range: 0 to 8 entries.
             IReadOnlyList<JsonValue> items = root.RequireArray(key);
@@ -160,7 +160,7 @@ namespace Rts.Sim.Data
         /// <param name="root">The tuning file's root object.</param>
         /// <param name="key">Member name.</param>
         /// <param name="maxLength">Longest accepted text. Unit: characters. Range: 1 upward.</param>
-        private static string ReadText(JsonValue root, string key, int maxLength)
+        internal static string ReadText(JsonValue root, string key, int maxLength)
         {
             // The member's text, non-empty.
             string text = root.RequireNonEmptyString(key);

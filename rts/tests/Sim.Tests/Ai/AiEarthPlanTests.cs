@@ -61,8 +61,9 @@ namespace Rts.Sim.Tests.Ai
         [Test]
         public void Ai1_SkaiVersusWaterIsUnchanged()
         {
+            // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): old hash 47bac1d5b3cba903, new c51cc32a7055cace; end tick 10557 and winner slot0 unchanged.
             string output = Play("skai_vs_water", "600", out string _);
-            Assert.That(output, Does.Contain("\"result\":\"slot0\",\"end_tick\":10557,\"state_hash\":\"47bac1d5b3cba903\""));
+            Assert.That(output, Does.Contain("\"result\":\"slot0\",\"end_tick\":10557,\"state_hash\":\"c51cc32a7055cace\""));
         }
 
         /// <summary>AI-2: both Earth matchups end decided in time with fewer than 1 rejected command per 10 issued.</summary>

@@ -97,7 +97,8 @@ namespace Rts.Sim.Tests.Combat
             // Re-pinned for research and unlocks (specs/research_and_unlocks.md R1.9): research count in the player hash, research section in the content digest. Old value 5070971311697080518, new 6503954997832632446; hash only.
             // Re-pinned for the rally state, now always hashed per unit (specs/interface_support.md I5.4, determinism review of I1 to I5): hash only, the game is otherwise identical. Old value 6503954997832632446, new 13985676956117752642.
             // Re-pinned for Earth E1 (earth_faction.md C2: the incoming-hit hook count is written in the state hash, and earth.json text is in the tuning digest): hash only. Old value 13985676956117752642, new 4514408334221372326.
-            Assert.That(first, Is.EqualTo(4514408334221372326UL), "pin");
+            // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): hash only. Old value 4514408334221372326, new 5671758511433450875.
+            Assert.That(first, Is.EqualTo(5671758511433450875UL), "pin");
         }
     }
 }
