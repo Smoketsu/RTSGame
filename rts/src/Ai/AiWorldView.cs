@@ -516,15 +516,15 @@ namespace Rts.Ai
             view.MapId = sim.Map.Id;
             view.WaveLengthTiles = sim.Tuning.Flood.WaveLengthTiles;
             view.WaveWidthTiles = sim.Tuning.Flood.WaveWidthTiles;
-            view.RaiseUnitIds = sim.Tuning.Earth.RaiseGroundUnits;
+            view.RaiseUnitIds = SortedOrdinal(sim.Tuning.Earth.RaiseGroundUnits);
             view.RaiseRangeTiles = sim.Tuning.Earth.RaiseRangeTiles;
             view.RaiseRadiusTiles = sim.Tuning.Earth.RaiseRadiusTiles;
             view.RaiseDurationTicks = sim.Tuning.Earth.RaiseDurationTicks(sim.Clock);
-            view.RecastStationIds = sim.Tuning.Earth.RecastStationUnits;
+            view.RecastStationIds = SortedOrdinal(sim.Tuning.Earth.RecastStationUnits);
             view.RecastRangeTiles = sim.Tuning.Earth.RecastRangeTiles;
             view.RecastCostFraction = sim.Tuning.Earth.RecastingCostFraction;
             view.RecastPaysCostDifference = sim.Tuning.Earth.RecastPaysCostDifference;
-            view.HqRootMaxDistanceTiles =sim.Tuning.Hq.HqRootMaxDistanceToFieldTiles;
+            view.HqRootMaxDistanceTiles = sim.Tuning.Hq.HqRootMaxDistanceToFieldTiles;
             // Tide cycle length. Unit: ticks. Range: 2 upward.
             int tideTicks = Math.Max(2, sim.Tuning.Match.TideCycleTicks(sim.Clock));
             view.TideLevel = Fix64.FromInt(TideClock.Triangle(sim.Clock.Tick, tideTicks)) / Fix64.FromInt(tideTicks);
@@ -609,6 +609,7 @@ namespace Rts.Ai
             // The flooding mechanic, or null when the match has none (then no unit has a wave cooldown).
             FloodingMechanic? flooding = sim.Mechanics.TryGetValue(FloodingMechanic.MechanicId, out IFactionMechanic? foundMechanic) ? foundMechanic as FloodingMechanic : null;
             // The tailoring mechanic, or null when the match has none (then no unit has a raise cooldown).
+            // The registry's entry for the tailoring mechanic ID, or null when absent (out variable of the lookup below).
             TailoringMechanic? tailoring = sim.Mechanics.TryGetValue(TailoringMechanic.MechanicId, out IFactionMechanic? foundTailoring) ? foundTailoring as TailoringMechanic : null;
             // Own units in ascending ID order.
             List<AiUnitView> own = new List<AiUnitView>();
@@ -687,6 +688,16 @@ namespace Rts.Ai
         public bool Contains(int x, int y)
         {
             return x >= 0 && y >= 0 && x < Width && y < Height;
+        }
+
+        /// <summary>A copy of <paramref name="ids"/> sorted by ordinal comparison, so the order does not depend on the data file's order.</summary>
+        /// <param name="ids">Unit IDs. Range: 0 or more IDs.</param>
+        private static IReadOnlyList<string> SortedOrdinal(IReadOnlyList<string> ids)
+        {
+            // The copy to sort. Range: the same IDs as ids.
+            List<string> copy = new List<string>(ids);
+            copy.Sort(string.CompareOrdinal);
+            return copy;
         }
 
         /// <summary>Row-major tile index of (x, y); the caller checks <see cref="Contains"/> first.</summary>

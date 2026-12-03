@@ -1876,6 +1876,7 @@ namespace Rts.Ai
         /// <param name="content">Units to check IDs against.</param>
         private static AiAbilityPlan? ParseAbilities(JsonValue node, FactionDefinition faction, ContentCatalog content)
         {
+            // abilitiesNode (out variable of the next line): the plan's abilities object. Range: any JSON value when present, otherwise null.
             if (!node.TryGetMember("abilities", out JsonValue? abilitiesNode))
             {
                 return null;
@@ -1891,6 +1892,7 @@ namespace Rts.Ai
             }
             // Casters by unit ID in ordinal order.
             SortedDictionary<string, AiCasterEntry> casters = new SortedDictionary<string, AiCasterEntry>(StringComparer.Ordinal);
+            // castersNode (out variable of the next line): the casters object. Range: any JSON value when present, otherwise null.
             if (abilitiesNode.TryGetMember("casters", out JsonValue? castersNode))
             {
                 if (castersNode.Kind != JsonKind.Object)
@@ -1927,6 +1929,7 @@ namespace Rts.Ai
             }
             // The grounding keys, or null.
             AiGroundingUse? grounding = null;
+            // groundingNode (out variable of the next line): the grounding object. Range: any JSON value when present, otherwise null.
             if (abilitiesNode.TryGetMember("grounding", out JsonValue? groundingNode))
             {
                 groundingNode.RejectUnknownKeys("min_air_supply", "max_commands_per_think");
@@ -1934,6 +1937,7 @@ namespace Rts.Ai
             }
             // The raise keys, or null.
             AiRaiseUse? raise = null;
+            // raiseNode (out variable of the next line): the raise_ground object. Range: any JSON value when present, otherwise null.
             if (abilitiesNode.TryGetMember("raise_ground", out JsonValue? raiseNode))
             {
                 raiseNode.RejectUnknownKeys("min_enemy_supply", "home_radius_tiles", "home_weight", "range_margin_tiles", "max_commands_per_think");
@@ -1943,6 +1947,7 @@ namespace Rts.Ai
             }
             // The recast keys, or null.
             AiRecastUse? recast = null;
+            // recastNode (out variable of the next line): the recast object. Range: any JSON value when present, otherwise null.
             if (abilitiesNode.TryGetMember("recast", out JsonValue? recastNode))
             {
                 recastNode.RejectUnknownKeys("min_enemy_layer_share", "start_gap", "stop_gap", "min_army_supply", "safe_radius_tiles", "max_in_flight",

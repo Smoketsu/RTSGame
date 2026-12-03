@@ -186,7 +186,7 @@ namespace Rts.Sim.Tests.Ai
                         string expected = pair.Key == "skai"
                             ? "skai_standard=30,skai_windrunner_pressure=20,skai_fast_expand=25,skai_air=25"
                             : pair.Key == "earth"
-                                ? "earth_standard=1"
+                                ? "earth_standard=40,earth_guardian_line=30,earth_siege=30"
                                 : "water_standard=30,water_grasper_pressure=20,water_fast_expand=25,water_leviathan_tech=25";
                         Assert.That(string.Join(",", System.Linq.Enumerable.Select(pair.Value.Openings, o => o.Id + "=" + o.Weight)), Is.EqualTo(expected), pair.Key);
                     }

@@ -3,7 +3,9 @@
 // centre (M1) and ChooseWave picks the wave direction (M2.3), both from the AiWorldView only (own caster, visible enemies, public map size
 // and the wave strip size), so they cannot see through the fog. Part of Rts.Ai; read by the rules CG and CW in AiBrain. Fix64 and integers only,
 // enemies walked in ascending ID order, distances compared squared, ties to the lower ID or direction index. Changes nothing.
-// rts/docs/specs/ai_earth_abilities.md: rule AB (AiBrainAbilities.cs) reuses ChooseGrounding for the Gravity Spire; the pure raise chooser and the recast price join this file in packages A3 and A4.
+// rts/docs/specs/ai_earth_abilities.md: rule AB (AiBrainAbilities.cs) reuses ChooseGrounding for the Gravity Spire; ChooseRaise (package A3, rule RG) picks the Raise Ground patch and
+// RecastPrice (package A4, rule RC) is the Sim's recast price formula, both pure and from the AiWorldView only.
+using System;
 using System.Collections.Generic;
 using Rts.Sim.Core;
 using Rts.Sim.Terrain;
@@ -71,6 +73,117 @@ namespace Rts.Ai
                 }
             }
             return best;
+        }
+
+        /// <summary>
+        /// The best Raise Ground target for <paramref name="caster"/> (ai_earth_abilities.md 3.2 steps 3 to 5). Counted enemies are visible army units on Ground or Water with a weapon, not in
+        /// <paramref name="covered"/>; one standing within Chebyshev raise radius of an own raise centre weighs 0; the weight is its supply, times the entry's home weight inside the home radius of any
+        /// <paramref name="homes"/> point. A candidate is a counted enemy whose tile centre is within the raise range minus the margin of the caster; its score is the weight of every counted enemy
+        /// within Chebyshev raise radius of its tile. Returns the best score (ties to the lower candidate ID), or 0 with <paramref name="target"/> at the caster when there is no candidate.
+        /// </summary>
+        /// <param name="view">What the AI may know this think.</param>
+        /// <param name="caster">An own unit that can raise ground.</param>
+        /// <param name="covered">Enemies already inside a patch raised this think. Range: any set of IDs.</param>
+        /// <param name="ownRaises">Centre tile index of each own raise still standing to its expiry tick. Range: keys 0 to tile count - 1.</param>
+        /// <param name="entry">The plan's raise keys.</param>
+        /// <param name="homes">Positions of the own HQ and complete drop-offs. Unit: tiles. Range: inside the map.</param>
+        /// <param name="target">The best patch centre, a tile centre. Unit: tiles. Range: inside the map; the caster's position when the score is 0.</param>
+        public static Fix64 ChooseRaise(AiWorldView view, AiUnitView caster, ISet<EntityId> covered, SortedDictionary<int, int> ownRaises, AiRaiseUse entry,
+            IReadOnlyList<FixVec2> homes, out FixVec2 target)
+        {
+            target = caster.Position;
+            // Patch radius, Chebyshev. Unit: tiles. Range: 0 to 4.
+            int radius = view.RaiseRadiusTiles;
+            // Squared home radius. Unit: squared tiles. Range: 0 to 4096.
+            Fix64 homeSquared = entry.HomeRadiusTiles * entry.HomeRadiusTiles;
+            // Counted enemies, ascending ID, and their weights (same order). Unit: supply (weighted). Range: 0 upward.
+            List<AiUnitView> counted = new List<AiUnitView>();
+            List<Fix64> weights = new List<Fix64>();
+            // One visible enemy, ascending ID.
+            foreach (AiUnitView foe in view.VisibleEnemies)
+            {
+                if (!IsRaiseCounted(view, foe) || covered.Contains(foe.Id))
+                {
+                    continue;
+                }
+                // True when the enemy already stands on own raised ground.
+                bool raised = false;
+                // One own raise: centre tile index to expiry tick.
+                foreach (KeyValuePair<int, int> own in ownRaises)
+                {
+                    // Tile of the own raise centre. Unit: tiles. Range: on the map.
+                    int ox = own.Key % view.Width;
+                    int oy = own.Key / view.Width;
+                    raised |= Math.Max(Math.Abs(foe.TileX - ox), Math.Abs(foe.TileY - oy)) <= radius;
+                }
+                // Weight of this enemy. Unit: supply (weighted). Range: 0 to 10 times its supply.
+                Fix64 weight = Fix64.Zero;
+                if (!raised)
+                {
+                    weight = Fix64.FromInt(view.SupplyOf(foe.Definition));
+                    // One own home point (HQ or drop-off).
+                    foreach (FixVec2 home in homes)
+                    {
+                        if ((foe.Position - home).LengthSquared() <= homeSquared)
+                        {
+                            weight *= entry.HomeWeight;
+                            break;
+                        }
+                    }
+                }
+                counted.Add(foe);
+                weights.Add(weight);
+            }
+            // Largest centre distance of a candidate from the caster. Unit: tiles. Range: 0.5 to 16.
+            Fix64 reach = view.RaiseRangeTiles - entry.RangeMarginTiles;
+            // Best score so far. Unit: supply (weighted). Range: 0 upward.
+            Fix64 best = Fix64.Zero;
+            // Index of the candidate, ascending ID.
+            for (int c = 0; c < counted.Count; c++)
+            {
+                // Centre of the candidate's tile. Unit: tiles.
+                FixVec2 centre = view.CentreOf(counted[c].TileX, counted[c].TileY);
+                if ((centre - caster.Position).LengthSquared() > reach * reach)
+                {
+                    continue;
+                }
+                // Weight inside the patch around this candidate. Unit: supply (weighted). Range: 0 upward.
+                Fix64 score = Fix64.Zero;
+                // Index of an enemy tested against the patch.
+                for (int f = 0; f < counted.Count; f++)
+                {
+                    if (Math.Max(Math.Abs(counted[f].TileX - counted[c].TileX), Math.Abs(counted[f].TileY - counted[c].TileY)) <= radius)
+                    {
+                        score += weights[f];
+                    }
+                }
+                if (score > best)
+                {
+                    best = score;
+                    target = centre;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>True for an enemy that rule RG counts: an army unit on Ground or Water with a weapon, standing on the map (Raise Ground slows no flyer).</summary>
+        /// <param name="view">What the AI may know this think.</param>
+        /// <param name="foe">A visible enemy unit.</param>
+        public static bool IsRaiseCounted(AiWorldView view, AiUnitView foe)
+        {
+            return foe.IsArmy && foe.Layer != MovementLayer.Air && foe.Definition.Weapon != null && view.Contains(foe.TileX, foe.TileY);
+        }
+
+        /// <summary>
+        /// Price of one recast in one resource, the Sim's formula (RecastUnitCommand.Pay): the floor of the target's cost times the fee fraction, plus the upward cost difference when the switch is on.
+        /// </summary>
+        /// <param name="intoCost">Cost of the target unit in this resource. Unit: resource units. Range: 0 to 100000.</param>
+        /// <param name="fromCost">Cost of the old unit in this resource. Unit: resource units. Range: 0 to 100000.</param>
+        /// <param name="fraction">Fee fraction (view.RecastCostFraction). Unit: fraction. Range: 0 to 1.</param>
+        /// <param name="paysDifference">True when the upward cost difference is paid too (view.RecastPaysCostDifference).</param>
+        public static int RecastPrice(int intoCost, int fromCost, Fix64 fraction, bool paysDifference)
+        {
+            return (Fix64.FromInt(intoCost) * fraction).FloorToInt() + (paysDifference ? Math.Max(0, intoCost - fromCost) : 0);
         }
 
         /// <summary>
