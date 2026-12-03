@@ -1,0 +1,56 @@
+fights 25/1026
+fights 50/1026
+fights 75/1026
+fights 100/1026
+fights 125/1026
+fights 150/1026
+fights 175/1026
+fights 200/1026
+fights 225/1026
+fights 250/1026
+fights 275/1026
+fights 300/1026
+fights 325/1026
+fights 350/1026
+fights 375/1026
+fights 400/1026
+fights 425/1026
+fights 450/1026
+fights 475/1026
+fights 500/1026
+fights 525/1026
+fights 550/1026
+fights 575/1026
+fights 600/1026
+fights 625/1026
+fights 650/1026
+fights 675/1026
+fights 700/1026
+fights 725/1026
+fights 750/1026
+fights 775/1026
+fights 800/1026
+fights 825/1026
+fights 850/1026
+fights 875/1026
+fights 900/1026
+fights 925/1026
+fights 950/1026
+fights 975/1026
+fights 1000/1026
+fights 1025/1026
+fights 1026/1026
+CHECK rule1_no_immunity PASS 38 targets checked
+CHECK rule2_multiplier_band FAIL drench/structure 0.25 below 0.5
+CHECK rule3_counter_margin FAIL skai.roc_rider loses to water.leviathan on flat: water.leviathan in seat 0 exchange ratio 11.2 above 3
+CHECK rule4_no_dominant_unit PASS no dominant unit
+CHECK rule4_every_unit_wins FAIL skai.stormcaller beats no unit of another faction on flat
+CHECK rule5_two_answers FAIL air (skai.roc_rider) against earth: 1 unit answers (earth.lancer), needs 1; 0 terrain answers (), needs 1 (non-purchase answers measured: terrain only)
+CHECK rule6_hq_floor FAIL skai skai.stormcaller x10 vs skai.great_aerie: 11.0 s, needs >= 15.0 s
+CHECK matchups_agree FAIL earth.bruiser: no entry in matchups.json
+FIGHTS fights=1026 decided=1012 draws=0 stalemates=13 unresolved=1 mismatched=136 checks_passed=2 of=8 dome_absorbed=13
+elapsed 40.0 s
+
+real	0m49.917s
+user	2m28.842s
+sys	0m9.832s
