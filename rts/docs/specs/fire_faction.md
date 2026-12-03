@@ -249,4 +249,163 @@ No Fire attacker fails (lowest 17.4 s, flak against the Great Aerie; at `structu
 
 ### 4.5 Estimate of Scorching (unbuilt; **not measured**)
 
-A crude proxy (`reports/fire_spec/README.md`, round v9s): the three scorching frames dealt 1 more health point per second of their cooldown to their primary target (brawler 11.2, artillery 35, capstone 32), the default burn of 1 per second on the struck tile. It ignores burn on splash victims, burn after the target leaves the tile, the 0.8 slow and boiling. Result at 1500: `fire_ai_mix` against Skai +0.34 to +0.34 (unchanged: half of Skai's mix value and both its flyers never stand in burn), against Water -0.15 to -0.05, against Earth -0.26 to -0.13. **Reading:** Scorching should push Fire up against the ground factions and leave Skai about where it is; the slow, which the proxy leaves out, likely adds more against melee (Pummeler, Bruiser) than against ranged units that stand still. F-M measures the real thing (`--fights` runs the real `Simulation`, so Scorching is in every fight once F2 is merged). Levers, in order, if a bar fails: `scorch_burn_damage`, then `scorch_enemy_speed_multiplier`, then `scorch_duration_seconds`, then brawler health.
+A crude proxy (`reports/fire_spec/README.md`, round v9s): the three scorching frames dealt 1 more health point per second of their cooldown to their primary target (brawler 11.2, artillery 35, capstone 32), the default burn of 1 per second on the struck tile. It ignores burn on splash victims, burn after the target leaves the tile, the 0.8 slow and boiling. Result at 1500: `fire_ai_mix` against Skai +0.34 to +0.34 (unchanged; the cause was not isolated, possibly that the mix's Roc never stands in burn and its light ground units die to splash before the extra damage counts), against Water -0.15 to -0.05, against Earth -0.26 to -0.13. **Reading:** Scorching should push Fire up against the ground factions and leave Skai about where it is; the slow, which the proxy leaves out, likely adds more against melee (Pummeler, Bruiser) than against ranged units that stand still. F-M measures the real thing (`--fights` runs the real `Simulation`, so Scorching is in every fight once F2 is merged). Levers, in order, if a bar fails: `scorch_burn_damage`, then `scorch_enemy_speed_multiplier`, then `scorch_duration_seconds`, then brawler health.
+
+---
+
+## 5. Core changes (faction-neutral)
+
+One core change. Everything else Fire needs already exists: the speed-modifier chain (Momentum, Tailoring), the water mutators (`TerrainGrid.SetWater`, `SetWaterDepth`, internal to `Rts.Sim`), the floored non-combat damage pattern (quake), `air_damage_multiplier` (Earth C3), the faction-tuning loader pattern (`EarthTuning`).
+
+| ID | Change | Where | Pins |
+| --- | --- | --- | --- |
+| **FC-1** | **`IShotFiredHook`**, the attacker-side, fire-time twin of C2's `IIncomingHitHook`: `string Id`; `void OnShotFired(Simulation sim, Unit attacker, Unit target, WeaponDefinition weapon)`. Registered with `Simulation.RegisterShotFiredHook` (only in `OnMatchStart`, list sorted by `Id` ordinal, empty or duplicate Id throws: a copy of `RegisterIncomingHitHook`); read-only `Simulation.ShotFiredHooks`. Called in `CombatSystem.Fire` once per shot, in ascending `Id` order, **after** the dome block (so a shell a dome absorbs in full, which returns early, calls nothing; a partly absorbed shell, a melee hit, a 0-damage shot and a shot at an ownerless target call it once) and **before** the hit lands (delay 0) or is queued. A hook may write only its owner's own hashed buffer; it must not change units, players, terrain or the RNG. `ComputeStateHash` writes, after the incoming-hit hook Ids and before the hand-over policy: **only when at least one shot hook is registered**, the count and each Id. Update the headers of `CombatSystem.cs` (rule list) and `Simulation.cs` (step 6c and the hash-order sentence) and the hash-order paragraph of `specs/README.md`. | `Combat/IShotFiredHook.cs` (new), `Combat/CombatSystem.cs` (`Fire`, about 475 to 489), `Simulation.cs` | none: with no hook registered no code path, event or hash byte changes; only matches with a Fire player register one (F2) |
+
+**Why a hook and not something already there.** At landing (C2) a hit without a blast no longer knows its source weapon (`PendingHit.SourceDefinitionId` is "" without a blast), and the attacker may be dead, so a landing hook cannot tell a scorching shot from another. `IDamageModifier` sees the attacker but must stay read-only. Reading `ShotFiredEvent` back from the event log inside the step would make events an input (architecture rule 8). Detecting "fired this tick" in step 8 from `Unit.CooldownTicksRemaining` would work today but couples Fire to an unwritten invariant of the cooldown code and loses shots whose target died in 6d. The hook is the smallest explicit seam, and any later faction can use it.
+
+**Why the hash write is conditional.** It keeps F0 a zero-pin change that can merge before the roster question is answered. The order is still fixed: when present, the list is always in the same place. Precedent: E1's queue-entry fields add bytes only when an entry exists.
+
+Outside the core:
+- **Loader (F1):** `FireTuning` joins the required tuning files in `DataLoader.BuildTuning` (316 to 337) and `Tuning`; `FireTuning.CheckReferences` after `CheckReferences`, as `EarthTuning` (the existing faction-tuning-in-core debt, noted again).
+- **Terrain comment (F1):** the comment of `ground_scorched_speed_multiplier` in `tuning/terrain.json` and `TerrainTuning.cs` says the key is unused because Scorching keeps its tiles in mechanic state (2, Q-8). The text change moves the tuning digest, inside F1's one re-pin.
+- **AI (F4):** rule AI-1 (anti-air floor) and two optional faction-plan keys; no faction or unit named in code.
+- **Harness:** nothing. `--fights` and `--hq-floor` use the real `Simulation`, so Scorching is measured once built; burn reports `UnitDamagedEvent` with attacker `None`, which `SummaryObserver` and `GameTrace` already handle for quake damage.
+
+---
+
+## 6. Build packages, in order
+
+Every Sim package: Sonnet builder, then the `sim-reviewer` before merge. Default test set-up: `TestWorld.StartedEconomy()` (20 ticks/s), shipped tuning, test-local catalogs. "Fold" means the expected `Fix64` is computed in the test by the same operations in the same order. Each package's report lists every pin old to new with its cause, as `reports/earth_e1/README.md` does.
+
+| Package | What | Blocked by | Pins that move | Determinism review |
+| --- | --- | --- | --- | --- |
+| F0 | FC-1 shot hook | nothing | none | yes |
+| F1 | all Fire data, `fire.json`, mechanic shell, loader checks, inventories | Q-1, Q-2 | every content digest and state hash once (the one re-pin); new `fire_smoke` pin | yes |
+| F2 | Scorching behaviour | F1 | `fire_smoke` only | yes |
+| F3 | Burnout | Q-3 (no rule exists) | unknown | yes |
+| F4 | Fire AI plan, rule AI-1, harness cells | F2 | none | yes (`rts/src/Ai`) |
+| F-M | measurement against fixed bars | F4 | none | no |
+| F-U | PC-session hand-off notes | F2 | none | no |
+| F-A | art | Q-16 | none | no |
+
+### F0: the shot-fired hook (FC-1)
+
+Files: `Combat/IShotFiredHook.cs`, `Combat/CombatSystem.cs`, `Simulation.cs`, `specs/README.md`; tests `Sim.Tests/Combat/ShotFiredHookTests.cs`. Set-up: `CombatRig` with a test hook class (Id "test") that records (tick, attacker ID, target ID, target position, weapon definition ID) per call into a list.
+- SF-1 **Nothing moves:** every existing test passes unchanged, including the smoke, economy_smoke and earth_smoke pins and every trace pin (no hook is registered in any shipped match).
+- SF-2 A ranged shot with `hit_delay_ticks` 2 is recorded once, on its fire tick, with the target's position on that tick (the target walks away during the delay; the recorded position does not change); a melee hit once; two attackers firing on one tick are recorded in ascending attacker ID.
+- SF-3 Domes: a shell a dome absorbs in full is not recorded; a shell it absorbs in part is recorded once.
+- SF-4 Registration outside `OnMatchStart` throws; an empty or duplicate Id throws; two hooks ("a", "b") are called a then b for every shot.
+- SF-5 Hash: with one hook registered the state hash differs from the same match with none; renaming the hook changes it; the hook adds no entity, event or RNG draw (event list and RNG state equal with and without it).
+
+### F1: Fire data, `fire.json`, mechanic shell (the one re-pin; blocked by Q-1 and Q-2)
+
+Scope: the unit, research and faction files of section 3 under the IDs and names of the answered Q-2, each with comment lines (`Source: fire_faction.md <section>; placeholder`); every `fire.json` key of 2.7; `FireTuning` and its loader checks; the terrain comment of section 5; `"scorching"` in the faction comment ranges; `ScorchingMechanic` registered in `BuiltInMechanics` (`Id` "scorching", empty `OnTick`, registers nothing, `WriteHash` writing the two counts, 0 and 0); `rts/data/scripts/fire_smoke.json` (player 1 `fire`, trains the core and brawler frames and attacks so that brawler shots land; 2400 ticks; a seed the builder confirms is in no file on any `origin` branch, and never 20261128, 20261219 or 20261223). The fight settings already pin explicit unit lists (`fights.json`, `heldout.json`, `heldout2.json`, `roster_numbers_1.json` pin the 11 Skai and Water units, `earth_faction.json` the 16), so Fire units enter no existing sweep; check, do not assume.
+
+Tests (`Sim.Tests/Fire/FireDataTests.cs`):
+- F1-1 Data loads; `fire` has `mechanic_id` "scorching", the HQ of 3.1, 14 units (worker, five combat, HQ, seven buildings) unless Q-2 changes the count; research totals 50 c, 300 r, 75 s, equal to the other three trees.
+- F1-2 Each `FireTuning` check rejects a bad value naming file and key: a building in `scorch_units`; an unknown ID; an ID of a non-`scorching` faction; `scorch_boil_deep_remaining_depth` 0.5 (equal to the deep threshold) and 0.3 (0.3 x 256 is not whole); each range bound plus and minus one step.
+- F1-3 A match with a Fire player creates the mechanic and its hash writes two zero counts; a Skai-versus-Water match does not create it.
+- F1-4 The Fire static defence, complete, shoots an airborne Roc 6 tiles away; the flak frame's shot at an airborne Roc removes `12 x 1.0 x 1.1` = 13.2 (blast on armoured, fold) and at a grounded Roc 12.
+- F1-5 Skai, Water and Earth play unchanged except hashes: the `aggressive_s5` and `aggressive_s3` traces end on the same tick with the same winner; `--fights` with each pinned settings file (the five above) gives records identical to `main` ignoring `seed` and `state_hash`, and `hq_floor.jsonl` identical except added lines naming the Fire HQ or Fire attackers; `earth_smoke` ends on the same tick with the same outcome.
+- F1-6 `fire_smoke.json` runs twice to one pinned hash.
+- Inventory edits (extend, never loosen; the E1 report's table is the checklist): `DataLoaderTests` faction count 5 and unit count, health and speed bands (the capstone frame, 330 health and 1.8 tiles/s, is asserted exactly and skipped if outside the plain-unit band, as the Leviathan and Siege Beast are); `WallTests.W15`, `GateTests.G15`; `PrerequisiteTests.T10`; `ResearchTests.R15` (four equal trees); `SplashTests.A12` (brawler, artillery and capstone have blasts); `StructureMultiplierTests.B6`; the C3 test that only the Lancer sets `air_damage_multiplier` (the flak frame sets 1.1); `FightTests.Sweep_IsDeterministic` (Fire floor trials); `GroundingAbilityTests.D9` unchanged (Fire has no grounding).
+- Re-pins as E1 did (smoke, economy_smoke, earth_smoke, the `aggressive_s5` and `aggressive_s3` traces, `V2ReferenceHash`, the blind trace, `S3SelfTraceHash`, the ablation hashes, `GoldenFinalHash`, `NoSplashFightTests`, `tutorial_01`), each with old value, new value and cause; `HANDOFF_UNITY.md` and `STATUS.md` updated.
+
+### F2: Scorching (blocked by F1)
+
+Scope: all of section 2: the shot hook and speed modifier registered in `OnMatchStart`, the buffer, 8.1 to 8.4, hash, events, queries. Set-up unless stated: flat 32 x 32 test map, player 1 Fire (team 1) with a brawler frame, player 2 Skai or Water (team 2), shipped `fire.json`. Tests `Sim.Tests/Fire/ScorchingTests.cs`:
+- S-1 Conversions: duration 160 ticks and burn interval 20 ticks at 20 tps; 240 and 30 at 30 tps.
+- S-2 A brawler hit on an enemy standing at (10.5, 10.5) on tick T: after step 8 of T, tile (10, 10) is scorched, team 1, expiry T + 160; one `ground_scorched` with that tile. A core-frame shot scorches nothing. A Skai unit given a test weapon equal to the brawler's scorches nothing (not a Fire unit).
+- S-3 With `scorch_radius_tiles` 1 (test edit): the 9 tiles in ascending index; a wall, a footprint, a gate and a resource-field tile inside the square are skipped and not reported.
+- S-4 An artillery shell fully absorbed by a Shellback dome scorches nothing; a partly absorbed one scorches the target's tile.
+- S-5 A test scorching weapon that can hit air: a shot at an airborne flyer scorches nothing; at a grounded flyer it scorches the flyer's tile.
+- S-6 Fade: present at the end of T + 159, gone at T + 160 with one `scorch_faded`; a second hit on the tile at T + 100 moves the fade to T + 260.
+- S-7 Overwrite (Fire mirror, two teams, both brawlers hitting units on one tile on one tick): the tile belongs to the team of the attacker with the higher ID; swap the IDs and the other team wins.
+- S-8 Slow: an enemy ground unit on a team-1 tile moves `0.8 x` its speed (fold through `MovementSystem.StepLength`); own unit full speed; an airborne enemy flyer full speed; a grounded enemy flyer `0.8 x`; an enemy water unit on a scorched shallow tile `0.8 x` its water multiplier (boiling off; test sets `scorch_boils_water` false).
+- S-9 Burn: an enemy light unit at 100 health on a team-1 tile loses 1 on each tick with `tick % 20 == 0`, each with `UnitDamagedEvent` attacker `None`, and stops at 1; untouched: a structure, an HQ Rooted and Uprooted, a unit under construction, an invulnerable HQ, an own unit, an airborne flyer; an enemy worker is burned.
+- S-10 Burn and Attunement: an Earth unit burned ten times has no Attunement entry (`TryGetAttunement` false).
+- S-11 Boil: a shallow tile (0.25 deep, team 2) scorched becomes 0 with team None; a deep tile (0.75) becomes 0.25 with team 2; two requests on one deep tile in one tick leave it dry; with `scorch_boils_water` false nothing changes.
+- S-12 Pathing: scorching a dry tile leaves `TerrainGrid.Version` unchanged; boiling a shallow tile dry advances it once. The report states flow-field rebuilds in a 60 s `fire_smoke` run with Scorching on and with `scorch_units` emptied (information, the G-6 method).
+- S-13 Two runs equal at every hash tick; a brawler hit one tick later changes the next hash.
+- S-14 Hash coverage: flipping the scorched count, one tile's index, team or expiry changes the state hash and restores it when undone (the A-10 method, internal test access to the tile set).
+- S-15 Skai, Water and Earth pins unchanged (smoke, economy_smoke, earth_smoke, traces); `fire_smoke` re-pinned with the cause (hook and speed modifier registered; mechanic hash filled).
+
+### F3: Burnout (blocked by Q-3)
+
+Not specified: the design doc's rule is not in the repository. When it arrives, this spec gets a revision with a section 2b, its keys in `fire.json` (which moves the digest again, a second re-pin that F1 cannot avoid; Q-3 says so), its tests, and its AI use (lesson 2): either the package adds the AI rule that issues it, or its first line says the AI does not use it.
+
+### F4: Fire AI plan, rule AI-1, harness cells (blocked by F2; no Sim change)
+
+**Plan** (`fire` block, identical in `aggressive_s5.json` and the six candidate profiles `aggressive_s5_e`, `_kite`, `_mid`, `_s`, `_fp2`, `_rr`; every value a placeholder with its comment line):
+- `worker_unit` worker frame; `scout_unit` core frame; `supply_building` supply frame; `drop_off_building` drop-off frame.
+- `build_order`: production 1 at 0, supply 1 at 6, production 2 at 12, supply 2 at 16 (Earth's).
+- `composition`: brawler 60, flak 25, core 15, artillery 0, capstone 0 (the measured `fire_ai_mix` ratio 8 : 3 : 2). Lesson 1: after 8 enemy supply is seen this is 30 percent of the mix; it sets the opening army and the base the counter-mix adds to.
+- `min_anti_air_share` 0.35 and `anti_air_trigger_supply` 1 (AI-1 below): the mix always holds at least 35 percent anti-air weight once any enemy flyer is in the AI's enemy model (`fire_ai_mix` holds 38 percent).
+- `attack_tide_min` 0, `attack_tide_max` 1, `attack_tide_override_supply` 20; `support_units` {}; `support_needs` {}; `cycle_preference` as the Earth plan.
+- `openings` (variety; the developer wants a variety of tactics):
+  - `fire_standard`, weight 40: the plan's build order and composition; `handover_seconds` 300, `expand_at_seconds` 240, `early_expansion_seconds` 0, `attack_army_supply` 8, `attack_min_supply` 14 (copied from `water_standard`).
+  - `fire_pressure`, weight 30: production 1 at 0, supply 1 at 5, production 2 at 8, supply 2 at 16; composition brawler 70, core 30; handover 300, expand 300, early 0, attack 6 and 8 (timings of `water_grasper_pressure`).
+  - `fire_artillery_tech`, weight 30: production 1 at 0, supply 1 at 6, tech 1 at 12, supply 2 at 16; composition brawler 40, flak 25, artillery 20, core 15; handover 480, expand 240, early 0, attack 12 and 16 (timings of `water_leviathan_tech`; the artillery research is bought by rule RQ-1, `use_research` true in `aggressive_s5`).
+- No support units, no casts: Fire has no active ability (lesson 2); Scorching works through ordinary attacks.
+
+**Rule AI-1, anti-air floor** (new file `rts/src/Ai/AiAirFloor.cs`; called in `AiBrain` where `_composition` is set, about line 1276, on the mix or plan composition before `BudgetComposition`). Faction-plan keys, optional, absent means off, so every existing plan and trace is unchanged:
+- `min_anti_air_share`: fraction 0 to 0.9 (absent 0).
+- `anti_air_trigger_supply`: supply 0 to 200 (absent 1); 0 means the floor applies even before any flyer is seen.
+
+Algorithm, integers and `Fix64`, IDs in ordinal order. Input mix M (unit ID to weight), plan composition P, share s, trigger g. An ID is anti-air when its definition's weapon lists air in `can_target`. Let `E` = the enemy model's air army supply (sum over model entries whose definition layer is Air of count x supply, the same counts `AiCounter.Mix` reads), `T` = sum of M, `A` = sum of M over anti-air IDs.
+1. If s is 0, or E < g, or T is 0, or `FromInt(A) >= s x FromInt(T)`: return M unchanged.
+2. `D = CeilToInt((s x FromInt(T) - FromInt(A)) / (One - s))`, the weight to add so that `(A + D) / (T + D) >= s`.
+3. Basis: b_i = P[i] for anti-air IDs with P[i] above 0; if there are none, b_i = 1 for every anti-air unit of the faction's pool (`AiCounter.Pool`). B = sum of b.
+4. Each such ID gets `floor(D x b_i / B)` added (integer arithmetic); the remainder goes to the ID with the largest b_i, ties to the lowest ordinal ID.
+- Worked example (test AI-3): M = {brawler 1000, core 0, flak 0}, P = {brawler 60, flak 25, core 15}, s 0.35, one Roc in the model. T 1000, A 0, D = ceil(350 / 0.65) = ceil(538.46...) = 539; flak `floor(539 x 25 / 40)` = 336, core `floor(539 x 15 / 40)` = 202, remainder 1 to flak; result {brawler 1000, core 202, flak 337}, share 539 / 1539 = 0.3502.
+
+**Harness:** `tuning/harness_batch.json` `matchups` gains `earth_vs_fire`, `fire_vs_fire`, `fire_vs_skai`, `fire_vs_water` (ordinal order inside each pair; the file is outside the digest, as E4 showed).
+
+Tests (`Sim.Tests/Ai/AiFirePlanTests.cs`, `AiAirFloorTests.cs`):
+- AI-1 The `aggressive_s5` Skai-versus-Water trace and every Earth trace keep hash and end tick (no plan except Fire sets the new keys).
+- AI-2 `fire_vs_skai`, `fire_vs_water` and `earth_vs_fire` on `prototype_1v1` end decided within the time limit with fewer than 1 rejected command per 10 issued.
+- AI-3 The worked example above, exactly; and the same with `use_counter_mix` off (the floor reads the plan composition).
+- AI-4 Unchanged when: the keys are absent; s is 0; no enemy flyer is in the model and g is 1; the share is already met (M = {brawler 600, flak 250, core 150}, A 400 of 1000).
+- AI-5 Basis fallback: a plan with no anti-air weight above 0 spreads D equally over the pool's anti-air units, remainder to the lowest ordinal ID.
+- AI-6 Loader: `min_anti_air_share` 0.91 and -0.01 rejected naming the key; the `fire` block is present and equal in all seven profiles.
+- AI-7 Openings: the three Fire openings load; over 48 seeds each is drawn at least once (`AiOpeningTests` expectations extended).
+- Inventory edits (lesson 5): `SkirmishAiTests` profile faction count (4 for the seven profiles with Earth and Fire); `AiOpeningTests` expected opening strings; the batch report and median-cap tests that enumerate matchups.
+
+### F-M: measurement (no code; report `rts/docs/reports/fire_first/`)
+
+Settings `rts/data/scripts/fights/fire_faction.json` (outside the digest; **the builder creates it**, which E-M found missing for Earth): a copy of `earth_faction.json` with the five Fire combat units added to `units`, `fire_ai_mix` (8 brawler, 3 flak, 2 core) added to `compositions`, and flat 750, 1200 (held out) and 1500. Run after F4, so Scorching is on. Bars, **fixed now, before any run**:
+
+| ID | Pass when | Measured without Scorching (4.2) |
+| --- | --- | --- |
+| FB-1 | `fire_ai_mix` at 1500 against two sets of `skai_ai_mix`, two sets of `water_ai_mix` and one `earth_ai_mix`: each mean -0.35 to +0.35 | +0.34, -0.15, -0.26 |
+| FB-2 | brawler against Shellback at 1500: Fire wins both seats | +0.54 |
+| FB-3 | flak against Roc at 1500: mean +0.10 to +0.40 and Fire wins at least one seat | +0.30 |
+| FB-4 | rule 4 holds for all five Fire combat units at 1500 | holds |
+| FB-5 | no Fire attacker kills a Rooted HQ in under 15 s; the Rooted Fire HQ fails only against attackers that also fail against the Great Aerie | holds (lowest 17.4 s) |
+| FB-6 | Scorching is felt: the mean of the three FB-1 margins with shipped `fire.json` minus the same with `scorch_units` emptied (a scratch copy, not shipped) is at least +0.02 | not measurable before F2 |
+| FB-7 | **anti-air in the AI mix:** in `fire_vs_skai` (72 games), the share of Fire combat units trained that can target air, summed over all games, is at least 0.35, and at least 0.25 in at least 60 of the 72 games | not measurable before F4 |
+| FB-8 | **worker-line defence:** in `fire_vs_skai`, the median of Fire's `worker_losses` is at most 16 and the median of `worker_losses_pre_overrun` at most 4 (Earth E-M: median 32.5 workers lost, 6 before the overrun) | not measurable before F4 |
+| FB-9 | **not one-sided:** Fire wins between 12 and 60 of 72 games in `fire_vs_skai` and in `fire_vs_water` (Earth: 0 of 72 and 66 of 72) | not measurable before F4 |
+| FB-10 | **variety:** in each of `fire_vs_skai` and `fire_vs_water`, each of the three Fire openings is drawn in at least 10 of 72 games, and at least 0.9 of the games have distinct play signatures | not measurable before F4 |
+
+FB-7 to FB-10 are gates, unlike Earth's AI cells (Q-15): fight margins cannot pass them. AI games: `--balance --profile aggressive_s5 --maps prototype_1v1 --matchups fire_vs_skai,fire_vs_water --games 72`, then `earth_vs_fire --games 72` and `fire_vs_fire --games 24` (information only, no bar), a base seed the builder confirms appears in no file on any `origin` branch (the E-M check: `git grep -q -w <seed> <branch>` over every branch of `git branch -r`, with a positive control), never 20261128, 20261219, 20261223 or a spent seed. Information items, stated now: the trained mix by unit; the share of AI-1 floor activations per game (add a counter to the game summary only if it is free; otherwise infer from the trained mix); army supply at 180, 300 and 450 s; predictor accuracy on Fire pairs (`FightSim` and `FightPredictor` do not model Scorching, so they underrate the scorching frames); flow-field rebuilds per minute in `fire_vs_water`.
+
+One revision round is allowed: numbers only, the levers of 4.5 in order (and for FB-7 to FB-9: `min_anti_air_share`, then the plan composition, then the static defence's numbers), a new held-out army value; then the developer decides. Nothing is tuned between the first run and the report.
+
+### F-U: hand-off to the PC session (after F2)
+
+1. Fire in the skirmish faction list; cubes until models exist.
+2. Scorched tiles: an ember overlay per tile from `TryGetScorch` or `ground_scorched` and `scorch_faded`, tinted by the owning team, only where the local team sees the tile or has explored it (fog rules as floods).
+3. Burn: small damage numbers from `UnitDamagedEvent` with attacker `None` on a scorched tile; boiled water from `TerrainChangedEvent` (steam effect optional).
+4. Unit panel: for units in `scorch_units`, show `scorch_display_name` and `scorch_description` from `fire.json`; for the flak, "12, 13.2 against flyers" from `WeaponDefinition.AirDamageMultiplier` (never from a constant).
+5. Repeat the Unity-versus-headless hash check after F1 (every pin) and the `fire_smoke` check after F2.
+
+### F-A: art (nothing generated)
+
+Standing decision: no art generation in this work. Fire is "not yet drawn" (FD6); its concept art is scheduled for early access and needs a brief from the developer and the roster (Q-2, Q-16). Until then Unity shows cubes.
+
+---
+
+## Out of scope
+
+Burnout (Q-3); any unit, building or ability the design doc does not name; a Fire damage type (Q-17); writing `SurfaceState.Scorched` to the terrain (2); scorch from abilities or trails (Q-4); the AI avoiding enemy scorch or placing it on purpose; `FightSim` and `FightPredictor` modelling Scorching; maps other than `prototype_1v1` for AI evaluation (standing decision); a water flyer (standing decision); art.
