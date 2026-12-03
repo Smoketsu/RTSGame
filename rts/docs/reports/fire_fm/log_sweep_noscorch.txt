@@ -1,0 +1,82 @@
+fights 25/1800
+fights 50/1800
+fights 75/1800
+fights 100/1800
+fights 125/1800
+fights 150/1800
+fights 175/1800
+fights 200/1800
+fights 225/1800
+fights 250/1800
+fights 275/1800
+fights 300/1800
+fights 325/1800
+fights 350/1800
+fights 375/1800
+fights 400/1800
+fights 425/1800
+fights 450/1800
+fights 475/1800
+fights 500/1800
+fights 525/1800
+fights 550/1800
+fights 575/1800
+fights 600/1800
+fights 625/1800
+fights 650/1800
+fights 675/1800
+fights 700/1800
+fights 725/1800
+fights 750/1800
+fights 775/1800
+fights 800/1800
+fights 825/1800
+fights 850/1800
+fights 875/1800
+fights 900/1800
+fights 925/1800
+fights 950/1800
+fights 975/1800
+fights 1000/1800
+fights 1025/1800
+fights 1050/1800
+fights 1075/1800
+fights 1100/1800
+fights 1125/1800
+fights 1150/1800
+fights 1175/1800
+fights 1200/1800
+fights 1225/1800
+fights 1250/1800
+fights 1275/1800
+fights 1300/1800
+fights 1325/1800
+fights 1350/1800
+fights 1375/1800
+fights 1400/1800
+fights 1425/1800
+fights 1450/1800
+fights 1475/1800
+fights 1500/1800
+fights 1525/1800
+fights 1550/1800
+fights 1575/1800
+fights 1600/1800
+fights 1625/1800
+fights 1650/1800
+fights 1675/1800
+fights 1700/1800
+fights 1725/1800
+fights 1750/1800
+fights 1775/1800
+fights 1800/1800
+CHECK rule1_no_immunity PASS 75 targets checked
+CHECK rule2_multiplier_band FAIL drench/structure 0.25 below 0.5
+CHECK rule3_counter_margin FAIL skai.roc_rider loses to water.leviathan on flat: water.leviathan in seat 0 exchange ratio 11.2 above 3
+CHECK rule4_no_dominant_unit PASS no dominant unit
+CHECK rule4_every_unit_wins PASS every unit wins somewhere
+CHECK rule5_two_answers FAIL air (skai.roc_rider) against earth: 1 unit answers (earth.lancer), needs 1; 0 terrain answers (), needs 1 (non-purchase answers measured: terrain only)
+CHECK rule6_hq_floor FAIL skai skai.stormcaller x10 vs fire.caldera: 12.5 s, needs >= 15.0 s
+CHECK matchups_agree FAIL earth.bruiser: no entry in matchups.json
+FIGHTS fights=1800 decided=1786 draws=0 stalemates=13 unresolved=1 mismatched=266 checks_passed=3 of=8 dome_absorbed=13
+elapsed 150.1 s

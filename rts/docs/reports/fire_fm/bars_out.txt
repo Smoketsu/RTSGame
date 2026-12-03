@@ -1,0 +1,82 @@
+--- FB-1 fire_ai_mix at 1500 (each row: seat, margin, result, reason, mismatch)
+skai_ai_mix [(1, 0.365, 'seat1', 'eliminated', False), (0, 0.306, 'seat0', 'eliminated', False)] mean 0.336
+water_ai_mix [(1, -0.077, 'seat0', 'eliminated', False), (0, -0.372, 'seat1', 'eliminated', False)] mean -0.225
+earth_ai_mix [(1, -0.225, 'seat0', 'eliminated', False), (0, -0.197, 'seat1', 'eliminated', False)] mean -0.211
+  (not a bar) 750 skai_ai_mix [(1, 0.784, 'seat1', 'eliminated', True), (0, 0.797, 'seat0', 'eliminated', True)] mean 0.79
+  (not a bar) 750 water_ai_mix [(1, 0.758, 'seat1', 'eliminated', True), (0, 0.779, 'seat0', 'eliminated', True)] mean 0.768
+  (not a bar) 750 earth_ai_mix [(1, -0.225, 'seat0', 'eliminated', False), (0, -0.197, 'seat1', 'eliminated', False)] mean -0.211
+  (not a bar) 1200 skai_ai_mix [(1, 0.784, 'seat1', 'eliminated', True), (0, 0.797, 'seat0', 'eliminated', True)] mean 0.79
+  (not a bar) 1200 water_ai_mix [(1, -0.077, 'seat0', 'eliminated', False), (0, -0.372, 'seat1', 'eliminated', False)] mean -0.225
+  (not a bar) 1200 earth_ai_mix [(1, -0.225, 'seat0', 'eliminated', False), (0, -0.197, 'seat1', 'eliminated', False)] mean -0.211
+--- FB-2 slagfist vs shellback 1500
+[(0, 0.532, 'seat0', 'eliminated', False), (1, 0.569, 'seat1', 'eliminated', False)] mean 0.55
+--- FB-3 skyburner vs roc_rider 1500
+[(0, 0.294, 'seat0', 'eliminated', False), (1, 0.315, 'seat1', 'eliminated', False)] mean 0.304
+--- FB-4 (cross-faction pairs at 1500, not mismatched; wins = mean margin > 0, loses < 0)
+fire.ember_slinger WINS 9 LOSES 7 first win [('earth.guardian', 0.25)] first loss [('earth.bruiser', -0.27)]
+fire.slagfist WINS 9 LOSES 7 first win [('earth.bruiser', 0.27)] first loss [('earth.lancer', -0.31)]
+fire.skyburner WINS 5 LOSES 11 first win [('earth.bruiser', 0.38)] first loss [('earth.lancer', -0.42)]
+fire.magma_mortar WINS 8 LOSES 8 first win [('earth.bruiser', 0.34)] first loss [('earth.guardian', -0.14)]
+fire.pyroclast WINS 9 LOSES 7 first win [('earth.guardian', 0.0)] first loss [('earth.bruiser', -0.0)]
+--- FB-5 rooted-HQ trials (seconds to kill, 20 ticks per second; None = HQ survived)
+('earth', 'earth.bruiser', 15, 'fire.caldera', 17.9)
+('earth', 'earth.guardian', 10, 'fire.caldera', 54.0)
+('earth', 'earth.lancer', 15, 'fire.caldera', 20.7)
+('earth', 'earth.quarrier', 30, 'fire.caldera', 44.2)
+('earth', 'earth.sentinel', 15, 'fire.caldera', 29.5)
+('earth', 'earth.siege_beast', 7, 'fire.caldera', 28.0)
+('earth', 'earth_ai_mix', 13, 'fire.caldera', 21.65)
+('fire', 'fire.ember_slinger', 15, 'earth.titan', 32.7)
+('fire', 'fire.ember_slinger', 15, 'fire.caldera', 25.65)
+('fire', 'fire.ember_slinger', 15, 'skai.great_aerie', 23.35)
+('fire', 'fire.ember_slinger', 15, 'water.grand_shell', 28.85)
+('fire', 'fire.magma_mortar', 10, 'earth.titan', 27.3)
+('fire', 'fire.magma_mortar', 10, 'fire.caldera', 22.65)
+('fire', 'fire.magma_mortar', 10, 'skai.great_aerie', 21.45)
+('fire', 'fire.magma_mortar', 10, 'water.grand_shell', 27.1)
+('fire', 'fire.pyroclast', 7, 'earth.titan', 30.5)
+('fire', 'fire.pyroclast', 7, 'fire.caldera', 24.35)
+('fire', 'fire.pyroclast', 7, 'skai.great_aerie', 22.75)
+('fire', 'fire.pyroclast', 7, 'water.grand_shell', 28.3)
+('fire', 'fire.skyburner', 15, 'earth.titan', 22.35)
+('fire', 'fire.skyburner', 15, 'fire.caldera', 18.05)
+('fire', 'fire.skyburner', 15, 'skai.great_aerie', 17.4)
+('fire', 'fire.skyburner', 15, 'water.grand_shell', 21.25)
+('fire', 'fire.slagfist', 15, 'earth.titan', 26.85)
+('fire', 'fire.slagfist', 15, 'fire.caldera', 21.55)
+('fire', 'fire.slagfist', 15, 'skai.great_aerie', 19.8)
+('fire', 'fire.slagfist', 15, 'water.grand_shell', 24.8)
+('fire', 'fire.stoker', 30, 'earth.titan', 57.15)
+('fire', 'fire.stoker', 30, 'fire.caldera', 43.55)
+('fire', 'fire.stoker', 30, 'skai.great_aerie', 38.4)
+('fire', 'fire.stoker', 30, 'water.grand_shell', 48.3)
+('fire', 'fire_ai_mix', 13, 'earth.titan', 32.35)
+('fire', 'fire_ai_mix', 13, 'fire.caldera', 26.1)
+('fire', 'fire_ai_mix', 13, 'skai.great_aerie', 24.15)
+('fire', 'fire_ai_mix', 13, 'water.grand_shell', 30.15)
+('skai', 'skai.fledgling', 30, 'fire.caldera', 39.65)
+('skai', 'skai.roc_rider', 10, 'fire.caldera', 28.1)
+('skai', 'skai.stormcaller', 10, 'fire.caldera', 12.5)
+('skai', 'skai.talon_archer', 15, 'fire.caldera', 29.45)
+('skai', 'skai.thunderhead', 7, 'fire.caldera', 10.0)
+('skai', 'skai.windrunner', 30, 'fire.caldera', 15.15)
+('skai', 'skai_ai_mix', 14, 'fire.caldera', 21.45)
+('water', 'water.grasper', 15, 'fire.caldera', 18.85)
+('water', 'water.ink_lobber', 15, 'fire.caldera', 6.6)
+('water', 'water.leviathan', 7, 'fire.caldera', 3.0)
+('water', 'water.reef_runner', 30, 'fire.caldera', 15.45)
+('water', 'water.shellback', 10, 'fire.caldera', 33.05)
+('water', 'water.spoutling', 15, 'fire.caldera', 53.6)
+('water', 'water.tender', 30, 'fire.caldera', 44.2)
+('water', 'water_ai_mix', 12, 'fire.caldera', 21.0)
+all defenders: ['earth.titan', 'fire.caldera', 'skai.great_aerie', 'water.grand_shell']
+--- FB-6 scorch effect
+skai_ai_mix shipped 0.336 scorch_units empty 0.345 diff -0.009
+water_ai_mix shipped -0.225 scorch_units empty -0.152 diff -0.073
+earth_ai_mix shipped -0.211 scorch_units empty -0.258 diff 0.047
+mean of three differences -0.012
+--- FB-5 second clause: attackers under 15 s on the rooted Caldera, and the same attacker on the rooted Great Aerie
+skai.stormcaller 10 Caldera 12.5 Great Aerie 10.95 Grand Shell 13.45 Titan 15.15
+skai.thunderhead 7 Caldera 10.0 Great Aerie 8.4 Grand Shell 10.35 Titan 12.6
+water.ink_lobber 15 Caldera 6.6 Great Aerie 6.55 Grand Shell 7.55 Titan 9.0
+water.leviathan 7 Caldera 3.0 Great Aerie 3.0 Grand Shell 3.0 Titan 3.0
