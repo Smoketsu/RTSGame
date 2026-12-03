@@ -1,0 +1,26 @@
+// rts/docs/reports/fire_spec/frames.json: the measured Fire role frames of rts/docs/specs/fire_faction.md section 3, as scratch data (faction mechanic "none"), never loaded from rts/data; input of gen.py. Keys are the unit-file keys of rts/data/units (units: health points, tiles per second, supply, tiles, resource units, seconds, ticks, multipliers); every number is a placeholder. Frame IDs (fire.f_*) are role names, not unit names: section 3 of the spec says why.
+{
+ "name": "final",
+ "hq": "fire.f_hq",
+ "combat": ["fire.f_core", "fire.f_brawler", "fire.f_flak", "fire.f_artillery", "fire.f_capstone"],
+ "comps": [{"id": "fire_ai_mix", "units": {"fire.f_brawler": 8, "fire.f_flak": 3, "fire.f_core": 2}}],
+ "units": {
+  "fire.f_worker": {"max_health": 50, "speed_tiles_per_second": 2.2, "supply": 1, "radius_tiles": 0.35, "cost_common": 50, "cost_rare": 0, "build_seconds": 12, "can_gather": true, "armour_type": "light", "sight_range_tiles": 8,
+   "weapon": {"damage": 3, "damage_type": "kinetic", "range_tiles": 0.3, "cooldown_seconds": 1.0, "hit_delay_ticks": 0, "can_target": ["ground", "water"]}},
+  "fire.f_core": {"max_health": 100, "speed_tiles_per_second": 2.6, "supply": 2, "radius_tiles": 0.45, "cost_common": 100, "cost_rare": 0, "build_seconds": 20, "armour_type": "light", "sight_range_tiles": 9,
+   "weapon": {"damage": 9, "damage_type": "kinetic", "range_tiles": 5, "cooldown_seconds": 1.0, "hit_delay_ticks": 2, "can_target": ["ground", "water", "air"]}},
+  "fire.f_brawler": {"max_health": 135, "speed_tiles_per_second": 2.6, "supply": 2, "radius_tiles": 0.5, "cost_common": 125, "cost_rare": 0, "build_seconds": 22, "armour_type": "armoured", "sight_range_tiles": 8,
+   "weapon": {"damage": 10, "damage_type": "blast", "range_tiles": 1, "cooldown_seconds": 1.2, "hit_delay_ticks": 0, "splash_radius_tiles": 0.75, "structure_damage_multiplier": 0.5, "can_target": ["ground", "water"]}},
+  "fire.f_flak": {"max_health": 95, "speed_tiles_per_second": 2.4, "supply": 2, "radius_tiles": 0.4, "cost_common": 100, "cost_rare": 25, "build_seconds": 22, "armour_type": "light", "sight_range_tiles": 10,
+   "weapon": {"damage": 12, "damage_type": "blast", "range_tiles": 7, "cooldown_seconds": 1.0, "hit_delay_ticks": 2, "air_damage_multiplier": 1.1, "structure_damage_multiplier": 0.4, "can_target": ["ground", "water", "air"]}},
+  "fire.f_artillery": {"max_health": 95, "speed_tiles_per_second": 2.0, "supply": 3, "radius_tiles": 0.5, "cost_common": 150, "cost_rare": 40, "build_seconds": 30, "armour_type": "light", "sight_range_tiles": 10,
+   "weapon": {"damage": 32, "damage_type": "blast", "range_tiles": 8, "cooldown_seconds": 3.0, "hit_delay_ticks": 2, "splash_radius_tiles": 1.0, "structure_damage_multiplier": 0.5, "can_target": ["ground", "water"]}},
+  "fire.f_capstone": {"max_health": 330, "speed_tiles_per_second": 1.8, "supply": 4, "radius_tiles": 1.0, "cost_common": 300, "cost_rare": 80, "build_seconds": 60, "armour_type": "armoured", "sight_range_tiles": 11,
+   "weapon": {"damage": 30, "damage_type": "blast", "range_tiles": 6, "cooldown_seconds": 2.0, "hit_delay_ticks": 2, "splash_radius_tiles": 1.0, "structure_damage_multiplier": 0.5, "can_target": ["ground", "water"]}},
+  "fire.f_hq": {"max_health": 1600, "speed_tiles_per_second": 1.2, "supply": 0, "radius_tiles": 1.3, "cost_common": 0, "cost_rare": 0, "build_seconds": 60, "armour_type": "armoured", "sight_range_tiles": 12,
+   "hq": {"is_hq": true, "rooted_armour_type": "structure", "uprooted_armour_type": "armoured", "worker_unit": "fire.f_worker"},
+   "weapon": {"damage": 12, "damage_type": "kinetic", "range_tiles": 5, "cooldown_seconds": 1.0, "hit_delay_ticks": 2, "can_target": ["ground", "water", "air"]}},
+  "fire.f_forge": {"kind": "building", "max_health": 450, "speed_tiles_per_second": 0, "supply": 0, "radius_tiles": 0.5, "cost_common": 150, "cost_rare": 0, "build_seconds": 25,
+   "trains": ["fire.f_core", "fire.f_brawler", "fire.f_flak", "fire.f_artillery", "fire.f_capstone"], "footprint": 1, "provides_supply": 8, "armour_type": "structure", "sight_range_tiles": 8}
+ }
+}
