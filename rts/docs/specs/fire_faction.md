@@ -383,16 +383,19 @@ Outside the core:
 
 Every Sim package: Sonnet builder, then the `sim-reviewer` before merge. Default test set-up: `TestWorld.StartedEconomy()` (20 ticks/s), shipped tuning, test-local catalogs. "Fold" means the expected `Fix64` is computed in the test by the same operations in the same order. Each package's report lists every pin old to new with its cause, as `reports/earth_e1/README.md` does.
 
-| Package | What | Blocked by | Pins that move | Determinism review |
+| Package | What | Needs | Pins that move | Determinism review |
 | --- | --- | --- | --- | --- |
 | F0 | FC-1 shot hook | nothing | none | yes |
-| F1 | all Fire data, `fire.json`, mechanic shell, loader checks, inventories | Q-1, Q-2 | every content digest and state hash once (the one re-pin); new `fire_smoke` pin | yes |
-| F2 | Scorching behaviour | F1 | `fire_smoke` only | yes |
-| F3 | Burnout | Q-3 (no rule exists) | unknown | yes |
-| F4 | Fire AI plan, rule AI-1, harness cells | F2 | none | yes (`rts/src/Ai`) |
-| F-M | measurement against fixed bars | F4 | none | no |
-| F-U | PC-session hand-off notes | F2 | none | no |
-| F-A | art | Q-16 | none | no |
+| F1 | all Fire data (units, research, faction, every `fire.json` key including Burnout's), mechanic shell, loader checks, inventories | nothing (F0 may merge before or after) | every content digest and state hash once (**the one re-pin**); new `fire_smoke` pin | yes |
+| F2 | Scorching behaviour | F0, F1 | `fire_smoke` only | yes |
+| F3 | Burnout behaviour, command, codec, script parser | F2 | `fire_smoke` only | yes |
+| F4 | Fire AI plan, rule AI-1, generic ability path and rule BU, harness detectors and cells | F3 | none | yes (`rts/src/Ai`) |
+| F-P | playable-build check (headless) and the Unity hand-off list | F4 | none | no (no code) |
+| F-M | measurement against bars fixed now | F4 (runs alongside F-P) | none | no (no code) |
+| F-U | PC-session work (Unity) | F-P | none | no (Unity only) |
+| F-A | art | Q-16 (the developer) | none | no |
+
+**The playable build ships after F4 and F-P.** F-M's bars decide whether Fire is called balanced; they do not hold back the playable build. If F-M bars fail, the build still goes to the developer's playtest, with the failures listed in the F-M report and in `STATUS.md`.
 
 ### F0: the shot-fired hook (FC-1)
 
@@ -403,58 +406,76 @@ Files: `Combat/IShotFiredHook.cs`, `Combat/CombatSystem.cs`, `Simulation.cs`, `s
 - SF-4 Registration outside `OnMatchStart` throws; an empty or duplicate Id throws; two hooks ("a", "b") are called a then b for every shot.
 - SF-5 Hash: with one hook registered the state hash differs from the same match with none; renaming the hook changes it; the hook adds no entity, event or RNG draw (event list and RNG state equal with and without it).
 
-### F1: Fire data, `fire.json`, mechanic shell (the one re-pin; blocked by Q-1 and Q-2)
+### F1: Fire data, `fire.json`, mechanic shell (the one re-pin)
 
-Scope: the unit, research and faction files of section 3 under the IDs and names of the answered Q-2, each with comment lines (`Source: fire_faction.md <section>; placeholder`); every `fire.json` key of 2.7; `FireTuning` and its loader checks; the terrain comment of section 5; `"scorching"` in the faction comment ranges; `ScorchingMechanic` registered in `BuiltInMechanics` (`Id` "scorching", empty `OnTick`, registers nothing, `WriteHash` writing the two counts, 0 and 0); `rts/data/scripts/fire_smoke.json` (player 1 `fire`, trains the core and brawler frames and attacks so that brawler shots land; 2400 ticks; a seed the builder confirms is in no file on any `origin` branch, and never 20261128, 20261219 or 20261223). The fight settings already pin explicit unit lists (`fights.json`, `heldout.json`, `heldout2.json`, `roster_numbers_1.json` pin the 11 Skai and Water units, `earth_faction.json` the 16), so Fire units enter no existing sweep; check, do not assume.
+Scope: the unit, research and faction files of section 3, each with comment lines (`Source: fire_faction.md <section>; placeholder`, P-008 for names); **every** `fire.json` key of 2.7 **and 2b.7** (Burnout's keys land here even though F3 builds the behaviour, so Fire moves the content digest once); `FireTuning` and its loader checks (2.7, 2b.7); the terrain comment of section 5; `"scorching"` in the faction comment ranges; `ScorchingMechanic` registered in `BuiltInMechanics` (`Id` "scorching", empty `OnTick`, registers nothing, `WriteHash` writing the three counts 0, 0, 0 of 2.5); `rts/data/scripts/fire_smoke.json` (player 1 `fire`, player 2 `water`; trains Ember Slingers and Slagfists and attacks so that Slagfist blows land; 2400 ticks; a seed the builder confirms is in no file on any `origin` branch, and never 20261128, 20261219 or 20261223). The fight settings already pin explicit unit lists (`fights.json`, `heldout.json`, `heldout2.json`, `roster_numbers_1.json` pin the 11 Skai and Water units, `earth_faction.json` the 16), so Fire units enter no existing sweep; check, do not assume. No AI profile changes in F1 (the Fire plan is F4), so until F4 the Unity setup screen offers no AI profile for Fire.
 
 Tests (`Sim.Tests/Fire/FireDataTests.cs`):
-- F1-1 Data loads; `fire` has `mechanic_id` "scorching", the HQ of 3.1, 14 units (worker, five combat, HQ, seven buildings) unless Q-2 changes the count; research totals 50 c, 300 r, 75 s, equal to the other three trees.
-- F1-2 Each `FireTuning` check rejects a bad value naming file and key: a building in `scorch_units`; an unknown ID; an ID of a non-`scorching` faction; `scorch_boil_deep_remaining_depth` 0.5 (equal to the deep threshold) and 0.3 (0.3 x 256 is not whole); each range bound plus and minus one step.
-- F1-3 A match with a Fire player creates the mechanic and its hash writes two zero counts; a Skai-versus-Water match does not create it.
-- F1-4 The Fire static defence, complete, shoots an airborne Roc 6 tiles away; the flak frame's shot at an airborne Roc removes `12 x 1.0 x 1.1` = 13.2 (blast on armoured, fold) and at a grounded Roc 12.
-- F1-5 Skai, Water and Earth play unchanged except hashes: the `aggressive_s5` and `aggressive_s3` traces end on the same tick with the same winner; `--fights` with each pinned settings file (the five above) gives records identical to `main` ignoring `seed` and `state_hash`, and `hq_floor.jsonl` identical except added lines naming the Fire HQ or Fire attackers; `earth_smoke` ends on the same tick with the same outcome.
+- F1-1 Data loads; `fire` has `mechanic_id` "scorching", `hq_unit` `fire.caldera`, 14 units in the order of 3.1 then 3.2; research `fire.magma_mortar_plans` and `fire.pyroclast_plans` total 50 c, 300 r, 75 s, equal to the other three trees.
+- F1-2 Each `FireTuning` check rejects a bad value naming file and key: a building in `scorch_units`; an unknown ID; an ID of a non-`scorching` faction; `scorch_boil_deep_remaining_depth` 0.5 (equal to the deep threshold) and 0.3 (0.3 x 256 is not whole); in `burnout_units` a building, `fire.stoker` (can gather), `fire.caldera` (HQ), an unknown ID and `earth.bruiser`; `burnout_cooldown_seconds` 5 with `burnout_duration_seconds` 6; each range bound of every key in 2.7 and 2b.7 plus and minus one step.
+- F1-3 A match with a Fire player creates the mechanic and its hash writes three zero counts; a Skai-versus-Water match does not create it.
+- F1-4 A complete `fire.brazier` shoots an airborne Roc Rider 6 tiles away; a `fire.skyburner` shot at an airborne Roc Rider removes `12 x 1.0 x 1.1` = 13.2 (blast on armoured, fold) and at a grounded Roc Rider 12.
+- F1-5 Skai, Water and Earth play unchanged except hashes: the `aggressive_s5` and `aggressive_s3` traces end on the same tick with the same winner; `--fights` with each pinned settings file (the five above) gives records identical to `main` ignoring `seed` and `state_hash`, and `hq_floor.jsonl` identical except added lines naming `fire.caldera` or Fire attackers; `earth_smoke` ends on the same tick with the same outcome.
 - F1-6 `fire_smoke.json` runs twice to one pinned hash.
-- Inventory edits (extend, never loosen; the E1 report's table is the checklist): `DataLoaderTests` faction count 5 and unit count, health and speed bands (the capstone frame, 330 health and 1.8 tiles/s, is asserted exactly and skipped if outside the plain-unit band, as the Leviathan and Siege Beast are); `WallTests.W15`, `GateTests.G15`; `PrerequisiteTests.T10`; `ResearchTests.R15` (four equal trees); `SplashTests.A12` (brawler, artillery and capstone have blasts); `StructureMultiplierTests.B6`; the C3 test that only the Lancer sets `air_damage_multiplier` (the flak frame sets 1.1); `FightTests.Sweep_IsDeterministic` (Fire floor trials); `GroundingAbilityTests.D9` unchanged (Fire has no grounding).
+- Inventory edits (extend, never loosen; the E1 report's table is the checklist): `DataLoaderTests` faction count 5 and unit count, health and speed bands (`fire.pyroclast`, 330 health and 1.8 tiles/s, is asserted exactly and skipped if outside the plain-unit band, as the Leviathan and Siege Beast are); `WallTests.W15`, `GateTests.G15`; `PrerequisiteTests.T10`; `ResearchTests.R15` (four equal trees); `SplashTests.A12` (Slagfist, Magma Mortar and Pyroclast have blasts); `StructureMultiplierTests.B6`; the C3 test that only the Lancer sets `air_damage_multiplier` (the Skyburner sets 1.1); `FightTests.Sweep_IsDeterministic` (Fire floor trials); `GroundingAbilityTests.D9` unchanged (Fire has no grounding).
 - Re-pins as E1 did (smoke, economy_smoke, earth_smoke, the `aggressive_s5` and `aggressive_s3` traces, `V2ReferenceHash`, the blind trace, `S3SelfTraceHash`, the ablation hashes, `GoldenFinalHash`, `NoSplashFightTests`, `tutorial_01`), each with old value, new value and cause; `HANDOFF_UNITY.md` and `STATUS.md` updated.
 
-### F2: Scorching (blocked by F1)
+### F2: Scorching (needs F0 and F1)
 
-Scope: all of section 2: the shot hook and speed modifier registered in `OnMatchStart`, the buffer, 8.1 to 8.4, hash, events, queries. Set-up unless stated: flat 32 x 32 test map, player 1 Fire (team 1) with a brawler frame, player 2 Skai or Water (team 2), shipped `fire.json`. Tests `Sim.Tests/Fire/ScorchingTests.cs`:
+Scope: all of section 2: the shot hook and speed modifier registered in `OnMatchStart`, the buffer, 8.1 to 8.4, hash, events, queries. Set-up unless stated: flat 32 x 32 test map, player 1 Fire (team 1) with a `fire.slagfist`, player 2 Skai or Water (team 2), shipped `fire.json`. Tests `Sim.Tests/Fire/ScorchingTests.cs`:
 - S-1 Conversions: duration 160 ticks and burn interval 20 ticks at 20 tps; 240 and 30 at 30 tps.
-- S-2 A brawler hit on an enemy standing at (10.5, 10.5) on tick T: after step 8 of T, tile (10, 10) is scorched, team 1, expiry T + 160; one `ground_scorched` with that tile. A core-frame shot scorches nothing. A Skai unit given a test weapon equal to the brawler's scorches nothing (not a Fire unit).
+- S-2 A Slagfist blow on an enemy standing at (10.5, 10.5) on tick T: after step 8 of T, tile (10, 10) is scorched, team 1, expiry T + 160; one `ground_scorched` with that tile. An Ember Slinger shot scorches nothing. A Skai unit given a test weapon equal to the Slagfist's scorches nothing (not a Fire unit).
 - S-3 With `scorch_radius_tiles` 1 (test edit): the 9 tiles in ascending index; a wall, a footprint, a gate and a resource-field tile inside the square are skipped and not reported.
-- S-4 An artillery shell fully absorbed by a Shellback dome scorches nothing; a partly absorbed one scorches the target's tile.
+- S-4 A Magma Mortar shell fully absorbed by a Shellback dome scorches nothing; a partly absorbed one scorches the target's tile.
 - S-5 A test scorching weapon that can hit air: a shot at an airborne flyer scorches nothing; at a grounded flyer it scorches the flyer's tile.
 - S-6 Fade: present at the end of T + 159, gone at T + 160 with one `scorch_faded`; a second hit on the tile at T + 100 moves the fade to T + 260.
-- S-7 Overwrite (Fire mirror, two teams, both brawlers hitting units on one tile on one tick): the tile belongs to the team of the attacker with the higher ID; swap the IDs and the other team wins.
+- S-7 Overwrite (Fire mirror, two teams, both Slagfists hitting units on one tile on one tick): the tile belongs to the team of the attacker with the higher ID; swap the IDs and the other team wins.
 - S-8 Slow: an enemy ground unit on a team-1 tile moves `0.8 x` its speed (fold through `MovementSystem.StepLength`); own unit full speed; an airborne enemy flyer full speed; a grounded enemy flyer `0.8 x`; an enemy water unit on a scorched shallow tile `0.8 x` its water multiplier (boiling off; test sets `scorch_boils_water` false).
 - S-9 Burn: an enemy light unit at 100 health on a team-1 tile loses 1 on each tick with `tick % 20 == 0`, each with `UnitDamagedEvent` attacker `None`, and stops at 1; untouched: a structure, an HQ Rooted and Uprooted, a unit under construction, an invulnerable HQ, an own unit, an airborne flyer; an enemy worker is burned.
 - S-10 Burn and Attunement: an Earth unit burned ten times has no Attunement entry (`TryGetAttunement` false).
 - S-11 Boil: a shallow tile (0.25 deep, team 2) scorched becomes 0 with team None; a deep tile (0.75) becomes 0.25 with team 2; two requests on one deep tile in one tick leave it dry; with `scorch_boils_water` false nothing changes.
 - S-12 Pathing: scorching a dry tile leaves `TerrainGrid.Version` unchanged; boiling a shallow tile dry advances it once. The report states flow-field rebuilds in a 60 s `fire_smoke` run with Scorching on and with `scorch_units` emptied (information, the G-6 method).
-- S-13 Two runs equal at every hash tick; a brawler hit one tick later changes the next hash.
+- S-13 Two runs equal at every hash tick; a Slagfist blow one tick later changes the next hash.
 - S-14 Hash coverage: flipping the scorched count, one tile's index, team or expiry changes the state hash and restores it when undone (the A-10 method, internal test access to the tile set).
 - S-15 Skai, Water and Earth pins unchanged (smoke, economy_smoke, earth_smoke, traces); `fire_smoke` re-pinned with the cause (hook and speed modifier registered; mechanic hash filled).
 
-### F3: Burnout (blocked by Q-3)
+### F3: Burnout (needs F2)
 
-Not specified: the design doc's rule is not in the repository. When it arrives, this spec gets a revision with a section 2b, its keys in `fire.json` (which moves the digest again, a second re-pin that F1 cannot avoid; Q-3 says so), its tests, and its AI use (lesson 2): either the package adds the AI rule that issues it, or its first line says the AI does not use it.
+Scope: all of section 2b: `BurnoutState`, `BurnoutCommand`, `BurnoutCodec`, `BurnoutScriptParser`, `BurnoutEvents`; the queries; the damage modifier registered in `OnMatchStart`; the speed-modifier and shot-hook extensions; 8.5; the hash fields; codec and parser registration in `BuiltInMechanics` (and its summaries' lists of faction commands); the `Simulation.cs` header's step 2 list gains "burnout pays health and opens the caster's burst"; `fire_smoke.json` gains one `burnout` line (the first Slagfist the script trains, on a tick when it is in combat; the builder reads its entity ID from a trace and states it in the report). No tuning file changes: the keys are F1's. Set-up unless stated: as F2, a `fire.slagfist` of player 1 at (10.5, 10.5) at full health, cast by script at tick T. Tests `Sim.Tests/Fire/BurnoutTests.cs`:
+- B-1 Conversions: 120 and 600 ticks at 20 tps, 180 and 900 at 30 tps; with test tuning duration 6 s and cooldown 6 s, `ReadyTick == EndTick`.
+- B-2 Cast: accepted; health 135 to 101.25 (fold `135 - 135 x 0.25`); events in this order: `UnitDamagedEvent` (attacker `None`, damage 33.75, remaining 101.25), `BurnoutStartedEvent(T, slagfist, player 1, 33.75, T + 120, T + 600)`; `TryGetBurnout` gives (T + 120, T + 600).
+- B-3 Rejections, each reason exactly: an unknown ID `unknown_unit`; issuer player 2 `not_owner`; a `fire.stoker` `no_ability`; a Skai Windrunner issued by its owner `no_ability`; a match without a Fire player `no_ability`; a second cast at T + 1 and at T + 599 `on_cooldown`; at T + 600 accepted; health exactly 33.75 `insufficient_health`; health `33.75 + Fix64.Epsilon` accepted and leaves `Fix64.Epsilon`. A rejected command changes no health, entry or event besides the rejection. (`under_construction` cannot occur with shipped data: no listed unit is ever under construction; the check stays for order parity with `raise_ground`.)
+- B-4 Speed: a burning Slagfist walking on open ground moves `StepLength` folded with 1.3 last; from T + 120 at base speed; in a Fire mirror, a burning Slagfist on an enemy-scorched tile moves folded with 0.8 then 1.3.
+- B-5 Damage: a burning Slagfist's blow on a Pummeler removes the fold of `10 x table(blast, Pummeler armour) x 1.5` (other modifiers 1); a blow fired at T + 119 is multiplied, one at T + 120 is not. A burning Ember Slinger shot fired at T + 119 (hit delay 2) lands at T + 121 multiplied.
+- B-6 Splash: every victim of a burning Slagfist's blast takes the multiplied damage.
+- B-7 Scorch on strikes: a burning Ember Slinger's shot at a ground enemy scorches the target's tile for team 1; the same unit not burning scorches nothing; burning, at an airborne Roc Rider, nothing.
+- B-8 End: exactly one `burnout_ended` at T + 120; `TryGetBurnout` true at the end of T + 599 and false at the end of T + 600.
+- B-9 Death: the Slagfist killed at T + 50: its entry is gone at the end of that tick and no `burnout_ended` is reported.
+- B-10 Owner change: with the existing team hand-over test set-up (two players on team 1, the Fire player leaves and its units pass to a Water teammate), a burning Slagfist keeps its burst to T + 120; a `burnout` issued by the new owner is rejected `no_ability`.
+- B-11 Codec and script: round trip of `BurnoutCommand`; the reflection fixture over every `Command` subclass includes it; the command inventory test counts 24; the parser rejects an unknown key (`"target"`) and `unit` 0 with `DataValidationException`; `fire_smoke` recorded with `--record` gives `REPLAY OK` in `tools/ReplayCheck`.
+- B-12 Determinism: two runs equal at every hash tick; the cast one tick later changes the next hash.
+- B-13 Hash coverage: flipping the Burnout count, an entry's ID, `EndTick` or `ReadyTick` changes the state hash and restores it when undone (internal test access to the entries).
+- B-14 Pins: smoke, economy_smoke, earth_smoke and the traces unchanged; `fire_smoke` re-pinned once with the cause (damage modifier Id in the hash; the script's `burnout` line).
 
-### F4: Fire AI plan, rule AI-1, harness cells (blocked by F2; no Sim change)
+### F4: Fire AI plan, rule AI-1, ability use (rule BU), harness (needs F3; no Sim change)
 
-**Plan** (`fire` block, identical in `aggressive_s5.json` and the six candidate profiles `aggressive_s5_e`, `_kite`, `_mid`, `_s`, `_fp2`, `_rr`; every value a placeholder with its comment line):
-- `worker_unit` worker frame; `scout_unit` core frame; `supply_building` supply frame; `drop_off_building` drop-off frame.
-- `build_order`: production 1 at 0, supply 1 at 6, production 2 at 12, supply 2 at 16 (Earth's).
-- `composition`: brawler 60, flak 25, core 15, artillery 0, capstone 0 (the measured `fire_ai_mix` ratio 8 : 3 : 2). Lesson 1: after 8 enemy supply is seen this is 30 percent of the mix; it sets the opening army and the base the counter-mix adds to.
-- `min_anti_air_share` 0.35 and `anti_air_trigger_supply` 1 (AI-1 below): the mix always holds at least 35 percent anti-air weight once any enemy flyer is in the AI's enemy model (`fire_ai_mix` holds 38 percent).
+#### F4.1 Plan
+
+`fire` block, identical in `aggressive_s5.json` and the six candidate profiles `aggressive_s5_e`, `_kite`, `_mid`, `_s`, `_fp2`, `_rr`; every value a placeholder with its comment line:
+- `worker_unit` `fire.stoker`; `scout_unit` `fire.ember_slinger`; `supply_building` `fire.vent_stack`; `drop_off_building` `fire.slag_pit`.
+- `build_order`: `fire.plasma_forge` 1 at 0, `fire.vent_stack` 1 at 6, `fire.plasma_forge` 2 at 12, `fire.vent_stack` 2 at 16 (Earth's).
+- `composition`: `fire.slagfist` 60, `fire.skyburner` 25, `fire.ember_slinger` 15, `fire.magma_mortar` 0, `fire.pyroclast` 0 (the measured `fire_ai_mix` ratio 8 : 3 : 2). Lesson 1: after 8 enemy supply is seen this is 30 percent of the mix; it sets the opening army and the base the counter-mix adds to.
+- `min_anti_air_share` 0.35 and `anti_air_trigger_supply` 1 (AI-1 below).
 - `attack_tide_min` 0, `attack_tide_max` 1, `attack_tide_override_supply` 20; `support_units` {}; `support_needs` {}; `cycle_preference` as the Earth plan.
 - `openings` (variety; the developer wants a variety of tactics):
   - `fire_standard`, weight 40: the plan's build order and composition; `handover_seconds` 300, `expand_at_seconds` 240, `early_expansion_seconds` 0, `attack_army_supply` 8, `attack_min_supply` 14 (copied from `water_standard`).
-  - `fire_pressure`, weight 30: production 1 at 0, supply 1 at 5, production 2 at 8, supply 2 at 16; composition brawler 70, core 30; handover 300, expand 300, early 0, attack 6 and 8 (timings of `water_grasper_pressure`).
-  - `fire_artillery_tech`, weight 30: production 1 at 0, supply 1 at 6, tech 1 at 12, supply 2 at 16; composition brawler 40, flak 25, artillery 20, core 15; handover 480, expand 240, early 0, attack 12 and 16 (timings of `water_leviathan_tech`; the artillery research is bought by rule RQ-1, `use_research` true in `aggressive_s5`).
-- No support units, no casts: Fire has no active ability (lesson 2); Scorching works through ordinary attacks.
+  - `fire_pressure`, weight 30: Plasma Forge 1 at 0, Vent Stack 1 at 5, Plasma Forge 2 at 8, Vent Stack 2 at 16; composition Slagfist 70, Ember Slinger 30; handover 300, expand 300, early 0, attack 6 and 8 (timings of `water_grasper_pressure`).
+  - `fire_artillery_tech`, weight 30: Plasma Forge 1 at 0, Vent Stack 1 at 6, Magma Crucible 1 at 12, Vent Stack 2 at 16; composition Slagfist 40, Skyburner 25, Magma Mortar 20, Ember Slinger 15; handover 480, expand 240, early 0, attack 12 and 16 (timings of `water_leviathan_tech`; `fire.magma_mortar_plans` is bought by rule RQ-1, `use_research` true in `aggressive_s5`).
+- `abilities`: `{ "burnout": { "min_enemy_supply": 4, "engage_extra_tiles": 1.5, "min_health_after_fraction": 0.35, "max_commands_per_think": 4 } }` (F4.3).
 
-**Rule AI-1, anti-air floor** (new file `rts/src/Ai/AiAirFloor.cs`; called in `AiBrain` where `_composition` is set, about line 1276, on the mix or plan composition before `BudgetComposition`). Faction-plan keys, optional, absent means off, so every existing plan and trace is unchanged:
+#### F4.2 Rule AI-1, anti-air floor
+
+New file `rts/src/Ai/AiAirFloor.cs`; called in `AiBrain` where `_composition` is set (about line 1276), on the mix or plan composition before `BudgetComposition`. Faction-plan keys, optional, absent means off, so every existing plan and trace is unchanged:
 - `min_anti_air_share`: fraction 0 to 0.9 (absent 0).
 - `anti_air_trigger_supply`: supply 0 to 200 (absent 1); 0 means the floor applies even before any flyer is seen.
 
@@ -463,52 +484,115 @@ Algorithm, integers and `Fix64`, IDs in ordinal order. Input mix M (unit ID to w
 2. `D = CeilToInt((s x FromInt(T) - FromInt(A)) / (One - s))`, the weight to add so that `(A + D) / (T + D) >= s`.
 3. Basis: b_i = P[i] for anti-air IDs with P[i] above 0; if there are none, b_i = 1 for every anti-air unit of the faction's pool (`AiCounter.Pool`). B = sum of b.
 4. Each such ID gets `floor(D x b_i / B)` added (integer arithmetic); the remainder goes to the ID with the largest b_i, ties to the lowest ordinal ID.
-- Worked example (test AI-3): M = {brawler 1000, core 0, flak 0}, P = {brawler 60, flak 25, core 15}, s 0.35, one Roc in the model. T 1000, A 0, D = ceil(350 / 0.65) = ceil(538.46...) = 539; flak `floor(539 x 25 / 40)` = 336, core `floor(539 x 15 / 40)` = 202, remainder 1 to flak; result {brawler 1000, core 202, flak 337}, share 539 / 1539 = 0.3502.
+- Worked example (test AI-3): M = {slagfist 1000, ember_slinger 0, skyburner 0}, P = {slagfist 60, skyburner 25, ember_slinger 15}, s 0.35, one Roc Rider in the model. T 1000, A 0, D = ceil(350 / 0.65) = ceil(538.46...) = 539; Skyburner `floor(539 x 25 / 40)` = 336, Ember Slinger `floor(539 x 15 / 40)` = 202, remainder 1 to the Skyburner; result {ember_slinger 202, skyburner 337, slagfist 1000}, share 539 / 1539 = 0.3502.
 
-**Harness:** `tuning/harness_batch.json` `matchups` gains `earth_vs_fire`, `fire_vs_fire`, `fire_vs_skai`, `fire_vs_water` (ordinal order inside each pair; the file is outside the digest, as E4 showed).
+#### F4.3 Ability use: one generic path, per-faction data
 
-Tests (`Sim.Tests/Ai/AiFirePlanTests.cs`, `AiAirFloorTests.cs`):
+**Compatibility with `specs/ai_earth_abilities.md`.** That spec (written in parallel) gives the AI Earth's abilities by the same mechanism. The pieces below are the shared path; Earth adds its kinds to the same view list, the same intent switch and the same plan block. If `ai_earth_abilities.md` is merged first and names a piece differently, F4 uses its names and keeps only the Burnout parts (chooser, keys, tests); the coordinator reconciles the two specs before F4 starts. Whichever lands second adds its kinds; neither renumbers the other's.
+
+**View** (`AiWorldView.cs`; a plumbing file, its header extended to name `Rts.Sim.Factions.Fire`):
+- New `AiAbilityView` (sealed, immutable): `Kind` (string; the command kind, for example "burnout"), `ReadyTick` (int, ticks, 0 upward: the first tick a cast is accepted; 0 when ready now), `HealthCost` (`Fix64`, health points, 0 upward: what one cast takes from the caster; 0 for abilities without a health cost).
+- `AiUnitView.Abilities` (`IReadOnlyList<AiAbilityView>`, ordinal by `Kind`): own units only; empty for enemies and for the synthetic pending-order views; a new optional constructor parameter at the end, so existing callers compile unchanged.
+- Filled for each own unit: when `sim.Mechanics` holds `ScorchingMechanic.MechanicId` and `CanBurnout(sim, unit)`: one entry `("burnout", TryGetBurnout(unit.Id, out _, out r) ? r : 0, BurnoutHealthCost(unit))`. Own-team information only, so no fog leak.
+
+**Intent** (`AiIntent.cs`; the other plumbing file, header extended likewise): `AiIntentKind.UseAbility`, appended as the next free value (the enum is never persisted or hashed). `AiIntent.UseAbility(string kind, EntityId unit, FixVec2 point, EntityId target)`: the kind travels in `DefinitionId`. `ToCommand`: `switch` on the kind (ordinal string compare): `"burnout"` gives `new BurnoutCommand(tick, issuer, sequence, Unit)`; any other kind throws `InvalidOperationException` naming it.
+
+**Profile** (`AiProfile.cs`): optional plan key `abilities`, an object keyed by command kind; absent means the AI casts no faction ability for that faction. F4 accepts the kind `burnout` only (another kind is a parse error naming the key path, until `ai_earth_abilities.md` adds its kinds). `abilities.burnout` has exactly these keys (`RejectUnknownKeys`), each with the house comment line:
+
+| Key | Unit | Range | Value |
+| --- | --- | --- | --- |
+| `min_enemy_supply` | supply | 1 to 200 | 4 (placeholder; two Pummelers, as `wave_min_enemy_supply`) |
+| `engage_extra_tiles` | tiles (Fix64) | 0 to 10 | 1.5 (placeholder) |
+| `min_health_after_fraction` | fraction of maximum health (Fix64) | 0.1 to 0.95 | 0.35 (placeholder) |
+| `max_commands_per_think` | commands | 0 to 40 | 4 (placeholder) |
+
+Comment line example: `// Rule BU: a unit casts Burnout only if its health after paying is at least this share of its maximum health. Unit: fraction of maximum health. Range: 0.1 to 0.95. Source: rts/docs/specs/fire_faction.md F4.3; placeholder.`
+
+**Switch: the plan block, not `use_casts`** (decided by coordinator, 3 Dec). `aggressive_s5`, which the Unity setup screen offers first for each faction (`SkirmishSetup.FirstProfile`, ordinal profile order), has `use_casts` false; turning it on would change Skai and Water play and move the `aggressive_s5` trace. A per-plan block turns Burnout on for Fire alone and moves no pin.
+
+**Rule AB (ability use)** in `AiBrain.Army()`, immediately after the `use_casts` block (rules CG, CW) and before `use_wall_breach`: for each kind in the own plan's `abilities`, ordinal, run that kind's rule. F4 has one: BU.
+
+**Rule BU (Burnout).** Helper `AiAbilities.ChooseBurnout(AiWorldView view, AiUnitView caster, AiBurnoutUse use) -> bool` (`public static`, pure; `AiBurnoutUse` holds the four keys):
+1. The caster has an `Abilities` entry of kind "burnout", a weapon, and is not under construction.
+2. **Never suicidal:** `caster.Health - entry.HealthCost >= use.MinHealthAfterFraction x caster.Definition.MaxHealth` (Fix64; the right side is above 0, so the Sim's `insufficient_health` never fires on a decision made this think unless the unit is hit before the command applies).
+3. **Engaged:** score = total `view.SupplyOf(foe.Definition)` over `view.VisibleEnemies` (ascending ID) with `foe.IsArmy`, `caster.Definition.Weapon.CanTarget(foe.Layer)`, and `(foe.Position - caster.Position).LengthSquared() <= reach x reach`, where `reach = Weapon.RangeTiles + use.EngageExtraTiles`. Return `score >= use.MinEnemySupply`.
+
+In the brain: for each own unit, ascending ID: skip it if it is in `_memory.FallenBack` (a retreating, hurt unit does not spend health), or its entry is not ready (`AbilityReady(entry.ReadyTick)`, the existing command-delay rule); if `ChooseBurnout` is true and `Emit(AiIntent.UseAbility("burnout", caster.Id, caster.Position, EntityId.None))` succeeds, count it; stop at `max_commands_per_think`. A cast does not add the unit to `_controlled` (it keeps its orders). No random draw; the brain names no faction or unit.
+
+**When it fires, in view terms:** an own Burnout unit that is ready, not falling back and healthy enough sees at least 4 supply of enemy army it can shoot within its weapon range plus 1.5 tiles.
+
+**Harness.** The two detectors of section 5 (`scorching`, `burnout`); `tuning/harness_batch.json` `matchups` gains `earth_vs_fire`, `fire_vs_fire`, `fire_vs_skai`, `fire_vs_water` (ordinal order inside each pair; the file is outside the digest, as E4 showed).
+
+#### F4.4 Tests
+
+`Sim.Tests/Ai/AiFirePlanTests.cs`, `AiAirFloorTests.cs`, `AiFireAbilityTests.cs`. Ability scenes: real `greybox_1v1` simulations as `AiMechanicTests` (flat at height 1 for x 14 to 33, y 15 to 19), units spawned by script, `AiBrain.Decide` on the view, profile `aggressive_s5` with the F4 Fire plan, P0 Fire, P1 Water unless stated.
 - AI-1 The `aggressive_s5` Skai-versus-Water trace and every Earth trace keep hash and end tick (no plan except Fire sets the new keys).
-- AI-2 `fire_vs_skai`, `fire_vs_water` and `earth_vs_fire` on `prototype_1v1` end decided within the time limit with fewer than 1 rejected command per 10 issued.
-- AI-3 The worked example above, exactly; and the same with `use_counter_mix` off (the floor reads the plan composition).
-- AI-4 Unchanged when: the keys are absent; s is 0; no enemy flyer is in the model and g is 1; the share is already met (M = {brawler 600, flak 250, core 150}, A 400 of 1000).
+- AI-2 `fire_vs_skai`, `fire_vs_water`, `earth_vs_fire` and `fire_vs_fire` on `prototype_1v1` (seed 20261026, the E4 single-game seed; 2400 s limit) each end decided within the limit with 0 rejected commands, and the Fire player (each Fire player in the mirror) has at least one `burnout_started` and one `ground_scorched` event.
+- AI-3 The worked example of F4.2, exactly; and the same with `use_counter_mix` off (the floor reads the plan composition).
+- AI-4 Unchanged when: the keys are absent; s is 0; no enemy flyer is in the model and g is 1; the share is already met (M = {slagfist 600, skyburner 250, ember_slinger 150}, A 400 of 1000).
 - AI-5 Basis fallback: a plan with no anti-air weight above 0 spreads D equally over the pool's anti-air units, remainder to the lowest ordinal ID.
 - AI-6 Loader: `min_anti_air_share` 0.91 and -0.01 rejected naming the key; the `fire` block is present and equal in all seven profiles.
 - AI-7 Openings: the three Fire openings load; over 48 seeds each is drawn at least once (`AiOpeningTests` expectations extended).
-- Inventory edits (lesson 5): `SkirmishAiTests` profile faction count (4 for the seven profiles with Earth and Fire); `AiOpeningTests` expected opening strings; the batch report and median-cap tests that enumerate matchups.
+- BU-1 **Casts:** Slagfist at (18.5, 17.5) at full health; visible P1 Pummelers at (19.5, 17.5) and (20.5, 17.5) (4 supply within reach 2.5). Decide emits `UseAbility("burnout", slagfist, (18.5, 17.5), None)`; after the scheduled step, `BurnoutStartedEvent` for the Slagfist and no rejection.
+- BU-2 **Below the bar:** only the first Pummeler (2 supply): no cast.
+- BU-3 **Out of reach:** Pummelers at (21.5, 17.5) and (22.5, 17.5) (3 and 4 tiles, reach 2.5): no cast.
+- BU-4 **Never suicidal:** BU-1 with the Slagfist at 80 health (80 - 33.75 = 46.25, below the fold of 0.35 x 135): no cast; at 82 health: cast.
+- BU-5 **Cooldown:** after BU-1's cast, the next think emits no cast and the Slagfist's `Abilities` entry has `ReadyTick` = cast tick + 600.
+- BU-6 **Layer:** Slagfist with two airborne Roc Riders adjacent (6 supply it cannot target): no cast; a `fire.skyburner` in its place with the Roc Riders at 7 tiles (reach 8.5): cast.
+- BU-7 **Fog:** BU-1's Pummelers placed where P0 does not see them (beyond sight, as M1-3): no cast.
+- BU-8 **Falling back:** BU-1 with the Slagfist in `FallenBack`: no cast.
+- BU-9 **Cap:** six ready Slagfists in BU-1's situation with `max_commands_per_think` 4: four casts, the four lowest IDs.
+- BU-10 **Off:** the `fire` plan without `abilities`: no `UseAbility` intent, and the intents equal those with the block present minus the casts. A Skai or Water plan never emits `UseAbility` (their units have no `Abilities` entries).
+- BU-11 **View:** an own Slagfist's `Abilities` is `[("burnout", 0, 33.75)]`; an own Stoker's and every enemy view's is empty; after a cast it holds the ready tick.
+- BU-12 **Parse and determinism:** an unknown kind under `abilities`, an unknown key under `burnout`, and each range bound plus and minus one step are rejected naming the key path; BU-1 twice from scratch gives identical intent lists.
+- Inventory edits (lesson 5): `SkirmishAiTests` profile faction count (4 for the seven profiles with Earth and Fire); `AiOpeningTests` expected opening strings; the batch report and median-cap tests that enumerate matchups; the mechanic-detector inventory test (two new detectors).
+
+### F-P: playable-build check (headless; no code; report `rts/docs/reports/fire_playable/README.md`)
+
+Runs after F4 on `main` with F0 to F4 merged, Release build of `rts/tools/BalanceHarness`. Sonnet builder. A failure of P-1 to P-3 is a bug: it goes back to the package that caused it and blocks the hand-off; F-M results do not.
+- P-1 **`fire_smoke`:** `--script rts/data/scripts/fire_smoke.json` runs twice to the same `STATE_HASH=`, equal to the F3 pin; its trace shows 0 rejected commands and at least one each of `ground_scorched`, `burnout_started` and `burnout_ended`.
+- P-2 **One AI game per Fire matchup:** `earth_vs_fire`, `fire_vs_fire`, `fire_vs_skai`, `fire_vs_water` on `prototype_1v1`, `aggressive_s5` on both sides, seed 20261026, `--max-game-seconds 2400`, `--trace`. Pass: each game is decided within the limit, with 0 rejected commands (the trace's `rejected=` column summed), and each Fire player casts Burnout at least once and scorches at least once (the `burnout` and `scorching` detector counts in the summary). Report table as `reports/earth_e4/README.md`: game, result, end tick, issued, rejected, Fire trained by unit, Burnout casts, scorch events, state hash. (These are the AI-2 games; F-P records them in a report, AI-2 pins them in a test.)
+- P-3 **Replay:** the `fire_vs_water` game recorded with `--record` gives `REPLAY OK` in `tools/ReplayCheck`.
+- P-4 **Hand-off:** writes the F-U list below into `rts/docs/HANDOFF_UNITY.md` (section "Fire for the PC session (F-U)") with the current hashes (smoke, economy_smoke, earth_smoke, fire_smoke), and updates `STATUS.md`: "Fire playable headless; Unity hand-off ready".
 
 ### F-M: measurement (no code; report `rts/docs/reports/fire_first/`)
 
-Settings `rts/data/scripts/fights/fire_faction.json` (outside the digest; **the builder creates it**, which E-M found missing for Earth): a copy of `earth_faction.json` with the five Fire combat units added to `units`, `fire_ai_mix` (8 brawler, 3 flak, 2 core) added to `compositions`, and flat 750, 1200 (held out) and 1500. Run after F4, so Scorching is on. Bars, **fixed now, before any run**:
+Settings `rts/data/scripts/fights/fire_faction.json` (outside the digest; **the builder creates it**, which E-M found missing for Earth): a copy of `earth_faction.json` with the five Fire combat units added to `units`, `fire_ai_mix` (8 Slagfist, 3 Skyburner, 2 Ember Slinger) added to `compositions`, and flat 750, 1200 (held out) and 1500. Run after F4, so Scorching is on (Burnout is not in fights: the fight tool issues no commands). **These bars gate calling Fire balanced; they do not gate the playable build** (section 6 opening). Bars, **fixed now, before any run** (unchanged from revision 1 apart from unit names and the added FB-11):
 
 | ID | Pass when | Measured without Scorching (4.2) |
 | --- | --- | --- |
 | FB-1 | `fire_ai_mix` at 1500 against two sets of `skai_ai_mix`, two sets of `water_ai_mix` and one `earth_ai_mix`: each mean -0.35 to +0.35 | +0.34, -0.15, -0.26 |
-| FB-2 | brawler against Shellback at 1500: Fire wins both seats | +0.54 |
-| FB-3 | flak against Roc at 1500: mean +0.10 to +0.40 and Fire wins at least one seat | +0.30 |
+| FB-2 | Slagfist against Shellback at 1500: Fire wins both seats | +0.54 |
+| FB-3 | Skyburner against Roc Rider at 1500: mean +0.10 to +0.40 and Fire wins at least one seat | +0.30 |
 | FB-4 | rule 4 holds for all five Fire combat units at 1500 | holds |
-| FB-5 | no Fire attacker kills a Rooted HQ in under 15 s; the Rooted Fire HQ fails only against attackers that also fail against the Great Aerie | holds (lowest 17.4 s) |
+| FB-5 | no Fire attacker kills a Rooted HQ in under 15 s; the Rooted Caldera fails only against attackers that also fail against the Great Aerie | holds (lowest 17.4 s) |
 | FB-6 | Scorching is felt: the mean of the three FB-1 margins with shipped `fire.json` minus the same with `scorch_units` emptied (a scratch copy, not shipped) is at least +0.02 | not measurable before F2 |
 | FB-7 | **anti-air in the AI mix:** in `fire_vs_skai` (72 games), the share of Fire combat units trained that can target air, summed over all games, is at least 0.35, and at least 0.25 in at least 60 of the 72 games | not measurable before F4 |
 | FB-8 | **worker-line defence:** in `fire_vs_skai`, the median of Fire's `worker_losses` is at most 16 and the median of `worker_losses_pre_overrun` at most 4 (Earth E-M: median 32.5 workers lost, 6 before the overrun) | not measurable before F4 |
 | FB-9 | **not one-sided:** Fire wins between 12 and 60 of 72 games in `fire_vs_skai` and in `fire_vs_water` (Earth: 0 of 72 and 66 of 72) | not measurable before F4 |
 | FB-10 | **variety:** in each of `fire_vs_skai` and `fire_vs_water`, each of the three Fire openings is drawn in at least 10 of 72 games, and at least 0.9 of the games have distinct play signatures | not measurable before F4 |
+| FB-11 | **Burnout is used:** in each of `fire_vs_skai` and `fire_vs_water`, the `burnout` detector's use share is at least 0.9 of Fire slot-games and the median Burnout casts per Fire slot-game is at least 3; no game has an `insufficient_health` rejection | not measurable before F4 |
 
-FB-7 to FB-10 are gates, unlike Earth's AI cells (Q-15): fight margins cannot pass them. AI games: `--balance --profile aggressive_s5 --maps prototype_1v1 --matchups fire_vs_skai,fire_vs_water --games 72`, then `earth_vs_fire --games 72` and `fire_vs_fire --games 24` (information only, no bar), a base seed the builder confirms appears in no file on any `origin` branch (the E-M check: `git grep -q -w <seed> <branch>` over every branch of `git branch -r`, with a positive control), never 20261128, 20261219, 20261223 or a spent seed. Information items, stated now: the trained mix by unit; the share of AI-1 floor activations per game (add a counter to the game summary only if it is free; otherwise infer from the trained mix); army supply at 180, 300 and 450 s; predictor accuracy on Fire pairs (`FightSim` and `FightPredictor` do not model Scorching, so they underrate the scorching frames); flow-field rebuilds per minute in `fire_vs_water`.
+AI games: `--balance --profile aggressive_s5 --maps prototype_1v1 --matchups fire_vs_skai,fire_vs_water --games 72`, then `earth_vs_fire --games 72` and `fire_vs_fire --games 24` (information only, no bar), a base seed the builder confirms appears in no file on any `origin` branch (the E-M check: `git grep -q -w <seed> <branch>` over every branch of `git branch -r`, with a positive control), never 20261128, 20261219, 20261223, 20261026 or a spent seed. Information items, stated now: the trained mix by unit; the share of AI-1 floor activations per game (add a counter to the game summary only if it is free; otherwise infer from the trained mix); army supply at 180, 300 and 450 s; Burnout casts per game by unit type and the health they cost; predictor accuracy on Fire pairs (`FightSim` and `FightPredictor` model neither Scorching nor Burnout, so they underrate Fire); flow-field rebuilds per minute in `fire_vs_water`.
 
-One revision round is allowed: numbers only, the levers of 4.5 in order (and for FB-7 to FB-9: `min_anti_air_share`, then the plan composition, then the static defence's numbers), a new held-out army value; then the developer decides. Nothing is tuned between the first run and the report.
+One revision round is allowed: numbers only, the levers of 4.5 in order (for FB-7 to FB-9: `min_anti_air_share`, then the plan composition, then the Brazier's numbers; for FB-11: `min_enemy_supply`, then `min_health_after_fraction`; for Burnout's strength, if FB-9 fails one-sided: `burnout_damage_multiplier`, then `burnout_health_cost_fraction`), a new held-out army value; then the developer decides at the playtest. Nothing is tuned between the first run and the report.
 
-### F-U: hand-off to the PC session (after F2)
+### F-U: hand-off to the PC session (Unity work; after F-P)
 
-1. Fire in the skirmish faction list; cubes until models exist.
-2. Scorched tiles: an ember overlay per tile from `TryGetScorch` or `ground_scorched` and `scorch_faded`, tinted by the owning team, only where the local team sees the tile or has explored it (fog rules as floods).
-3. Burn: small damage numbers from `UnitDamagedEvent` with attacker `None` on a scorched tile; boiled water from `TerrainChangedEvent` (steam effect optional).
-4. Unit panel: for units in `scorch_units`, show `scorch_display_name` and `scorch_description` from `fire.json`; for the flak, "12, 13.2 against flyers" from `WeaponDefinition.AirDamageMultiplier` (never from a constant).
-5. Repeat the Unity-versus-headless hash check after F1 (every pin) and the `fire_smoke` check after F2.
+Unity work belongs to the PC session. F-P writes this list into `HANDOFF_UNITY.md`; the cloud sessions build none of it.
+1. **Fire in the skirmish setup:** automatic from data (`SkirmishSetup` lists every faction with an HQ, and `aggressive_s5` is the first profile with a `fire` plan, so an AI slot gets it). Check only. Cubes until models exist (F-A).
+2. **Burnout button** on the command card when the selection holds own units with `CanBurnout`: one `burnout` command per such selected unit (no targeting; ascending entity ID), with a hotkey of the PC session's choice. Label and tooltip from `burnout_display_name` and `burnout_description` in `fire.json`; the tooltip shows the cost from `BurnoutHealthCost` (never a constant). Disabled, with the reason, when no selected unit could cast: cooldown left from `TryGetBurnout` (ready tick minus current tick, shown in seconds), or "not enough health" when `Health <= BurnoutHealthCost`.
+3. **Burning look:** a flame or glow on a unit from `burnout_started` until `burnout_ended` (or while `TryGetBurnout` end tick is after the current tick), only where the local team sees the unit.
+4. **`RejectionTexts.cs`:** `insufficient_health` "Not enough health to burn out" (`on_cooldown` and `no_ability` already have entries).
+5. **Scorched tiles:** an ember overlay per tile from `TryGetScorch` or `ground_scorched` and `scorch_faded`, tinted by the owning team, only where the local team sees the tile or has explored it (fog rules as floods).
+6. **Burn:** small damage numbers from `UnitDamagedEvent` with attacker `None` on a scorched tile; boiled water from `TerrainChangedEvent` (steam effect optional).
+7. **Unit panel:** for units in `scorch_units`, show `scorch_display_name` and `scorch_description`; for the Skyburner, "12, 13.2 against flyers" from `WeaponDefinition.AirDamageMultiplier` (never from a constant).
+8. **Hash checks:** the Unity-versus-headless check after F1 (every pin), and `fire_smoke` after F3 (`--script rts/data/scripts/fire_smoke.json`).
+9. **Playtest note:** the AI casts Burnout and scorches with no Unity work; the developer can watch an AI Fire player use both.
 
 ### F-A: art (nothing generated)
 
-Standing decision: no art generation in this work. Fire is "not yet drawn" (FD6); its concept art is scheduled for early access and needs a brief from the developer and the roster (Q-2, Q-16). Until then Unity shows cubes.
+Standing decision: no art generation without the developer. Fire is "not yet drawn" (FD6); its concept art needs a brief from the developer. P-008's names and one-line identities are the input for that brief. Until then Unity shows cubes (Q-16, open).
 
 ---
 
