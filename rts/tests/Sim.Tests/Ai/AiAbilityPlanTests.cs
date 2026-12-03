@@ -112,10 +112,10 @@ namespace Rts.Sim.Tests.Ai
                 if (text[end] == ',') { end++; }
                 text = text.Substring(0, start) + text.Substring(end);
             }
-            // The earth plan's support_needs line is the anchor (the earth plan is the last plan, so the last occurrence).
+            // The earth plan's support_needs line is the anchor (the last occurrence before the fire plan, which follows the earth plan since package F4).
             const string anchor = "\"support_needs\": {},";
             // Position of the anchor. Range: an index in the text.
-            int at = text.LastIndexOf(anchor, StringComparison.Ordinal);
+            int at = text.LastIndexOf(anchor, text.IndexOf("\"fire\": {", StringComparison.Ordinal), StringComparison.Ordinal);
             Assert.That(at, Is.GreaterThan(0));
             return text.Substring(0, at + anchor.Length) + "\n" + block + text.Substring(at + anchor.Length);
         }
@@ -172,7 +172,7 @@ namespace Rts.Sim.Tests.Ai
                 AiProfile profile = AiProfile.FromDataSet(Data, id);
                 foreach (KeyValuePair<string, AiFactionPlan> pair in profile.Factions)
                 {
-                    if (pair.Key == "earth" && id.StartsWith("aggressive_s5", StringComparison.Ordinal) && pair.Value.Abilities != null)
+                    if ((pair.Key == "earth" || pair.Key == "fire") && id.StartsWith("aggressive_s5", StringComparison.Ordinal) && pair.Value.Abilities != null)
                     {
                         continue;
                     }
@@ -297,8 +297,8 @@ namespace Rts.Sim.Tests.Ai
             reject(Block(new Dictionary<string, string> { ["recast.start_gap"] = "0.04", ["recast.stop_gap"] = "0.05" }), "stop_gap above start_gap");
             // A caster that is also a support_units key.
             string text = WithAbilities(Block());
-            // The earth plan's support_units line is the last occurrence; the caster is added there.
-            int at = text.LastIndexOf("\"support_units\": {},", StringComparison.Ordinal);
+            // The earth plan's support_units line is the last occurrence before the fire plan; the caster is added there.
+            int at = text.LastIndexOf("\"support_units\": {},", text.IndexOf("\"fire\": {", StringComparison.Ordinal), StringComparison.Ordinal);
             Assert.That(at, Is.GreaterThan(0));
             text = text.Substring(0, at) + "\"support_units\": { \"earth.guardian\": 16 }," + text.Substring(at + "\"support_units\": {},".Length);
             DataValidationException both = Expect.Throws<DataValidationException>(() => AiProfile.Parse(text, "ai/aggressive_s5.json", Data.Content));
@@ -417,7 +417,7 @@ namespace Rts.Sim.Tests.Ai
                 Assert.That(MechanicDetectors.Require(id).Applicable(Data.Content, "skai", true), Is.False, id);
                 Assert.That(MechanicDetectors.Require(id).Applicable(Data.Content, "water", true), Is.False, id);
             }
-            Assert.That(MechanicDetectors.All.Select(d => d.Id).TakeLast(2), Is.EqualTo(new[] { "raise_ground", "recast" }));
+            Assert.That(MechanicDetectors.All.Select(d => d.Id).TakeLast(4), Is.EqualTo(new[] { "raise_ground", "recast", "scorching", "burnout" }));
             Assert.That(MechanicDetectors.All.Select(d => d.Id).Take(4), Is.EqualTo(new[] { "downdraft", "wave", "drench", "splash" }));
         }
     }

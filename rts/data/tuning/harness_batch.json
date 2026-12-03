@@ -6,8 +6,8 @@
   "ci_games_per_matchup_per_map": 20,
   // Seed every game seed is derived from (SeedDerivation). Unit: integer. Range: 0 to 2147483647. Source: PLACEHOLDER (the design proposal date, 26 Oct 2026, with the year first).
   "base_seed": 20261026,
-  // Faction pairs played, each "a_vs_b" with a before b in ordinal order, both factions with an hq_unit; mirrors measure spawn bias. Unit: matchup IDs. Range: 1 to 64 entries. Source: Matchups and balance (Earth cells added by earth_faction.md E4).
-  "matchups": ["earth_vs_earth", "earth_vs_skai", "earth_vs_water", "skai_vs_skai", "skai_vs_water", "water_vs_water"],
+  // Faction pairs played, each "a_vs_b" with a before b in ordinal order, both factions with an hq_unit; mirrors measure spawn bias. Unit: matchup IDs. Range: 1 to 64 entries. Source: Matchups and balance (Earth cells added by earth_faction.md E4; Fire cells by fire_faction.md F4).
+  "matchups": ["earth_vs_earth", "earth_vs_fire", "earth_vs_skai", "earth_vs_water", "fire_vs_fire", "fire_vs_skai", "fire_vs_water", "skai_vs_skai", "skai_vs_water", "water_vs_water"],
   // Maps played; an empty list means every map with exactly 2 spawns, in ordinal ID order. Unit: map IDs. Range: 0 to 32 entries. Source: Matchups and balance.
   "maps": [],
   // Skirmish AI profile both slots play, so results measure factions and not AI styles. Unit: profile ID (a file under rts/data/ai). Range: an existing profile. Source: Matchups and balance.

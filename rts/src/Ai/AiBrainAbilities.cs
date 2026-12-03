@@ -2,7 +2,7 @@
 // Rule AB of the skirmish AI (rts/docs/specs/ai_earth_abilities.md 1.1, 1.4, 1.8): one ability-use path driven by the optional per-faction plan object
 // "abilities". A part of the Turn partial class (as AiBrainRaids.cs), called from rule 6 (Army) after unit control and the profile casts, before wall breach,
 // the support trail and the stance orders, only when the plan has abilities. It calls each present decision rule in ordinal order of its rule ID
-// (grounding, raise_ground, recast); a future burnout rule would sort first. Package A1 built the empty path; package A2 added the grounding rule; package A3 added rule RG (Raise Ground); package A4 adds rule RC (the layer-gap hysteresis, the station step and the walk-and-recast rule).
+// (burnout, grounding, raise_ground, recast); package F4 of fire_faction.md added rule BU (burnout), which sorts first. Package A1 built the empty path; package A2 added the grounding rule; package A3 added rule RG (Raise Ground); package A4 adds rule RC (the layer-gap hysteresis, the station step and the walk-and-recast rule).
 // Reads only the view, the plan entry and AiMemory. No random draw. Integers and Fix64 only; own units walked in ascending ID order.
 using System;
 using System.Collections.Generic;
@@ -24,6 +24,10 @@ namespace Rts.Ai
             {
                 // The plan's abilities. Range: not null (the caller checks).
                 AiAbilityPlan abilities = _plan.Abilities ?? throw new InvalidOperationException("Abilities called for a plan without abilities.");
+                if (abilities.Burnout != null)
+                {
+                    BurnoutRule(abilities.Burnout);
+                }
                 if (abilities.Grounding != null && !_profile.UseCasts)
                 {
                     // Rule CG already ran this think with use_casts, so the plan entry is used only without it (CG runs at most once per think).
@@ -36,6 +40,33 @@ namespace Rts.Ai
                 if (abilities.Recast != null)
                 {
                     RecastRule(abilities, abilities.Recast, armyAll);
+                }
+            }
+
+            /// <summary>
+            /// Rule BU (fire_faction.md F4.3): each own unit with a ready Burnout, ascending ID, not falling back, casts when <see cref="AiAbilities.ChooseBurnout"/> holds, up to
+            /// <c>max_commands_per_think</c> casts. A cast does not take control of the unit. Draws no random number.
+            /// </summary>
+            /// <param name="entry">The plan's <c>abilities.burnout</c> keys.</param>
+            private void BurnoutRule(AiBurnoutUse entry)
+            {
+                // Casts emitted this think. Unit: commands. Range: 0 to max_commands_per_think.
+                int emitted = 0;
+                // One own unit, ascending ID.
+                foreach (AiUnitView caster in _view.OwnUnits)
+                {
+                    if (emitted >= entry.MaxCommandsPerThink)
+                    {
+                        return;
+                    }
+                    if (caster.BurnoutHealthCost <= Fix64.Zero || _memory.FallenBack.Contains(caster.Id) || !AbilityReady(caster.BurnoutReadyTick))
+                    {
+                        continue;
+                    }
+                    if (AiAbilities.ChooseBurnout(_view, caster, entry) && Emit(AiIntent.Burnout(caster.Id)))
+                    {
+                        emitted++;
+                    }
                 }
             }
 
