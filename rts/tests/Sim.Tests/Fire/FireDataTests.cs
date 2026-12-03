@@ -166,6 +166,7 @@ namespace Rts.Sim.Tests.Fire
                 ("burnout_damage_multiplier", "1.5", new[] { "0.9", "4.1" }),
                 ("scorch_boils_water", "true", new[] { "0", "\"yes\"" }),
                 ("scorch_display_name", "\"Scorching\"", new[] { "\"\"", "\"" + new string('x', 41) + "\"" }),
+                ("scorch_description", "\"Ground hit by heavy fire weapons burns for a while: enemies on it are slowed and singed, and shallow water on it boils away.\"", new[] { "\"\"", "\"" + new string('x', 201) + "\"" }),
                 ("burnout_display_name", "\"Burnout\"", new[] { "\"\"", "\"" + new string('x', 41) + "\"" }),
                 ("burnout_description", "\"Burn a quarter of this unit's health to run hot for a few seconds: faster, harder hitting, and its shots scorch the ground.\"", new[] { "\"\"", "\"" + new string('x', 201) + "\"" }),
             };
@@ -296,7 +297,7 @@ namespace Rts.Sim.Tests.Fire
             Hit hit = ShootRoc("fire.brazier", false);
             Assert.That(hit.Seen, Is.True, "the Brazier hits air");
             Assert.That(hit.Layer, Is.EqualTo(MovementLayer.Air));
-            Assert.That(hit.Damage, Is.GreaterThan(Fix64.Zero));
+            Assert.That(hit.Damage, Is.EqualTo(F("7") * F("0.75")), "7 kinetic on armoured (table 0.75), folded");
         }
 
         /// <summary>F1-4: a Skyburner shot at an airborne Roc Rider removes 12 x 1.0 x 1.1 = 13.2 (blast on armoured, fold); at a grounded Roc Rider, 12.</summary>
@@ -328,8 +329,8 @@ namespace Rts.Sim.Tests.Fire
             Assert.That(HarnessTestSupport.Run(new[] { "--data", folder, "--script", SmokePath() }, out string second, out _), Is.EqualTo(0));
             Assert.That(second, Is.EqualTo(first));
             Assert.That(first, Does.Contain("OUTCOME undecided tick=2399"));
-            // First pinned for Fire F1 (fire_faction.md F1): Fire against Water on greybox_1v1, 2400 ticks, seed 6150241. Re-pinned in F2 (51ee17d9f1a4384a to this value): the shot hook and speed modifier are registered and the mechanic hash holds scorched tiles.
-            Assert.That(first, Does.Contain("STATE_HASH=1a7152f1dd9d293f\n"));
+            // First pinned for Fire F1 (fire_faction.md F1): Fire against Water on greybox_1v1, 2400 ticks, seed 6150241. Re-pinned in F2 (51ee17d9f1a4384a to 1a7152f1dd9d293f: the shot hook and speed modifier are registered and the mechanic hash holds scorched tiles) and in F3 (to this value: the damage modifier Id is in the hash, and the script has a burnout line on tick 1300).
+            Assert.That(first, Does.Contain("STATE_HASH=a74f57dcf9e98b72\n"));
         }
 
         /// <summary>F1-6: the Fire smoke script plays as written: no command is rejected, the Fire units appear in order, a Slagfist blow lands on the Water unit and kills it.</summary>

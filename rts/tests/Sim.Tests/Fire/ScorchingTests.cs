@@ -28,25 +28,25 @@ namespace Rts.Sim.Tests.Fire
     public sealed class ScorchingTests
     {
         /// <summary>The Fire player. Range: player 0, team 0.</summary>
-        private static readonly PlayerId Fire = new PlayerId(0);
+        internal static readonly PlayerId Fire = new PlayerId(0);
 
         /// <summary>The enemy player (Skai, or Earth where asked). Range: player 1, team 1.</summary>
-        private static readonly PlayerId Enemy = new PlayerId(1);
+        internal static readonly PlayerId Enemy = new PlayerId(1);
 
         /// <summary>The Water player (same team as the enemy). Range: player 2, team 1.</summary>
-        private static readonly PlayerId Water = new PlayerId(2);
+        internal static readonly PlayerId Water = new PlayerId(2);
 
         /// <summary>The second Fire player, in a team of its own. Range: player 3, team 2.</summary>
-        private static readonly PlayerId FireB = new PlayerId(3);
+        internal static readonly PlayerId FireB = new PlayerId(3);
 
         /// <summary>Sequence number of the next command the tests issue. Unit: count. Range: 1 upward.</summary>
-        private static uint _sequence = 4000;
+        internal static uint _sequence = 4000;
 
         /// <summary>Ticks a scorch lasts at the shipped tuning (8 s at 20 ticks per second). Unit: ticks.</summary>
-        private const int DurationTicks = 160;
+        internal const int DurationTicks = 160;
 
         /// <summary>One test scene: the simulation, the mechanic and every event since the start.</summary>
-        private sealed class Scene
+        internal sealed class Scene
         {
             /// <summary>The started simulation.</summary>
             public Simulation Sim { get; }
@@ -83,20 +83,20 @@ namespace Rts.Sim.Tests.Fire
         }
 
         /// <summary>The next command sequence number.</summary>
-        private static uint Seq()
+        internal static uint Seq()
         {
             return _sequence++;
         }
 
         /// <summary>A fixed-point value from decimal text.</summary>
-        private static Fix64 F(string text)
+        internal static Fix64 F(string text)
         {
             return Fix64.Parse(text);
         }
 
         /// <summary>The flat 32 x 32 map with three spawns and the given resource fields.</summary>
         /// <param name="fields">Resource fields, or null for none.</param>
-        private static MapDefinition FlatMap(List<ResourceField>? fields = null)
+        internal static MapDefinition FlatMap(List<ResourceField>? fields = null)
         {
             return new MapDefinition("s_flat", "S Flat", 32, 32, new List<FixVec2> { FixVec2.FromInts(1, 1), FixVec2.FromInts(30, 30), FixVec2.FromInts(30, 1) },
                 null, null, fields, null);
@@ -104,7 +104,7 @@ namespace Rts.Sim.Tests.Fire
 
         /// <summary>Loads the shipped data with text edits applied, each to the first occurrence in its file; a missing file or text fails the test.</summary>
         /// <param name="edits">(data-relative path, text to replace, replacement) triples, applied in order.</param>
-        private static DataSet Edited(params (string Path, string From, string To)[] edits)
+        internal static DataSet Edited(params (string Path, string From, string To)[] edits)
         {
             // The real files, edited below.
             List<DataSourceFile> files = TestData.ReadAll();
@@ -129,7 +129,7 @@ namespace Rts.Sim.Tests.Fire
         /// <param name="mirror">True to add the second Fire player (player 3, team 2).</param>
         /// <param name="fields">Resource fields of the map, or null.</param>
         /// <param name="ticksPerSecond">Tick rate, or 0 for the data's.</param>
-        private static Scene NewScene(DataSet? data = null, string enemyFaction = "skai", bool water = false, bool mirror = false, List<ResourceField>? fields = null, int ticksPerSecond = 0)
+        internal static Scene NewScene(DataSet? data = null, string enemyFaction = "skai", bool water = false, bool mirror = false, List<ResourceField>? fields = null, int ticksPerSecond = 0)
         {
             data = data ?? TestData.LoadAll();
             List<PlayerSetup> players = new List<PlayerSetup>
@@ -154,7 +154,7 @@ namespace Rts.Sim.Tests.Fire
         /// <summary>Spawns units by script commands in the given order on the current tick, steps one tick and returns their IDs in that order.</summary>
         /// <param name="s">The scene.</param>
         /// <param name="units">(definition ID, owner, x, y) per unit; x and y in tiles as decimal text.</param>
-        private static List<EntityId> Spawn(Scene s, params (string Definition, PlayerId Owner, string X, string Y)[] units)
+        internal static List<EntityId> Spawn(Scene s, params (string Definition, PlayerId Owner, string X, string Y)[] units)
         {
             // unit: one unit to spawn. Range: every unit given.
             foreach ((string definition, PlayerId owner, string x, string y) in units)
@@ -168,21 +168,21 @@ namespace Rts.Sim.Tests.Fire
         }
 
         /// <summary>The live unit with the given ID.</summary>
-        private static Unit U(Scene s, EntityId id)
+        internal static Unit U(Scene s, EntityId id)
         {
             Assert.That(s.Sim.Units.TryGet(id, out Unit? unit), Is.True);
             return unit!;
         }
 
         /// <summary>Runs code inside the next step (as a script command) and steps that tick.</summary>
-        private static void Do(Scene s, System.Action<Simulation> code)
+        internal static void Do(Scene s, System.Action<Simulation> code)
         {
             StatusTestWorld.Run(s.Sim, s.Sim.Clock.Tick, Seq(), code);
             s.Step();
         }
 
         /// <summary>Tile index of tile (x, y) in the scene's map.</summary>
-        private static int Tile(Scene s, int x, int y)
+        internal static int Tile(Scene s, int x, int y)
         {
             return s.Sim.Terrain.IndexOf(x, y);
         }
@@ -190,7 +190,7 @@ namespace Rts.Sim.Tests.Fire
         /// <summary>Steps until the attacker's first shot has been fired (or finds it already in the log) and returns that tick; the state is then the end of that tick when it was just stepped.</summary>
         /// <param name="s">The scene.</param>
         /// <param name="attacker">The firing unit.</param>
-        private static int StepToShot(Scene s, EntityId attacker)
+        internal static int StepToShot(Scene s, EntityId attacker)
         {
             for (int i = 0; i < 600; i++)
             {
@@ -208,7 +208,7 @@ namespace Rts.Sim.Tests.Fire
         /// <summary>Calls the mechanic's shot hook for the attacker's weapon on the target, inside a step, then steps (the buffer is applied in the same step). Several pairs are several requests in one tick.</summary>
         /// <param name="s">The scene.</param>
         /// <param name="pairs">(attacker, target) pairs, in call order.</param>
-        private static void HookShots(Scene s, params (EntityId Attacker, EntityId Target)[] pairs)
+        internal static void HookShots(Scene s, params (EntityId Attacker, EntityId Target)[] pairs)
         {
             Do(s, sim =>
             {
@@ -222,13 +222,13 @@ namespace Rts.Sim.Tests.Fire
         }
 
         /// <summary>The ground_scorched events of a log, in order.</summary>
-        private static List<GroundScorchedEvent> ScorchEvents(IEnumerable<SimEvent> log)
+        internal static List<GroundScorchedEvent> ScorchEvents(IEnumerable<SimEvent> log)
         {
             return log.OfType<GroundScorchedEvent>().ToList();
         }
 
         /// <summary>Puts a scorched tile into the mechanic directly (test access), owned by a team, fading far in the future.</summary>
-        private static void Scorch(Scene s, int tile, byte team)
+        internal static void Scorch(Scene s, int tile, byte team)
         {
             s.Mech.ScorchedTiles[tile] = new ScorchedTile(1000000, new TeamId(team));
         }
@@ -408,7 +408,7 @@ namespace Rts.Sim.Tests.Fire
         }
 
         /// <summary>The speed the movement system must give the unit with the scorch factor replaced by <paramref name="scorch"/>: the same left-to-right fold as MovementSystem.StepLength.</summary>
-        private static Fix64 Folded(Simulation sim, Unit unit, Fix64 scorch)
+        internal static Fix64 Folded(Simulation sim, Unit unit, Fix64 scorch)
         {
             // Tile and team under the unit, as StepLength reads them.
             int tile = sim.Terrain.TileOf(unit.Position);
@@ -600,7 +600,7 @@ namespace Rts.Sim.Tests.Fire
         }
 
         /// <summary>The state hash after every tick up to tick 120 of a Slagfist-against-Windrunner scene whose pair is spawned after <paramref name="delay"/> idle ticks.</summary>
-        private static List<ulong> HashesWith(int delay)
+        internal static List<ulong> HashesWith(int delay)
         {
             Scene s = NewScene();
             // Hashes, one per tick. Range: 120 entries.
@@ -658,6 +658,18 @@ namespace Rts.Sim.Tests.Fire
             Assert.That(s.Sim.ComputeStateHash(), Is.Not.EqualTo(baseline), "tile count");
             s.Mech.ScorchedTiles.Add(key, tile);
             Assert.That(s.Sim.ComputeStateHash(), Is.EqualTo(baseline), "restored");
+        }
+
+        /// <summary>S-2 (accepted case): an attacker killed earlier in the same tick (health 0, removed only in step 6d) still fires and still scorches; no health guard.</summary>
+        [Test]
+        public void S2_AttackerKilledEarlierInTheTickStillScorches()
+        {
+            Scene s = NewScene();
+            List<EntityId> ids = Spawn(s, ("fire.slagfist", Fire, "25.5", "25.5"), ("skai.windrunner", Enemy, "10.5", "10.5"));
+            U(s, ids[0]).SetHealth(Fix64.Zero);
+            HookShots(s, (ids[0], ids[1]));
+            Assert.That(s.Mech.TryGetScorch(Tile(s, 10, 10), out TeamId team, out _), Is.True);
+            Assert.That(team, Is.EqualTo(new TeamId(0)));
         }
 
         /// <summary>S-15: the shot hook and the speed modifier exist only in matches with a Fire player (Skai and Water pins are unchanged because nothing is registered for them).</summary>

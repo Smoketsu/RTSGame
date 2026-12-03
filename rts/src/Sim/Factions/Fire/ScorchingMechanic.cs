@@ -3,7 +3,10 @@
 // Scorching (F2): a strike by a listed Fire unit marks the ground under its target as scorched for a while. At fire time (step 6c) the mechanic is an IShotFiredHook that only
 // appends a ScorchRequest to its own buffer; in step 8 OnTick applies the buffer (8.1: scorch tiles, boil shallow and deep water), fades expired tiles (8.2), burns enemy units standing
 // on scorched ground once per interval (8.3, never to death) and empties the buffer (8.4). The mechanic is also an ISpeedModifier that slows enemy ground and water units on scorched
-// tiles. Scorch lives here, not in TerrainTile.Surface, so scorching never invalidates a flow field (spec 2). Burnout (F3) fills the same hash layout (spec 2.5): the third count is its entries.
+// tiles. Scorch lives here, not in TerrainTile.Surface, so scorching never invalidates a flow field (spec 2).
+// Burnout (F3, spec 2b): BurnoutCommand (step 2) calls StartBurnout, which pays health and opens a burst; while a unit is burning (tick below its EndTick) the mechanic multiplies its speed
+// (ISpeedModifier, after the scorch slow) and its outgoing damage (IDamageModifier, at fire time), and the unit's shots scorch like a scorch_units shot. Step 8.5 reports the end of a burst and
+// drops entries that are ready again or whose unit is gone. The hash writes the Burnout entries after the request-buffer count (spec 2.5, 2b.5).
 // Fire unit: a unit whose owner's faction has mechanic_id equal to <see cref="MechanicId"/>; the core never names Fire, it compares IDs.
 // Every number comes from rts/data/tuning/fire.json (<see cref="Rts.Sim.Data.FireTuning"/>). Determinism: SortedDictionary state visited in ascending key order, the request buffer in
 // call order (units fire in ascending ID), Fix64 and int only, no random numbers, no clock.
@@ -19,8 +22,8 @@ using Rts.Sim.Units;
 
 namespace Rts.Sim.Factions.Fire
 {
-    /// <summary>The Fire faction's Scorching mechanic plug-in (F2: Scorching; F3 adds Burnout).</summary>
-    public sealed class ScorchingMechanic : IFactionMechanic, IShotFiredHook, ISpeedModifier
+    /// <summary>The Fire faction's Scorching mechanic plug-in (F2: Scorching; F3: Burnout).</summary>
+    public sealed class ScorchingMechanic : IFactionMechanic, IShotFiredHook, ISpeedModifier, IDamageModifier
     {
         /// <summary>The mechanic ID that faction data names in mechanic_id. Range: fixed text "scorching".</summary>
         public const string MechanicId = "scorching";
@@ -36,6 +39,27 @@ namespace Rts.Sim.Factions.Fire
 
         /// <summary>Unit definition IDs that scorch with every shot (ordinal), copied from scorch_units at match start. Membership test only.</summary>
         private readonly SortedSet<string> _scorchUnits = new SortedSet<string>(StringComparer.Ordinal);
+
+        /// <summary>Burnout entries by unit ID, ascending: one per unit that has cast and whose cooldown has not yet run out. Range: 0 or more entries; removed when the unit leaves the world or is ready again.</summary>
+        private readonly SortedDictionary<EntityId, BurnoutState> _burnout = new SortedDictionary<EntityId, BurnoutState>();
+
+        /// <summary>Unit definition IDs that may cast Burnout (ordinal), copied from burnout_units at match start. Membership test only.</summary>
+        private readonly SortedSet<string> _burnoutUnits = new SortedSet<string>(StringComparer.Ordinal);
+
+        /// <summary>Ticks a burst lasts. Unit: ticks. Range: 1 or more. Set at match start from burnout_duration_seconds.</summary>
+        private int _burnDurationTicks = 1;
+
+        /// <summary>Ticks from a cast to the next accepted cast. Unit: ticks. Range: the burst length or more. Set at match start from burnout_cooldown_seconds.</summary>
+        private int _burnCooldownTicks = 1;
+
+        /// <summary>Share of maximum health a cast costs. Unit: fraction. Range: 0.05 to 0.9. Set at match start from burnout_health_cost_fraction.</summary>
+        private Fix64 _burnoutCostFraction;
+
+        /// <summary>Speed multiplier of a burning unit. Unit: multiplier of speed. Range: 1 to 3. Set at match start from burnout_speed_multiplier.</summary>
+        private Fix64 _burnoutSpeed = Fix64.One;
+
+        /// <summary>Outgoing damage multiplier of a burning unit. Unit: multiplier of damage. Range: 1 to 4. Set at match start from burnout_damage_multiplier.</summary>
+        private Fix64 _burnoutDamage = Fix64.One;
 
         /// <summary>Chebyshev radius of one scorch patch. Unit: tiles. Range: 0 to 2. Set at match start from scorch_radius_tiles.</summary>
         private int _radius;
@@ -61,11 +85,20 @@ namespace Rts.Sim.Factions.Fire
         /// <summary>Depth a deep tile is left with when boiled. Unit: depth units. Range: above 0 and below the deep threshold, a multiple of 1/256. Set at match start from scorch_boil_deep_remaining_depth.</summary>
         private Fix64 _boilDeepRemaining;
 
-        /// <summary>Stable mechanic ID, equal to <see cref="MechanicId"/>. Also the Id of the shot hook and the speed modifier.</summary>
+        /// <summary>Stable mechanic ID, equal to <see cref="MechanicId"/>. Also the Id of the shot hook, the speed modifier and the damage modifier.</summary>
         public string Id => MechanicId;
 
         /// <summary>Number of tiles that are scorched now. Unit: tiles. Range: 0 upward. For the UI and tests.</summary>
         public int ScorchedTileCount => _scorched.Count;
+
+        /// <summary>The Burnout entries, for the hash-coverage tests only (the test assembly sees internals); production code never writes them outside this class.</summary>
+        internal SortedDictionary<EntityId, BurnoutState> BurnoutEntries => _burnout;
+
+        /// <summary>Derived burst length, for tests. Unit: ticks. Range: 1 or more.</summary>
+        internal int BurnDurationTicks => _burnDurationTicks;
+
+        /// <summary>Derived cooldown length, for tests. Unit: ticks. Range: burst length or more.</summary>
+        internal int BurnCooldownTicks => _burnCooldownTicks;
 
         /// <summary>Derived scorch duration, for tests. Unit: ticks. Range: 1 or more.</summary>
         internal int DurationTicks => _durationTicks;
@@ -76,7 +109,7 @@ namespace Rts.Sim.Factions.Fire
         /// <summary>The scorched tiles and their state, for the hash-coverage tests only (the test assembly sees internals); production code never writes them outside this class.</summary>
         internal SortedDictionary<int, ScorchedTile> ScorchedTiles => _scorched;
 
-        /// <summary>Reads the tuning, finds the Fire factions and registers this object as the shot-fired hook and the speed modifier.</summary>
+        /// <summary>Reads the tuning, finds the Fire factions and registers this object as the shot-fired hook, the speed modifier and the damage modifier.</summary>
         /// <param name="sim">The simulation being started.</param>
         public void OnMatchStart(Simulation sim)
         {
@@ -90,6 +123,17 @@ namespace Rts.Sim.Factions.Fire
             _burnMinHealth = fire.ScorchBurnMinHealth;
             _boilsWater = fire.ScorchBoilsWater;
             _boilDeepRemaining = fire.ScorchBoilDeepRemainingDepth;
+            _burnDurationTicks = Math.Max(1, sim.Clock.SecondsToTicks(fire.BurnoutDurationSeconds));
+            _burnCooldownTicks = Math.Max(_burnDurationTicks, sim.Clock.SecondsToTicks(fire.BurnoutCooldownSeconds));
+            _burnoutCostFraction = fire.BurnoutHealthCostFraction;
+            _burnoutSpeed = fire.BurnoutSpeedMultiplier;
+            _burnoutDamage = fire.BurnoutDamageMultiplier;
+            _burnoutUnits.Clear();
+            // id: one unit definition ID of burnout_units. Range: every listed ID.
+            foreach (string id in fire.BurnoutUnits)
+            {
+                _burnoutUnits.Add(id);
+            }
             _scorchUnits.Clear();
             // id: one unit definition ID of scorch_units. Range: every listed ID.
             foreach (string id in fire.ScorchUnits)
@@ -107,6 +151,7 @@ namespace Rts.Sim.Factions.Fire
             }
             sim.RegisterShotFiredHook(this);
             sim.RegisterSpeedModifier(this);
+            sim.RegisterDamageModifier(this);
         }
 
         /// <summary>True when the unit's owner is a player of a Scorching faction (spec 2: "Fire unit"). Read-only.</summary>
@@ -118,8 +163,8 @@ namespace Rts.Sim.Factions.Fire
         }
 
         /// <summary>
-        /// Shot hook (spec 2.2, step 6c): appends a <see cref="ScorchRequest"/> when the attacker is a Fire unit listed in scorch_units, its owner has a valid team and the target is not
-        /// airborne. Writes only this mechanic's own request buffer.
+        /// Shot hook (spec 2.2, step 6c): appends a <see cref="ScorchRequest"/> when the attacker is a Fire unit that is listed in scorch_units or burning (2b.3), its owner has a valid team and
+        /// the target is not airborne. Writes only this mechanic's own request buffer.
         /// </summary>
         /// <param name="sim">The stepping simulation.</param>
         /// <param name="attacker">The unit that fired.</param>
@@ -131,7 +176,7 @@ namespace Rts.Sim.Factions.Fire
             {
                 throw new InvalidOperationException("ScorchingMechanic.OnShotFired can only run inside Simulation.Step.");
             }
-            if (!_scorchUnits.Contains(attacker.Definition.Id) || target.EffectiveLayer == MovementLayer.Air
+            if (!(_scorchUnits.Contains(attacker.Definition.Id) || IsBurning(sim, attacker)) || target.EffectiveLayer == MovementLayer.Air
                 || !sim.Players.TryGet(attacker.Owner, out Player? owner) || !_fireFactions.Contains(owner.FactionId) || !owner.Team.IsValid)
             {
                 return;
@@ -156,6 +201,42 @@ namespace Rts.Sim.Factions.Fire
                 Burn(sim, tick);
             }
             _requests.Clear();
+            BurnoutBookkeeping(sim, tick);
+        }
+
+        /// <summary>8.5 (spec 2b.4): per entry in ascending unit ID, drop it when the unit is gone; else report the end of the burst on its end tick, then drop it once the cooldown has run out.</summary>
+        /// <param name="sim">The stepping simulation.</param>
+        /// <param name="tick">Current tick. Unit: ticks. Range: 0 upward.</param>
+        private void BurnoutBookkeeping(Simulation sim, int tick)
+        {
+            if (_burnout.Count == 0)
+            {
+                return;
+            }
+            // IDs of the entries to remove, ascending; applied after the walk. Range: 0 or more keys of the entries.
+            List<EntityId> remove = new List<EntityId>();
+            // entry: one Burnout entry (unit ID, state), ascending ID. Range: every entry.
+            foreach (KeyValuePair<EntityId, BurnoutState> entry in _burnout)
+            {
+                if (!sim.Units.TryGet(entry.Key, out Unit? unit) || unit.Health <= Fix64.Zero)
+                {
+                    remove.Add(entry.Key);
+                    continue;
+                }
+                if (tick == entry.Value.EndTick)
+                {
+                    sim.Events.Add(new BurnoutEndedEvent(tick, entry.Key));
+                }
+                if (tick >= entry.Value.ReadyTick)
+                {
+                    remove.Add(entry.Key);
+                }
+            }
+            // id: one entry ID to remove. Range: a key of the entries.
+            foreach (EntityId id in remove)
+            {
+                _burnout.Remove(id);
+            }
         }
 
         /// <summary>8.1: scorches the tiles around each request in buffer order (ascending index inside a request) and boils water on them; one event per team.</summary>
@@ -308,11 +389,75 @@ namespace Rts.Sim.Factions.Fire
         /// <param name="unit">The moving unit.</param>
         public Fix64 SpeedMultiplier(Simulation sim, Unit unit)
         {
-            if (_scorched.Count == 0 || unit.EffectiveLayer == MovementLayer.Air)
+            // Scorch slow first (one when none applies), then the burst factor, one multiplication each (spec 2b.3).
+            Fix64 speed = _scorched.Count > 0 && unit.EffectiveLayer != MovementLayer.Air && IsOnEnemyScorch(sim, unit) ? _enemySlow : Fix64.One;
+            return IsBurning(sim, unit) ? speed * _burnoutSpeed : speed;
+        }
+
+        /// <summary>Damage modifier (spec 2b.3): burnout_damage_multiplier while the attacker is burning, else one. Read-only; applied by the core at fire time.</summary>
+        /// <param name="sim">The running simulation.</param>
+        /// <param name="attacker">The unit that is hitting.</param>
+        public Fix64 OutgoingDamageMultiplier(Simulation sim, Unit attacker)
+        {
+            return IsBurning(sim, attacker) ? _burnoutDamage : Fix64.One;
+        }
+
+        /// <summary>True when the unit has a Burnout entry and the current tick is before its end tick (spec 2b.1). Read-only.</summary>
+        /// <param name="sim">The running simulation.</param>
+        /// <param name="unit">Any unit.</param>
+        internal bool IsBurning(Simulation sim, Unit unit)
+        {
+            return _burnout.Count > 0 && _burnout.TryGetValue(unit.Id, out BurnoutState? state) && sim.Clock.Tick < state.EndTick;
+        }
+
+        /// <summary>True when the unit is a live unit of a Fire owner whose definition is listed in burnout_units (spec 2b.1). Read-only; the AI view and Unity read it.</summary>
+        /// <param name="sim">The running simulation.</param>
+        /// <param name="unit">Any unit.</param>
+        public bool CanBurnout(Simulation sim, Unit unit)
+        {
+            return unit.Health > Fix64.Zero && _burnoutUnits.Contains(unit.Definition.Id) && IsFireUnit(sim, unit);
+        }
+
+        /// <summary>Health a cast costs this unit: maximum health times burnout_health_cost_fraction (one multiplication). Unit: health points. Read-only.</summary>
+        /// <param name="unit">Any unit.</param>
+        public Fix64 BurnoutHealthCost(Unit unit)
+        {
+            return unit.Definition.MaxHealth * _burnoutCostFraction;
+        }
+
+        /// <summary>The Burnout entry of a unit, or false when it has none (never cast, or dropped). Unit: ticks. For the UI and tests.</summary>
+        /// <param name="id">The unit's ID.</param>
+        /// <param name="endTick">First tick on which the burst no longer applies, when found. Range: 1 upward.</param>
+        /// <param name="readyTick">First tick on which another cast is accepted, when found. Range: <paramref name="endTick"/> upward.</param>
+        public bool TryGetBurnout(EntityId id, out int endTick, out int readyTick)
+        {
+            if (_burnout.TryGetValue(id, out BurnoutState? state))
             {
-                return Fix64.One;
+                endTick = state.EndTick;
+                readyTick = state.ReadyTick;
+                return true;
             }
-            return IsOnEnemyScorch(sim, unit) ? _enemySlow : Fix64.One;
+            endTick = 0;
+            readyTick = 0;
+            return false;
+        }
+
+        /// <summary>
+        /// Starts a validated Burnout (spec 2b.2), at the current tick T: the unit pays its health cost (reported as a UnitDamagedEvent with no attacker), the entry is set to
+        /// (T + burst, T + cooldown) and one <see cref="BurnoutStartedEvent"/> follows. Called by <see cref="BurnoutCommand"/> in step 2 only.
+        /// </summary>
+        /// <param name="sim">The stepping simulation.</param>
+        /// <param name="unit">The casting unit, already validated: live, listed, off cooldown, health above the cost.</param>
+        internal void StartBurnout(Simulation sim, Unit unit)
+        {
+            // Current tick T. Unit: ticks. Range: 0 upward.
+            int tick = sim.Clock.Tick;
+            // Health the cast costs. Unit: health points. Range: above 0, below the unit's health.
+            Fix64 cost = BurnoutHealthCost(unit);
+            unit.SetHealth(unit.Health - cost);
+            sim.Events.Add(new UnitDamagedEvent(tick, EntityId.None, unit.Id, cost, unit.Health));
+            _burnout[unit.Id] = new BurnoutState(tick + _burnDurationTicks, tick + _burnCooldownTicks);
+            sim.Events.Add(new BurnoutStartedEvent(tick, unit.Id, unit.Owner, cost, tick + _burnDurationTicks, tick + _burnCooldownTicks));
         }
 
         /// <summary>Team and expiry tick of a scorched tile, or false when the tile is not scorched. For the UI and tests.</summary>
@@ -333,8 +478,8 @@ namespace Rts.Sim.Factions.Fire
         }
 
         /// <summary>
-        /// Writes the hash layout of spec 2.5: scorched-tile count and per tile ascending index, team and expiry; the request-buffer count (0 at hash time); then the Burnout entry count
-        /// (0 until F3 fills it, with its per-entry fields).
+        /// Writes the hash layout of spec 2.5 and 2b.5: scorched-tile count and per tile ascending index, team and expiry; the request-buffer count (0 at hash time); then the Burnout entry
+        /// count and per entry ascending unit ID, end tick and ready tick.
         /// </summary>
         /// <param name="hasher">The hasher to write to.</param>
         public void WriteHash(Core.StateHasher hasher)
@@ -348,8 +493,14 @@ namespace Rts.Sim.Factions.Fire
                 hasher.Write(tile.Value.Expiry);
             }
             hasher.Write(_requests.Count);
-            // Number of Burnout entries held. Unit: entries. Range: 0 until F3.
-            hasher.Write(0);
+            hasher.Write(_burnout.Count);
+            // entry: one Burnout entry (unit ID, state), ascending ID. Range: every entry.
+            foreach (KeyValuePair<EntityId, BurnoutState> entry in _burnout)
+            {
+                hasher.Write(entry.Key);
+                hasher.Write(entry.Value.EndTick);
+                hasher.Write(entry.Value.ReadyTick);
+            }
         }
     }
 }
