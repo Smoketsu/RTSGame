@@ -697,6 +697,65 @@
       ],
       // Planetary Cycle IDs, most wanted first; the AI picks the first one that may start next when its team holds the Core. Unit: cycle IDs. Range: every cycle in rts/data/cycles exactly once. Source: Win condition and twists / Planetary Cycles; PLACEHOLDER.
       "cycle_preference": ["core_surge", "quake", "windstorm"]
+    },
+    "earth": {
+      // Worker the Rooted HQ trains. Unit: unit ID. Range: an earth unit with can_gather. Source: rts/docs/specs/earth_faction.md E4.
+      "worker_unit": "earth.quarrier",
+      // Scout unit trained for rule S. Unit: unit ID. Range: a unit of the faction, or absent for no trained scout. Source: rts/docs/specs/earth_faction.md E4; placeholder.
+      "scout_unit": "earth.sentinel",
+      // Structure built when free supply runs low. Unit: unit ID. Range: an earth structure with provides_supply above 0. Source: rts/docs/specs/earth_faction.md E4.
+      "supply_building": "earth.column_cluster",
+      // Drop-off structure built at a new base (rule E). Unit: unit ID. Range: an earth structure with footprint 1 and is_drop_off. Source: rts/docs/specs/earth_faction.md E4.
+      "drop_off_building": "earth.quarry_hub",
+      // Build order: Forge Ring at 0, Column Cluster at 6, second Forge Ring at 12, Column Cluster at 16. Unit: structure ID, structures (1 to 20), supply (0 to 200). Source: rts/docs/specs/earth_faction.md E4; placeholder (Q-10).
+      "build_order": [
+        { "structure": "earth.forge_ring", "count": 1, "at_supply_used": 0 },
+        { "structure": "earth.column_cluster", "count": 1, "at_supply_used": 6 },
+        { "structure": "earth.forge_ring", "count": 2, "at_supply_used": 12 },
+        { "structure": "earth.column_cluster", "count": 2, "at_supply_used": 16 }
+      ],
+      // Army mix as integer weights per unit ID: the measured earth_ai_mix ratio (Bruiser-led; Guardian and Siege Beast never built). Unit: weight. Range: 0 to 100 each, at least one above 0. Source: rts/docs/specs/earth_faction.md section 4 and Q-10; placeholder.
+      "composition": { "earth.bruiser": 55, "earth.sentinel": 5, "earth.lancer": 5, "earth.guardian": 0, "earth.siege_beast": 0 },
+      // Attack only while the tide level is at or above this (Earth has no tide preference). Unit: fraction (0 low tide, 1 high tide). Range: 0 to 1. Source: placeholder, as the other plans.
+      "attack_tide_min": 0,
+      // Attack only while the tide level is at or below this. Unit: fraction. Range: attack_tide_min to 1. Source: placeholder, as the other plans.
+      "attack_tide_max": 1,
+      // Ignore the tide window at or above this army supply. Unit: supply. Range: 1 to 400. Source: placeholder, as the other plans.
+      "attack_tide_override_supply": 20,
+      // Rule SU: support units by army size; none for Earth (the AI never recasts or raises ground). Unit: unit ID to supply per unit. Range: 0 to 20 entries. Source: rts/docs/specs/earth_faction.md E4.
+      "support_units": {},
+      // P2b: sighting needs per support unit; none. Unit: object unit ID to list of layer names. Range: keys from support_units. Source: rts/docs/specs/earth_faction.md E4.
+      "support_needs": {},
+      // Openings drawn by weight at match start. Unit: array of openings. Range: 0 to 16 entries. Source: rts/docs/specs/earth_faction.md E4 (opening earth_standard, weight 1); placeholder.
+      "openings": [
+        {
+          // Opening name in reports and records. Unit: text ID. Range: lower-case letters, digits and underscores, 1 to 48 characters, unique in the plan. Source: rts/docs/specs/earth_faction.md E4.
+          "id": "earth_standard",
+          // Chance of being drawn = weight / sum of the plan's weights. Unit: weight. Range: 0 to 100. Source: rts/docs/specs/earth_faction.md E4 (weight 1).
+          "weight": 1,
+          // Build order for the whole game: the plan's own. Unit: structure ID, structures (1 to 20), supply (0 to 200). Source: rts/docs/specs/earth_faction.md E4; placeholder.
+          "build_order": [
+          { "structure": "earth.forge_ring", "count": 1, "at_supply_used": 0 },
+          { "structure": "earth.column_cluster", "count": 1, "at_supply_used": 6 },
+          { "structure": "earth.forge_ring", "count": 2, "at_supply_used": 12 },
+          { "structure": "earth.column_cluster", "count": 2, "at_supply_used": 16 }
+          ],
+          // Army mix until handover_seconds: the plan's own mix. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: rts/docs/specs/earth_faction.md E4; placeholder.
+          "composition": { "earth.bruiser": 55, "earth.sentinel": 5, "earth.lancer": 5, "earth.guardian": 0, "earth.siege_beast": 0 },
+          // Clock time at which the opening gives way to the plan's (no effect: same mix, same timing). Unit: seconds. Range: 0 to 3600. Source: copied from water_standard (spec gives no value); placeholder.
+          "handover_seconds": 300,
+          // Replaces expand_at_seconds until the handover (the plan's own value). Unit: seconds. Range: 0 to 1800. Source: copied from water_standard (spec gives no value); placeholder.
+          "expand_at_seconds": 240,
+          // Replaces early_expansion_seconds until the handover (no rare field for Earth to serve early). Unit: seconds. Range: 0 to 1800. Source: copied from water_standard (spec gives no value); placeholder.
+          "early_expansion_seconds": 0,
+          // Replaces attack_army_supply until the handover (the plan's own value). Unit: supply. Range: 1 to 200. Source: copied from water_standard (spec gives no value); placeholder.
+          "attack_army_supply": 8,
+          // Replaces attack_min_supply until the handover (smallest army that may attack on a predicted win). Unit: supply. Range: 1 to 200. Source: copied from water_standard (spec gives no value); placeholder.
+          "attack_min_supply": 14
+        }
+      ],
+      // Planetary Cycle IDs, most wanted first (the AI never casts with use_casts false; the order is the water plan's). Unit: cycle IDs. Range: every cycle in rts/data/cycles exactly once. Source: PLACEHOLDER.
+      "cycle_preference": ["core_surge", "quake", "windstorm"]
     }
   }
 }
