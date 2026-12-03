@@ -7,15 +7,38 @@
 // a pure function of the simulation's public state, the team's vision and the AI's own seeded generator, so two runs with the
 // same inputs build the same memory and submit the same commands (proven by identical harness STATE_HASH lines).
 // Every collection is sorted (SortedDictionary / SortedSet) so iteration never depends on hash order.
+// ai_earth_abilities.md 1.7 adds OwnRaises, RecastWalks, RecastActive, RecastLayer and LastRecastOrderTick (rules RG and RC; none hashed).
 // ai_mechanic_use.md P4 adds WallTilesRefused and WallSpentCommon (rule WL, only with use_walls).
 // ai_economy_calc.md adds EconomyNote (rule ED's explanation record, written once per think only with use_economy_calc; not hashed).
 // ai_threat_map.md S-MAP adds ThreatSightings, ThreatEnemy, ThreatOwn, ThreatColumns, ThreatRows and ThreatTick (the threat map, written only with use_threat_map; none hashed); rules TS and TH read the layers through AiThreatMap.EnemyAt and OwnAt.
 // ai_production_defence.md PD-1 adds DepositLog (rule PC's measured income, only with use_production_capacity); PD-3 adds RaidHits, OwnWorkerPositions and RaidScanTick (rules RS and RW, only with use_raid_workers); revision 2 adds RaidClosedFields, RaidSeenTick, RaidCarriedHits, RaidAnswered and DamageReport.IsArmy (all written only with a raid switch on, except IsArmy; none hashed).
 using System.Collections.Generic;
 using Rts.Sim.Core;
+using Rts.Sim.Units;
 
 namespace Rts.Ai
 {
+    /// <summary>A unit walking to a recasting station (ai_earth_abilities.md 1.7). Never hashed.</summary>
+    public sealed class AiRecastWalk
+    {
+        /// <summary>The station the unit walks to. Range: an own station unit ID.</summary>
+        public EntityId Station { get; }
+
+        /// <summary>Unit ID of the unit the walker becomes. Range: a unit definition ID of the own faction.</summary>
+        public string Into { get; }
+
+        /// <summary>Tick the walk was started. Unit: ticks. Range: 0 upward.</summary>
+        public int StartTick { get; }
+
+        /// <summary>Stores the walk.</summary>
+        public AiRecastWalk(EntityId station, string into, int startTick)
+        {
+            Station = station;
+            Into = into;
+            StartTick = startTick;
+        }
+    }
+
     /// <summary>What the army is doing.</summary>
     public enum AiStance : byte
     {
@@ -389,5 +412,20 @@ namespace Rts.Ai
         /// predictor_model is formula (and for an AiMemory built by hand), in which case no caller reads it.
         /// </summary>
         public FightSimRules? FightSimRules { get; set; }
+
+        /// <summary>Rule RG (ai_earth_abilities.md 1.7): centre tile index of each own raise to its expiry tick. Unit: tile index (y * map width + x) to ticks. Range: keys 0 to map tile count - 1; values 1 upward. Empty at the start.</summary>
+        public SortedDictionary<int, int> OwnRaises { get; } = new SortedDictionary<int, int>();
+
+        /// <summary>Rule RC (ai_earth_abilities.md 1.7): units walking to a station, by unit ID ascending. Empty at the start.</summary>
+        public SortedDictionary<EntityId, AiRecastWalk> RecastWalks { get; } = new SortedDictionary<EntityId, AiRecastWalk>();
+
+        /// <summary>Rule RC hysteresis state (ai_earth_abilities.md 4.1): true while a layer gap is being covered. Range: true or false; false at the start.</summary>
+        public bool RecastActive { get; set; }
+
+        /// <summary>Rule RC: the layer being covered while <see cref="RecastActive"/>. Range: Air, Ground or Water; meaningful only while active.</summary>
+        public MovementLayer RecastLayer { get; set; }
+
+        /// <summary>Rule RC: tick of the last walk started. Unit: ticks. Range: -1 (none yet) or 0 upward.</summary>
+        public int LastRecastOrderTick { get; set; } = -1;
     }
 }

@@ -3,6 +3,7 @@
 // centre (M1) and ChooseWave picks the wave direction (M2.3), both from the AiWorldView only (own caster, visible enemies, public map size
 // and the wave strip size), so they cannot see through the fog. Part of Rts.Ai; read by the rules CG and CW in AiBrain. Fix64 and integers only,
 // enemies walked in ascending ID order, distances compared squared, ties to the lower ID or direction index. Changes nothing.
+// rts/docs/specs/ai_earth_abilities.md: rule AB (AiBrainAbilities.cs) reuses ChooseGrounding for the Gravity Spire; the pure raise chooser and the recast price join this file in packages A3 and A4.
 using System.Collections.Generic;
 using Rts.Sim.Core;
 using Rts.Sim.Terrain;

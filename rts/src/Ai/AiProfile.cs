@@ -95,6 +95,8 @@
 //     raid_evacuate_max_commands_per_think (0 to 100). Every profile file carries them; the old values false, 10, 8 and 12 play exactly as before; only aggressive_s5_pd has use_raid_workers true.
 //   * rts/docs/specs/ai_production_defence.md package PD-4 (raid response, rule RA): use_raid_response (needs use_measured_defence), raid_hold_radius_tiles (1 to 20) and raid_hq_cover_margin_tiles (0 to 20).
 //     Every profile file carries them; the old values false, 4 and 2 play exactly as before; only aggressive_s5_pd has use_raid_response true.
+//   * rts/docs/specs/ai_earth_abilities.md package A1 (rule AB): in a faction plan the optional object abilities with at least one of casters (unit ID to per_army_supply 1 to 200, max 0 to 10, needs
+//     a list of 0 to 3 distinct layers; 0 to 8 entries), grounding, raise_ground and recast (the key tables of that spec). Absent = the plan uses no ability rule. Only the earth plans of the seven Earth-carrying profiles have it.
 //   * rts/docs/specs/ai_midgame_window.md package MG-1: fight_kite_factor (rule FK) and use_defence_hold (rule DH), optional, absent = off; only aggressive_s5_mid sets them.
 using System;
 using System.Collections.Generic;
@@ -175,6 +177,152 @@ namespace Rts.Ai
         }
     }
 
+    /// <summary>One caster entry of <c>abilities.casters</c> (rts/docs/specs/ai_earth_abilities.md 1.3): a unit kept in small numbers for its ability.</summary>
+    public sealed class AiCasterEntry
+    {
+        /// <summary>Own army supply that earns one caster. Unit: supply. Range: 1 to 200.</summary>
+        public int PerArmySupply { get; }
+
+        /// <summary>Most casters of this type wanted. Unit: units. Range: 0 to 10.</summary>
+        public int Max { get; }
+
+        /// <summary>Enemy layers of which at least one sighted army type must be on before the caster is wanted. Unit: layers. Range: 0 to 3 distinct; empty = always wanted.</summary>
+        public IReadOnlyList<MovementLayer> Needs { get; }
+
+        /// <summary>Stores the entry; the plan parser validates it first.</summary>
+        public AiCasterEntry(int perArmySupply, int max, IReadOnlyList<MovementLayer> needs)
+        {
+            PerArmySupply = perArmySupply;
+            Max = max;
+            Needs = needs;
+        }
+    }
+
+    /// <summary>Keys of <c>abilities.grounding</c> (ai_earth_abilities.md section 2).</summary>
+    public sealed class AiGroundingUse
+    {
+        /// <summary>Least supply of visible enemy flyers in the pulse for a grounding cast. Unit: supply. Range: 1 to 200.</summary>
+        public int MinAirSupply { get; }
+
+        /// <summary>Most grounding casts per think. Unit: commands. Range: 0 to 40.</summary>
+        public int MaxCommandsPerThink { get; }
+
+        /// <summary>Stores the keys.</summary>
+        public AiGroundingUse(int minAirSupply, int maxCommandsPerThink)
+        {
+            MinAirSupply = minAirSupply;
+            MaxCommandsPerThink = maxCommandsPerThink;
+        }
+    }
+
+    /// <summary>Keys of <c>abilities.raise_ground</c> (ai_earth_abilities.md 3.2).</summary>
+    public sealed class AiRaiseUse
+    {
+        /// <summary>Least weighted enemy supply in a patch for a raise. Unit: supply. Range: 0.5 to 200.</summary>
+        public Fix64 MinEnemySupply { get; }
+
+        /// <summary>Distance from the own HQ or a drop-off within which an enemy weighs more. Unit: tiles. Range: 0 to 64.</summary>
+        public Fix64 HomeRadiusTiles { get; }
+
+        /// <summary>Weight multiplier of an enemy inside the home radius. Unit: multiplier. Range: 1 to 10.</summary>
+        public Fix64 HomeWeight { get; }
+
+        /// <summary>Shortfall kept from the raise range so movement during the command delay does not break it. Unit: tiles. Range: 0 to 4.</summary>
+        public Fix64 RangeMarginTiles { get; }
+
+        /// <summary>Most raise commands per think. Unit: commands. Range: 0 to 40.</summary>
+        public int MaxCommandsPerThink { get; }
+
+        /// <summary>Stores the keys.</summary>
+        public AiRaiseUse(Fix64 minEnemySupply, Fix64 homeRadiusTiles, Fix64 homeWeight, Fix64 rangeMarginTiles, int maxCommandsPerThink)
+        {
+            MinEnemySupply = minEnemySupply;
+            HomeRadiusTiles = homeRadiusTiles;
+            HomeWeight = homeWeight;
+            RangeMarginTiles = rangeMarginTiles;
+            MaxCommandsPerThink = maxCommandsPerThink;
+        }
+    }
+
+    /// <summary>Keys of <c>abilities.recast</c> (ai_earth_abilities.md 4.4).</summary>
+    public sealed class AiRecastUse
+    {
+        /// <summary>Least share of the enemy model's army supply on a layer before rule RC covers it. Unit: fraction. Range: 0.05 to 1.</summary>
+        public Fix64 MinEnemyLayerShare { get; }
+
+        /// <summary>Mix share minus army share at which rule RC starts. Unit: fraction. Range: 0.01 to 1.</summary>
+        public Fix64 StartGap { get; }
+
+        /// <summary>Gap below which rule RC stops. Unit: fraction. Range: 0 to StartGap.</summary>
+        public Fix64 StopGap { get; }
+
+        /// <summary>Least own army supply for a station build or a walk. Unit: supply. Range: 1 to 200.</summary>
+        public int MinArmySupply { get; }
+
+        /// <summary>Radius around the unit, station and HQ that must hold no visible enemy army unit. Unit: tiles. Range: 2 to 40.</summary>
+        public Fix64 SafeRadiusTiles { get; }
+
+        /// <summary>Most units walking plus entries queued at stations. Unit: units. Range: 1 to 10.</summary>
+        public int MaxInFlight { get; }
+
+        /// <summary>Least time between two new walks. Unit: seconds. Range: 0 to 120.</summary>
+        public Fix64 OrderIntervalSeconds { get; }
+
+        /// <summary>A walk older than this is dropped. Unit: seconds. Range: 5 to 300.</summary>
+        public Fix64 WalkTimeoutSeconds { get; }
+
+        /// <summary>Shortfall kept from the recast range. Unit: tiles. Range: 0 to 2.</summary>
+        public Fix64 RangeMarginTiles { get; }
+
+        /// <summary>Most stations the rule builds. Unit: structures. Range: 0 to 4.</summary>
+        public int StationMax { get; }
+
+        /// <summary>Most intents of rule RC per think. Unit: commands. Range: 0 to 40.</summary>
+        public int MaxCommandsPerThink { get; }
+
+        /// <summary>Stores the keys.</summary>
+        public AiRecastUse(Fix64 minEnemyLayerShare, Fix64 startGap, Fix64 stopGap, int minArmySupply, Fix64 safeRadiusTiles, int maxInFlight,
+            Fix64 orderIntervalSeconds, Fix64 walkTimeoutSeconds, Fix64 rangeMarginTiles, int stationMax, int maxCommandsPerThink)
+        {
+            MinEnemyLayerShare = minEnemyLayerShare;
+            StartGap = startGap;
+            StopGap = stopGap;
+            MinArmySupply = minArmySupply;
+            SafeRadiusTiles = safeRadiusTiles;
+            MaxInFlight = maxInFlight;
+            OrderIntervalSeconds = orderIntervalSeconds;
+            WalkTimeoutSeconds = walkTimeoutSeconds;
+            RangeMarginTiles = rangeMarginTiles;
+            StationMax = stationMax;
+            MaxCommandsPerThink = maxCommandsPerThink;
+        }
+    }
+
+    /// <summary>The optional <c>abilities</c> object of a faction plan (ai_earth_abilities.md 1.2): casters plus one sub-object per decision rule. Null on the plan = no ability rule.</summary>
+    public sealed class AiAbilityPlan
+    {
+        /// <summary>Casters by unit ID in ordinal order. Unit: unit ID to entry. Range: 0 to 8 entries.</summary>
+        public SortedDictionary<string, AiCasterEntry> Casters { get; }
+
+        /// <summary>Rule <c>grounding</c> keys, or null when absent.</summary>
+        public AiGroundingUse? Grounding { get; }
+
+        /// <summary>Rule <c>raise_ground</c> keys, or null when absent.</summary>
+        public AiRaiseUse? RaiseGround { get; }
+
+        /// <summary>Rule <c>recast</c> keys, or null when absent.</summary>
+        public AiRecastUse? Recast { get; }
+
+        /// <summary>Stores the parts; the plan parser validates them first.</summary>
+        public AiAbilityPlan(SortedDictionary<string, AiCasterEntry>? casters, AiGroundingUse? grounding, AiRaiseUse? raiseGround, AiRecastUse? recast)
+        {
+            Casters = casters ?? new SortedDictionary<string, AiCasterEntry>(StringComparer.Ordinal);
+            Grounding = grounding;
+            RaiseGround = raiseGround;
+            Recast = recast;
+        }
+    }
+
     /// <summary>The per-faction part of a profile.</summary>
     public sealed class AiFactionPlan
     {
@@ -233,13 +381,18 @@ namespace Rts.Ai
         /// <summary>Predictor mix only (ai_kite_correction.md): share of damage per second a unit deals to an enemy that kites it under rule D.6.2. Unit: fraction. Range: 0 to 1; 1 = off (key absent).</summary>
         public Fix64 PredictorKiteFactor { get; }
 
+        /// <summary>Ability rules of this plan (ai_earth_abilities.md 1.2). Range: null (the plan uses no ability rule) or an object with at least one member.</summary>
+        public AiAbilityPlan? Abilities { get; }
+
         /// <summary>Stores the plan; <see cref="AiProfile.Parse(JsonValue, ContentCatalog)"/> validates it first.</summary>
         public AiFactionPlan(string factionId, string workerUnitId, string supplyBuildingId, IReadOnlyList<AiBuildStep> buildOrder,
             IReadOnlyDictionary<string, int> composition, Fix64 attackTideMin, Fix64 attackTideMax, int attackTideOverrideSupply,
             IReadOnlyList<string>? cyclePreference = null, string? dropOffBuildingId = null, string? scoutUnitId = null,
             IReadOnlyList<AiOpening>? openings = null, SortedDictionary<string, int>? supportUnits = null,
-            SortedDictionary<string, IReadOnlyList<MovementLayer>>? supportNeeds = null, Fix64? predictorKiteFactor = null)
+            SortedDictionary<string, IReadOnlyList<MovementLayer>>? supportNeeds = null, Fix64? predictorKiteFactor = null,
+            AiAbilityPlan? abilities = null)
         {
+            Abilities = abilities;
             PredictorKiteFactor = predictorKiteFactor ?? Fix64.One;
             SupportNeeds = supportNeeds ?? new SortedDictionary<string, IReadOnlyList<MovementLayer>>(StringComparer.Ordinal);
             SupportUnits = supportUnits ?? new SortedDictionary<string, int>(StringComparer.Ordinal);
@@ -263,7 +416,7 @@ namespace Rts.Ai
         public AiFactionPlan WithOrders(IReadOnlyList<AiBuildStep> buildOrder, IReadOnlyDictionary<string, int> composition)
         {
             return new AiFactionPlan(FactionId, WorkerUnitId, SupplyBuildingId, buildOrder, composition, AttackTideMin, AttackTideMax,
-                AttackTideOverrideSupply, CyclePreference, DropOffBuildingId, ScoutUnitId, Openings, SupportUnits, SupportNeeds, PredictorKiteFactor);
+                AttackTideOverrideSupply, CyclePreference, DropOffBuildingId, ScoutUnitId, Openings, SupportUnits, SupportNeeds, PredictorKiteFactor, Abilities);
         }
     }
 
@@ -1505,7 +1658,7 @@ namespace Rts.Ai
                 AiOpening one = new AiOpening(found.Id, 1, found.BuildOrder, found.Composition, found.HandoverSeconds, found.ExpandAtSeconds, found.EarlyExpansionSeconds,
                     found.AttackArmySupply, found.AttackMinSupply);
                 plans[forced.Key] = new AiFactionPlan(plan.FactionId, plan.WorkerUnitId, plan.SupplyBuildingId, plan.BuildOrder, plan.Composition, plan.AttackTideMin, plan.AttackTideMax,
-                    plan.AttackTideOverrideSupply, plan.CyclePreference, plan.DropOffBuildingId, plan.ScoutUnitId, new[] { one }, plan.SupportUnits, plan.SupportNeeds, plan.PredictorKiteFactor);
+                    plan.AttackTideOverrideSupply, plan.CyclePreference, plan.DropOffBuildingId, plan.ScoutUnitId, new[] { one }, plan.SupportUnits, plan.SupportNeeds, plan.PredictorKiteFactor, plan.Abilities);
             }
             return new AiProfile(_root, Id, plans) { WallLines = WallLines };
         }
@@ -1533,7 +1686,7 @@ namespace Rts.Ai
                 throw node.Fail("must be an object");
             }
             node.RejectUnknownKeys("worker_unit", "supply_building", "build_order", "composition", "attack_tide_min", "attack_tide_max",
-                "attack_tide_override_supply", "cycle_preference", "drop_off_building", "scout_unit", "openings", "support_units", "support_needs", "predictor_kite_factor");
+                "attack_tide_override_supply", "cycle_preference", "drop_off_building", "scout_unit", "openings", "support_units", "support_needs", "predictor_kite_factor", "abilities");
             // Worker unit ID, checked to be a gatherer of this faction.
             string worker = node.RequireNonEmptyString("worker_unit");
             // Definition of the worker unit.
@@ -1628,7 +1781,7 @@ namespace Rts.Ai
             // Optional kite factor of the predictor mix; null = key absent = off. Unit: fraction. Range: 0 to 1.
             Fix64? kiteFactor = node.TryGetMember("predictor_kite_factor", out JsonValue? _) ? node.RequireFix64("predictor_kite_factor", "0", "1") : (Fix64?)null;
             return new AiFactionPlan(faction.Id, worker, supply, steps.AsReadOnly(), composition, tideMin, tideMax,
-                node.RequireInt("attack_tide_override_supply", 1, 400), preference.AsReadOnly(), dropOff, scoutId, ParseOpenings(node, faction, content), ParseSupportUnits(node, faction, content), ParseSupportNeeds(node), kiteFactor);
+                node.RequireInt("attack_tide_override_supply", 1, 400), preference.AsReadOnly(), dropOff, scoutId, ParseOpenings(node, faction, content), ParseSupportUnits(node, faction, content), ParseSupportNeeds(node), kiteFactor, ParseAbilities(node, faction, content));
         }
 
         /// <summary>Validates the "support_units" object of a faction plan (ai_mechanic_use.md section 1): each key a unit of the faction with supply above 0, each value 1 to 200.</summary>
@@ -1674,40 +1827,137 @@ namespace Rts.Ai
             // One unit ID and its JSON layer list, in file order.
             foreach (KeyValuePair<string, JsonValue> pair in needsNode.Members)
             {
-                // Layers of this entry, in file order. Range: 0 to 3 distinct values.
-                List<MovementLayer> layers = new List<MovementLayer>();
-                // One layer name node in the list.
-                foreach (JsonValue item in pair.Value.Items)
-                {
-                    // The name text. Range: ground, water or air.
-                    string name = item.AsString();
-                    // The layer the name stands for.
-                    MovementLayer layer;
-                    if (string.Equals(name, "ground", StringComparison.Ordinal))
-                    {
-                        layer = MovementLayer.Ground;
-                    }
-                    else if (string.Equals(name, "water", StringComparison.Ordinal))
-                    {
-                        layer = MovementLayer.Water;
-                    }
-                    else if (string.Equals(name, "air", StringComparison.Ordinal))
-                    {
-                        layer = MovementLayer.Air;
-                    }
-                    else
-                    {
-                        throw item.Fail("must be \"ground\", \"water\" or \"air\" (found '" + name + "')");
-                    }
-                    if (layers.Contains(layer))
-                    {
-                        throw item.Fail("lists the layer '" + name + "' twice");
-                    }
-                    layers.Add(layer);
-                }
-                needs.Add(pair.Key, layers.AsReadOnly());
+                needs.Add(pair.Key, ParseLayerList(pair.Value));
             }
             return needs;
+        }
+
+        /// <summary>Reads a JSON list of 0 to 3 distinct layer names (ground, water, air), in file order.</summary>
+        /// <param name="listNode">The array node. Range: a JSON array of strings.</param>
+        private static IReadOnlyList<MovementLayer> ParseLayerList(JsonValue listNode)
+        {
+            // Layers of this list, in file order. Range: 0 to 3 distinct values.
+            List<MovementLayer> layers = new List<MovementLayer>();
+            // One layer name node in the list.
+            foreach (JsonValue item in listNode.Items)
+            {
+                // The name text. Range: ground, water or air.
+                string name = item.AsString();
+                // The layer the name stands for.
+                MovementLayer layer;
+                if (string.Equals(name, "ground", StringComparison.Ordinal))
+                {
+                    layer = MovementLayer.Ground;
+                }
+                else if (string.Equals(name, "water", StringComparison.Ordinal))
+                {
+                    layer = MovementLayer.Water;
+                }
+                else if (string.Equals(name, "air", StringComparison.Ordinal))
+                {
+                    layer = MovementLayer.Air;
+                }
+                else
+                {
+                    throw item.Fail("must be \"ground\", \"water\" or \"air\" (found '" + name + "')");
+                }
+                if (layers.Contains(layer))
+                {
+                    throw item.Fail("lists the layer '" + name + "' twice");
+                }
+                layers.Add(layer);
+            }
+            return layers.AsReadOnly();
+        }
+
+        /// <summary>Validates the optional "abilities" object of a faction plan (ai_earth_abilities.md 1.2); null when the key is absent.</summary>
+        /// <param name="node">The faction plan object.</param>
+        /// <param name="faction">The plan's faction.</param>
+        /// <param name="content">Units to check IDs against.</param>
+        private static AiAbilityPlan? ParseAbilities(JsonValue node, FactionDefinition faction, ContentCatalog content)
+        {
+            if (!node.TryGetMember("abilities", out JsonValue? abilitiesNode))
+            {
+                return null;
+            }
+            if (abilitiesNode.Kind != JsonKind.Object)
+            {
+                throw abilitiesNode.Fail("must be an object");
+            }
+            abilitiesNode.RejectUnknownKeys("casters", "grounding", "raise_ground", "recast");
+            if (abilitiesNode.Members.Count == 0)
+            {
+                throw abilitiesNode.Fail("must have at least one member (casters, grounding, raise_ground or recast)");
+            }
+            // Casters by unit ID in ordinal order.
+            SortedDictionary<string, AiCasterEntry> casters = new SortedDictionary<string, AiCasterEntry>(StringComparer.Ordinal);
+            if (abilitiesNode.TryGetMember("casters", out JsonValue? castersNode))
+            {
+                if (castersNode.Kind != JsonKind.Object)
+                {
+                    throw castersNode.Fail("must be an object");
+                }
+                if (castersNode.Members.Count > 8)
+                {
+                    throw castersNode.Fail("must have 0 to 8 entries (found " + castersNode.Members.Count + ")");
+                }
+                // The plan's support units, to reject a caster listed in both.
+                SortedDictionary<string, int> support = ParseSupportUnits(node, faction, content);
+                // One caster unit ID and its entry node, in file order.
+                foreach (KeyValuePair<string, JsonValue> pair in castersNode.Members)
+                {
+                    // Definition of the caster unit.
+                    UnitDefinition unit = RequireUnit(pair.Value, pair.Key, faction.Id, content);
+                    if (unit.Economy.FootprintTiles > 0 || unit.Hq != null || unit.Economy.CanGather || unit.Supply <= 0)
+                    {
+                        throw pair.Value.Fail("must be a mobile non-worker unit with supply above 0 (found '" + pair.Key + "')");
+                    }
+                    if (!IsTrainedByFaction(pair.Key, faction.Id, content))
+                    {
+                        throw pair.Value.Fail("is not in the trains list of any " + faction.Id + " structure (found '" + pair.Key + "')");
+                    }
+                    if (support.ContainsKey(pair.Key))
+                    {
+                        throw pair.Value.Fail("is also a key of support_units (found '" + pair.Key + "')");
+                    }
+                    pair.Value.RejectUnknownKeys("per_army_supply", "max", "needs");
+                    casters.Add(pair.Key, new AiCasterEntry(pair.Value.RequireInt("per_army_supply", 1, 200), pair.Value.RequireInt("max", 0, 10),
+                        ParseLayerList(pair.Value.Require("needs"))));
+                }
+            }
+            // The grounding keys, or null.
+            AiGroundingUse? grounding = null;
+            if (abilitiesNode.TryGetMember("grounding", out JsonValue? groundingNode))
+            {
+                groundingNode.RejectUnknownKeys("min_air_supply", "max_commands_per_think");
+                grounding = new AiGroundingUse(groundingNode.RequireInt("min_air_supply", 1, 200), groundingNode.RequireInt("max_commands_per_think", 0, 40));
+            }
+            // The raise keys, or null.
+            AiRaiseUse? raise = null;
+            if (abilitiesNode.TryGetMember("raise_ground", out JsonValue? raiseNode))
+            {
+                raiseNode.RejectUnknownKeys("min_enemy_supply", "home_radius_tiles", "home_weight", "range_margin_tiles", "max_commands_per_think");
+                raise = new AiRaiseUse(raiseNode.RequireFix64("min_enemy_supply", "0.5", "200"), raiseNode.RequireFix64("home_radius_tiles", "0", "64"),
+                    raiseNode.RequireFix64("home_weight", "1", "10"), raiseNode.RequireFix64("range_margin_tiles", "0", "4"),
+                    raiseNode.RequireInt("max_commands_per_think", 0, 40));
+            }
+            // The recast keys, or null.
+            AiRecastUse? recast = null;
+            if (abilitiesNode.TryGetMember("recast", out JsonValue? recastNode))
+            {
+                recastNode.RejectUnknownKeys("min_enemy_layer_share", "start_gap", "stop_gap", "min_army_supply", "safe_radius_tiles", "max_in_flight",
+                    "order_interval_seconds", "walk_timeout_seconds", "range_margin_tiles", "station_max", "max_commands_per_think");
+                // Gap at which rule RC starts. Unit: fraction. Range: 0.01 to 1.
+                Fix64 startGap = recastNode.RequireFix64("start_gap", "0.01", "1");
+                // Gap at which rule RC stops. Unit: fraction. Range: 0 to startGap.
+                Fix64 stopGap = recastNode.Require("stop_gap").AsFix64(Fix64.Zero, startGap);
+                recast = new AiRecastUse(recastNode.RequireFix64("min_enemy_layer_share", "0.05", "1"), startGap, stopGap,
+                    recastNode.RequireInt("min_army_supply", 1, 200), recastNode.RequireFix64("safe_radius_tiles", "2", "40"),
+                    recastNode.RequireInt("max_in_flight", 1, 10), recastNode.RequireFix64("order_interval_seconds", "0", "120"),
+                    recastNode.RequireFix64("walk_timeout_seconds", "5", "300"), recastNode.RequireFix64("range_margin_tiles", "0", "2"),
+                    recastNode.RequireInt("station_max", 0, 4), recastNode.RequireInt("max_commands_per_think", 0, 40));
+            }
+            return new AiAbilityPlan(casters, grounding, raise, recast);
         }
 
         /// <summary>Validates a build order array (the plan's or an opening's): each step names a structure of the faction.</summary>
