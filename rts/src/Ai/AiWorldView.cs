@@ -16,6 +16,8 @@
 // ai_mechanic_use.md P1 adds, for own units only, the wave and grounding ready ticks and the wave strip size. The wave ready tick is read
 // through FloodingMechanic (Rts.Sim.Factions.Water), a plumbing exception to "the AI never names a faction type" (AiCommandWriter in
 // AiIntent.cs is the other); the brain itself names no faction.
+// ai_earth_abilities.md 1.5 adds the own units' raise ready tick (read through TailoringMechanic, Rts.Sim.Factions.Earth: the plumbing exception now
+// covers this file and AiIntent.cs for Earth as well as Water) and the public Earth tuning the ability rules need (raise and recast ranges, radii, costs).
 // ai_mechanic_use.md P4 adds the own workers' wall build queue (BuildQueue) and the public map ID (MapId), which rule WL uses to find the authored wall lines.
 using System;
 using System.Collections.Generic;
@@ -25,6 +27,7 @@ using Rts.Sim.Cycles;
 using Rts.Sim.Data;
 using Rts.Sim.Economy;
 using Rts.Sim.Factions;
+using Rts.Sim.Factions.Earth;
 using Rts.Sim.Factions.Water;
 using Rts.Sim.Teams;
 using Rts.Sim.Terrain;
@@ -61,6 +64,9 @@ namespace Rts.Ai
 
         /// <summary>Own units: first tick the grounding ability can be cast again (Unit.GroundingReadyTick). Enemy units: 0. Unit: ticks. Range: 0 upward.</summary>
         public int GroundingReadyTick { get; }
+
+        /// <summary>Own units: first tick the unit can raise ground again (TailoringMechanic.TryGetRaiseReadyTick; 0 when never raised or the unit cannot raise). Enemy units: 0. Unit: ticks. Range: 0 upward.</summary>
+        public int RaiseReadyTick { get; }
 
         /// <summary>Own workers: tile indices of the queued wall-line tiles after the current build order, head first (a copy of Unit.BuildQueue). Enemy units: empty. Unit: tile indices (y * map width + x). Range: 0 to 255 entries, each 0 to map tile count - 1.</summary>
         public IReadOnlyList<int> BuildQueue { get; }
@@ -133,8 +139,10 @@ namespace Rts.Ai
             HqState hqState, bool isUnderConstruction, bool hasMoveTarget, bool isAttackMoving, FixVec2 attackMoveGoal,
             EntityId attackTarget, bool isAttackTargetForced, GatherState gatherState, int gatherFieldIndex, IReadOnlyList<string> queue,
             BuildOrderState buildState = BuildOrderState.None, string buildDefinitionId = "", int buildTileX = -1, int buildTileY = -1,
-            int waveReadyTick = 0, int groundingReadyTick = 0, FixVec2 moveTarget = default, IReadOnlyList<int>? buildQueue = null)
+            int waveReadyTick = 0, int groundingReadyTick = 0, FixVec2 moveTarget = default, IReadOnlyList<int>? buildQueue = null,
+            int raiseReadyTick = 0)
         {
+            RaiseReadyTick = raiseReadyTick;
             BuildQueue = buildQueue ?? Array.Empty<int>();
             MoveTarget = moveTarget;
             WaveReadyTick = waveReadyTick;
@@ -164,13 +172,14 @@ namespace Rts.Ai
         /// <summary>Copies an own unit, including its orders and production queue.</summary>
         /// <param name="unit">A unit of the AI's player.</param>
         /// <param name="waveReadyTick">The unit's wave ready tick from the flooding mechanic, 0 when none. Unit: ticks. Range: 0 upward.</param>
-        internal static AiUnitView Own(Unit unit, int waveReadyTick = 0)
+        /// <param name="raiseReadyTick">The unit's raise ready tick from the tailoring mechanic, 0 when none. Unit: ticks. Range: 0 upward.</param>
+        internal static AiUnitView Own(Unit unit, int waveReadyTick = 0, int raiseReadyTick = 0)
         {
             return new AiUnitView(unit.Id, unit.Owner, unit.Definition, unit.Position, unit.Health, unit.EffectiveLayer, unit.HqState,
                 unit.IsUnderConstruction, unit.HasMoveTarget, unit.IsAttackMoving, unit.AttackMoveGoal, unit.AttackTarget,
                 unit.IsAttackTargetForced, unit.GatherState,
                 unit.GatherState == GatherState.Idle ? -1 : unit.GatherFieldIndex, new List<string>(unit.ProductionQueue).AsReadOnly(),
-                unit.BuildState, unit.BuildDefinitionId, unit.BuildTileX, unit.BuildTileY, waveReadyTick, unit.GroundingReadyTick, unit.HasMoveTarget ? unit.MoveTarget : FixVec2.Zero, new List<int>(unit.BuildQueue).AsReadOnly());
+                unit.BuildState, unit.BuildDefinitionId, unit.BuildTileX, unit.BuildTileY, waveReadyTick, unit.GroundingReadyTick, unit.HasMoveTarget ? unit.MoveTarget : FixVec2.Zero, new List<int>(unit.BuildQueue).AsReadOnly(), raiseReadyTick);
         }
 
         /// <summary>Copies a visible enemy unit: only what a player sees (type, position, health, layer, HQ state, construction).</summary>
@@ -305,6 +314,30 @@ namespace Rts.Ai
 
         /// <summary>Width of the wave strip (tuning/flood.json wave_width_tiles). Unit: tiles. Range: 1 to 9, odd.</summary>
         public int WaveWidthTiles { get; internal set; }
+
+        /// <summary>Unit IDs that can raise ground (earth.json raise_ground_units), ordinal order. Public tuning. Range: 0 or more unit IDs.</summary>
+        public IReadOnlyList<string> RaiseUnitIds { get; internal set; } = Array.Empty<string>();
+
+        /// <summary>Raise Ground cast range from the caster's centre (earth.json raise_range_tiles). Unit: tiles. Range: 1 to 16.</summary>
+        public Fix64 RaiseRangeTiles { get; internal set; }
+
+        /// <summary>Raise Ground patch radius, Chebyshev (earth.json raise_radius_tiles). Unit: tiles. Range: 0 to 4.</summary>
+        public int RaiseRadiusTiles { get; internal set; }
+
+        /// <summary>Raise Ground duration (earth.json raise_duration_seconds at the clock's tick rate). Unit: ticks. Range: 1 upward.</summary>
+        public int RaiseDurationTicks { get; internal set; }
+
+        /// <summary>Unit IDs of the recasting stations (earth.json recast_station_units), ordinal order. Public tuning. Range: 0 or more unit IDs.</summary>
+        public IReadOnlyList<string> RecastStationIds { get; internal set; } = Array.Empty<string>();
+
+        /// <summary>Recast range, edge to edge (earth.json recast_range_tiles). Unit: tiles. Range: 0.5 to 16.</summary>
+        public Fix64 RecastRangeTiles { get; internal set; }
+
+        /// <summary>Fraction of the target's cost a recast charges (earth.json recasting_cost_fraction). Unit: fraction. Range: 0 to 1.</summary>
+        public Fix64 RecastCostFraction { get; internal set; }
+
+        /// <summary>True when a recast also pays any upward cost difference (earth.json recast_pays_cost_difference).</summary>
+        public bool RecastPaysCostDifference { get; internal set; }
 
         /// <summary>ID of the map being played (Map.Id; public). Rule WL looks up the authored wall lines by it. Range: a loaded map ID.</summary>
         public string MapId { get; internal set; } = string.Empty;
@@ -483,7 +516,15 @@ namespace Rts.Ai
             view.MapId = sim.Map.Id;
             view.WaveLengthTiles = sim.Tuning.Flood.WaveLengthTiles;
             view.WaveWidthTiles = sim.Tuning.Flood.WaveWidthTiles;
-            view.HqRootMaxDistanceTiles = sim.Tuning.Hq.HqRootMaxDistanceToFieldTiles;
+            view.RaiseUnitIds = sim.Tuning.Earth.RaiseGroundUnits;
+            view.RaiseRangeTiles = sim.Tuning.Earth.RaiseRangeTiles;
+            view.RaiseRadiusTiles = sim.Tuning.Earth.RaiseRadiusTiles;
+            view.RaiseDurationTicks = sim.Tuning.Earth.RaiseDurationTicks(sim.Clock);
+            view.RecastStationIds = sim.Tuning.Earth.RecastStationUnits;
+            view.RecastRangeTiles = sim.Tuning.Earth.RecastRangeTiles;
+            view.RecastCostFraction = sim.Tuning.Earth.RecastingCostFraction;
+            view.RecastPaysCostDifference = sim.Tuning.Earth.RecastPaysCostDifference;
+            view.HqRootMaxDistanceTiles =sim.Tuning.Hq.HqRootMaxDistanceToFieldTiles;
             // Tide cycle length. Unit: ticks. Range: 2 upward.
             int tideTicks = Math.Max(2, sim.Tuning.Match.TideCycleTicks(sim.Clock));
             view.TideLevel = Fix64.FromInt(TideClock.Triangle(sim.Clock.Tick, tideTicks)) / Fix64.FromInt(tideTicks);
@@ -567,6 +608,8 @@ namespace Rts.Ai
             // foundMechanic (in the next statement): the mechanic registered under FloodingMechanic.MechanicId, set by the lookup. Range: any IFactionMechanic when the lookup succeeds, otherwise null.
             // The flooding mechanic, or null when the match has none (then no unit has a wave cooldown).
             FloodingMechanic? flooding = sim.Mechanics.TryGetValue(FloodingMechanic.MechanicId, out IFactionMechanic? foundMechanic) ? foundMechanic as FloodingMechanic : null;
+            // The tailoring mechanic, or null when the match has none (then no unit has a raise cooldown).
+            TailoringMechanic? tailoring = sim.Mechanics.TryGetValue(TailoringMechanic.MechanicId, out IFactionMechanic? foundTailoring) ? foundTailoring as TailoringMechanic : null;
             // Own units in ascending ID order.
             List<AiUnitView> own = new List<AiUnitView>();
             foreach (Unit unit in sim.Units.All)
@@ -579,7 +622,13 @@ namespace Rts.Ai
                     {
                         waveReady = nextWave;
                     }
-                    own.Add(AiUnitView.Own(unit, waveReady));
+                    // The unit's raise ready tick, 0 when it has not raised. Unit: ticks.
+                    int raiseReady = 0;
+                    if (tailoring != null && tailoring.TryGetRaiseReadyTick(unit.Id, out int nextRaise))
+                    {
+                        raiseReady = nextRaise;
+                    }
+                    own.Add(AiUnitView.Own(unit, waveReady, raiseReady));
                     view.MarkOccupied(terrain, unit);
                 }
             }

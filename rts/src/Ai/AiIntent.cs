@@ -3,11 +3,13 @@
 // AiBrain -> intents -> AiCommandWriter). Part of Rts.Ai. The writer stamps each command with the sink's schedule tick, the AI's
 // player as issuer and the next sequence number from AiMemory, in intent order, so (issuer, sequence) is unique for the match.
 // ai_mechanic_use.md P1: this file constructs CastWaveCommand (Rts.Sim.Factions.Water), a plumbing exception to "the AI never names a faction type"
-// (AiWorldView.cs is the other); the brain itself names no faction.
+// (AiWorldView.cs is the other); the brain itself names no faction. ai_earth_abilities.md 1.6 adds RaiseGroundCommand and RecastUnitCommand
+// (Rts.Sim.Factions.Earth): the exception now covers Earth in this file and in AiWorldView.cs.
 using System;
 using System.Collections.Generic;
 using Rts.Sim.Commands;
 using Rts.Sim.Core;
+using Rts.Sim.Factions.Earth;
 using Rts.Sim.Factions.Water;
 
 namespace Rts.Ai
@@ -50,6 +52,12 @@ namespace Rts.Ai
 
         /// <summary>BuildWallLineCommand(worker, wall definition, tiles): a line of walls (ai_mechanic_use.md M3.2, rule WL).</summary>
         BuildWallLine = 11,
+
+        /// <summary>RaiseGroundCommand(caster, target point): a Guardian's Raise Ground (ai_earth_abilities.md 3).</summary>
+        RaiseGround = 12,
+
+        /// <summary>RecastUnitCommand(unit, station, into): a unit recast at a Shaping Structure (ai_earth_abilities.md 4).</summary>
+        RecastUnit = 13,
     }
 
     /// <summary>One decided action. Immutable.</summary>
@@ -64,7 +72,7 @@ namespace Rts.Ai
         /// <summary>Field index for Gather, else -1. Range: -1 to field count - 1.</summary>
         public int Field { get; }
 
-        /// <summary>Definition ID for Train and Build, the cycle ID for PickCycle, else empty.</summary>
+        /// <summary>Definition ID for Train and Build, the cycle ID for PickCycle, the target unit ID (into) for RecastUnit, else empty.</summary>
         public string DefinitionId { get; }
 
         /// <summary>Site tile column for Build. Unit: tiles.</summary>
@@ -76,7 +84,7 @@ namespace Rts.Ai
         /// <summary>Destination for AttackMove and Move. Unit: tiles.</summary>
         public FixVec2 Point { get; }
 
-        /// <summary>Enemy unit for AttackUnit (visible to the team when decided), else None.</summary>
+        /// <summary>Enemy unit for AttackUnit (visible to the team when decided), own station for RecastUnit, else None.</summary>
         public EntityId Target { get; }
 
         /// <summary>Tiles of a BuildWallLine intent, in build order; empty for every other kind. Unit: tile coordinates (x, y). Range: 0 to wall_line_max_tiles entries.</summary>
@@ -145,6 +153,17 @@ namespace Rts.Ai
         /// <param name="target">Centre of the pulse. Unit: tiles. Range: inside the map and within the ability's range of the caster.</param>
         public static AiIntent CastGrounding(EntityId caster, FixVec2 target) => new AiIntent(AiIntentKind.CastGrounding, caster, -1, string.Empty, 0, 0, target);
 
+        /// <summary>Raise ground with <paramref name="caster"/> around a point.</summary>
+        /// <param name="caster">Own unit that can raise ground. Range: a live own unit whose ID is in the raise_ground_units list, with a ready ability.</param>
+        /// <param name="target">Centre of the patch. Unit: tiles. Range: inside the map and within the raise range of the caster.</param>
+        public static AiIntent RaiseGround(EntityId caster, FixVec2 target) => new AiIntent(AiIntentKind.RaiseGround, caster, -1, string.Empty, 0, 0, target);
+
+        /// <summary>Recast <paramref name="unit"/> into another unit at <paramref name="station"/>.</summary>
+        /// <param name="unit">Own army unit to recast. Range: a live own mobile non-worker unit within recast range of the station.</param>
+        /// <param name="station">Own complete recasting station. Range: a live own unit whose ID is in the recast_station_units list.</param>
+        /// <param name="into">Definition ID of the unit to become. Range: a unit the station can recast into.</param>
+        public static AiIntent RecastUnit(EntityId unit, EntityId station, string into) => new AiIntent(AiIntentKind.RecastUnit, unit, -1, into, 0, 0, FixVec2.Zero, station);
+
         /// <summary>Order a worker to build a line of walls on the given tiles.</summary>
         /// <param name="worker">Own worker. Range: a live own unit that can gather.</param>
         /// <param name="definitionId">Wall definition ID. Range: a definition with Economy.IsWall.</param>
@@ -184,6 +203,10 @@ namespace Rts.Ai
                     return new CastGroundingCommand(tick, issuer, sequence, Unit, Point);
                 case AiIntentKind.BuildWallLine:
                     return new BuildWallLineCommand(tick, issuer, sequence, Unit, DefinitionId, Tiles);
+                case AiIntentKind.RaiseGround:
+                    return new RaiseGroundCommand(tick, issuer, sequence, Unit, Point);
+                case AiIntentKind.RecastUnit:
+                    return new RecastUnitCommand(tick, issuer, sequence, Unit, Target, DefinitionId);
                 default:
                     throw new InvalidOperationException("Unknown intent kind " + Kind + ".");
             }

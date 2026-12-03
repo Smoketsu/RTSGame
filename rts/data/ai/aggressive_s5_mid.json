@@ -726,6 +726,27 @@
       "support_units": {},
       // P2b: sighting needs per support unit; none. Unit: object unit ID to list of layer names. Range: keys from support_units. Source: rts/docs/specs/earth_faction.md E4.
       "support_needs": {},
+      // Ability rules of the earth plan (rule AB, rts/docs/specs/ai_earth_abilities.md 1.2). Unit: object of casters and one object per decision rule. Range: at least one member of casters, grounding, raise_ground, recast. Source: rts/docs/specs/ai_earth_abilities.md 1.2; placeholder.
+      "abilities": {
+        // Units kept in small numbers for their ability, trained by rule SU outside the army mix. Unit: object unit ID to entry. Range: 0 to 8 entries, each a mobile non-worker unit of the faction that a structure trains, not a support_units key. Source: rts/docs/specs/ai_earth_abilities.md 1.3; placeholder.
+        "casters": {
+          "earth.guardian": {
+            // Own army supply that earns one Guardian. Unit: army supply per unit. Range: 1 to 200. Source: rts/docs/specs/ai_earth_abilities.md 1.3 and Q-10; placeholder.
+            "per_army_supply": 16,
+            // Most Guardians wanted. Unit: units. Range: 0 to 10. Source: rts/docs/specs/ai_earth_abilities.md 1.3 and Q-10; placeholder.
+            "max": 2,
+            // Guardians are wanted only once the enemy model holds an army type on one of these layers (Raise Ground slows only ground and water units). Unit: list of layer names. Range: 0 to 3 distinct of ground, water, air; empty = always. Source: rts/docs/specs/ai_earth_abilities.md 1.3; placeholder.
+            "needs": ["ground", "water"]
+          }
+        },
+        // Rule grounding: the Gravity Spire casts its grounding ability (rule CG with the plan's numbers) while the profile's use_casts is false. Unit: object. Range: both keys present. Source: rts/docs/specs/ai_earth_abilities.md section 2; placeholder.
+        "grounding": {
+          // Least supply of visible enemy flyers in the pulse for a cast. Unit: supply. Range: 1 to 200. Source: rts/docs/specs/ai_earth_abilities.md section 2 (3 = one Roc Rider); placeholder.
+          "min_air_supply": 3,
+          // Most grounding casts per think. Unit: commands. Range: 0 to 40. Source: rts/docs/specs/ai_earth_abilities.md section 2; placeholder.
+          "max_commands_per_think": 4
+        }
+      },
       // Openings drawn by weight at match start. Unit: array of openings. Range: 0 to 16 entries. Source: rts/docs/specs/earth_faction.md E4 (opening earth_standard, weight 1); placeholder.
       "openings": [
         {
