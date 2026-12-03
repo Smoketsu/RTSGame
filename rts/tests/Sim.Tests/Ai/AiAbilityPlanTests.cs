@@ -163,7 +163,7 @@ namespace Rts.Sim.Tests.Ai
             return view.OwnUnits.First(u => u.Id == id);
         }
 
-        /// <summary>A1-1: every shipped profile parses; no shipped plan carries abilities yet (package A2 adds the earth block, A2-7); a plan built with the old constructor arguments has none.</summary>
+        /// <summary>A1-1: every shipped profile parses; only the earth plan of the seven Earth-carrying profiles has abilities (added by package A2, inventory in A2-7), every other plan has none; a plan built with the old constructor arguments has none.</summary>
         [Test]
         public void A1_1_ShippedProfilesParseWithoutAbilities()
         {
@@ -172,6 +172,10 @@ namespace Rts.Sim.Tests.Ai
                 AiProfile profile = AiProfile.FromDataSet(Data, id);
                 foreach (KeyValuePair<string, AiFactionPlan> pair in profile.Factions)
                 {
+                    if (pair.Key == "earth" && id.StartsWith("aggressive_s5", StringComparison.Ordinal) && pair.Value.Abilities != null)
+                    {
+                        continue;
+                    }
                     Assert.That(pair.Value.Abilities, Is.Null, id + "/" + pair.Key);
                 }
             }
