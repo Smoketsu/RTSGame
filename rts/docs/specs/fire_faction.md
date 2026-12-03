@@ -66,7 +66,7 @@ Files in `rts/src/Sim/Factions/Fire/`: `ScorchingMechanic.cs`, `ScorchedTile.cs`
 
 **Who scorches:** units whose definition ID is in `scorch_units` (fire.json), owned by a player whose faction's `mechanic_id` is `scorching`. Default list: the brawler, artillery and capstone frames (section 3), the three splash weapons.
 
-**At fire time (6c, FC-1).** `OnShotFired(sim, attacker, target, weapon)` is called once per shot that is not fully absorbed by a dome (2.2 rule of FC-1). The mechanic appends `ScorchRequest(team, owner, tile)` when all hold: the attacker is a Fire unit; its definition ID is in `scorch_units`; its owner has a valid team; the target's effective layer is not Air. `tile = sim.Terrain.TileOf(target.Position)` (the target's position at fire time). The buffer is a `List<ScorchRequest>`; its order is call order, which is fixed (6c visits units in ascending ID, `CombatSystem.Step`). The hook writes nothing else.
+**At fire time (6c, FC-1).** `OnShotFired(sim, attacker, target, weapon)` is called once per shot that is not fully absorbed by a dome (section 5, FC-1). The mechanic appends `ScorchRequest(team, owner, tile)` when all hold: the attacker is a Fire unit; its definition ID is in `scorch_units`; its owner has a valid team; the target's effective layer is not Air. `tile = sim.Terrain.TileOf(target.Position)` (the target's position at fire time). The buffer is a `List<ScorchRequest>`; its order is call order, which is fixed (6c visits units in ascending ID, `CombatSystem.Step`). The hook writes nothing else.
 
 **Apply (8.1).** For each request in buffer order: every on-map tile within Chebyshev `scorch_radius_tiles` of `tile`, in ascending tile index, with `Blockers == None` and no resource field on it (`sim.Map.ResourceFields`, as the raise rule), is set in `SortedDictionary<int, ScorchedTile> _scorched` to `Team` = the request's team, `Expiry` = tick + `durationTicks`. A tile already scorched (by any team) is overwritten: within one tick, the later request in buffer order wins, so the attacker with the higher ID decides a tie (Q-9). Then the boil rule runs on that tile when `scorch_boils_water` is true:
 - depth class 1 (shallow; `TerrainGrid.DepthClass`): `TerrainGrid.SetWater(sim, i, Fix64.Zero, TeamId.None)`;
@@ -408,4 +408,34 @@ Standing decision: no art generation in this work. Fire is "not yet drawn" (FD6)
 
 ## Out of scope
 
-Burnout (Q-3); any unit, building or ability the design doc does not name; a Fire damage type (Q-17); writing `SurfaceState.Scorched` to the terrain (2); scorch from abilities or trails (Q-4); the AI avoiding enemy scorch or placing it on purpose; `FightSim` and `FightPredictor` modelling Scorching; maps other than `prototype_1v1` for AI evaluation (standing decision); a water flyer (standing decision); art.
+Burnout (Q-3); any unit, building or ability the design doc does not name; a Fire damage type (Q-17); writing `SurfaceState.Scorched` to the terrain (2); scorch from abilities or trails (Q-4); the AI avoiding enemy scorch or placing it on purpose (the AI treats burn as environment damage, like a quake: `SkirmishAiController` skips hits with attacker `None`, so burn starts no defence or retreat); `FightSim` and `FightPredictor` modelling Scorching; maps other than `prototype_1v1` for AI evaluation (standing decision); a water flyer (standing decision); art.
+
+---
+
+## 7. Questions for the developer (defaults in force until you reply)
+
+"Blocks" names the packages that cannot start until the question is answered. Every other question has a default the builder uses without waiting.
+
+| # | Question | Default | Blocks |
+| --- | --- | --- | --- |
+| Q-1 | The design doc's Fire section is not in the repository (1.1: two mechanic names and one rule). Paste it into `rts/docs` (Scorching, Burnout, roster, HQ, buildings, faction name)? | Build F0 now; F2 runs on section 2's proposal; this spec gets a revision when the text arrives. | F1 (with Q-2) |
+| Q-2 | The roster: which units does the doc name (names, roles, count)? If it names none, approve a roster through a separate proposal (the frames of section 3 are its measured starting point). | **None: no unit is invented.** F1 waits. The cheapest route is a short proposal that names one unit per frame; the frames' numbers carry over. | F1, and through it F2, F4, F-M, F-U |
+| Q-3 | Burnout: what is it? Is it active (a command) or passive? Per unit, per player or per tile? What resets it if a unit is replaced (lesson 4)? Readings the name allows, for orientation only, not proposals: units that grow stronger the longer they fight and then cool down weaker; a sacrifice that ends a unit's life for a burst; a resource that heat spends. | **Not built.** Fire ships with Scorching only. When it is built, its keys move the digest again (a second re-pin that F1 cannot absorb, because the keys are unknown). | F3 |
+| Q-4 | How does ground get scorched: by hits of listed units (2.2), by an ability, or by units leaving burning trails? | Hits of `scorch_units` (brawler, artillery, capstone frames). Passive, so the AI and `--fights` use it with no AI code (lesson 2). | none |
+| Q-5 | Can burn kill? | No: it stops at 1 health point (quake pattern, no core change, no kill credit). Yes would need a core rule for non-combat kills and their credit. | none |
+| Q-6 | Burn and slow numbers and targets: who burns (structures, HQs, workers, flyers), how much, how long, how wide? | Enemy mobile ground and water units including workers; never structures, HQs or airborne flyers; 1 health point per second, speed x0.8, 8 s, the struck tile only. | none |
+| Q-7 | Boiling: once per scorch, or for as long as the tile stays scorched? How deep is "deep to shallow"? Does a scorched tile refuse new water? | Once per scorch that touches the tile; deep water left at 0.25 depth; scorched tiles still take water (ADR-006). | none |
+| Q-8 | Scorch is kept in mechanic state, not in `TerrainTile.Surface` (2: a surface change rebuilds every flow field). Amend ADR-006 to say so? | Yes: the coordinator adds a one-line amendment when F2 merges; `SurfaceState.Scorched` and `ground_scorched_speed_multiplier` stay, unused. | none |
+| Q-9 | Two teams scorch one tile on one tick (mirror or team games): who owns it? | The later shot in the tick, i.e. the attacker with the higher ID. Across ticks, the latest scorch. | none |
+| Q-10 | Fire's identity: is "hits hard, up close, wears the ground down" right? The doc gives only "damages and slows" and a look. | As measured (1.2, 3): a melee splash backbone with ranged anti-air, faster than Earth, slower than Skai. | none |
+| Q-11 | Rule AI-1 (anti-air floor) is general. Turn it on for Earth too? Earth lost 72 of 72 to Skai with an air signature. | Fire plan only (0.35). Earth unchanged until you say; turning it on for Earth moves no pin and needs its own measurement. | none |
+| Q-12 | Fire HQ: 1600 health at 1.2 tiles/s (between the Great Aerie and the Grand Shell), hits air? | As measured (3.1, 4.3). | none |
+| Q-13 | Supply: from the supply building and the production building (8 each, as Earth), or producers only? | Both give 8. | none |
+| Q-14 | Which units does research gate? | Artillery (25 c, 125 r, 30 s) and capstone (25 c, 175 r, 45 s, plus the tech building standing). | none |
+| Q-15 | Make the AI-game bars FB-7 to FB-10 gates (Earth's AI cells were information only)? | Gates, one revision round, then you decide. | none |
+| Q-16 | Art: Fire is not drawn. When and with what brief? | Nothing generated (standing decision); cubes in Unity. | F-A |
+| Q-17 | A Fire damage type (for example "heat") in the damage table? | No: kinetic and blast only. A new type changes every counter table and Earth's Attunement. | none |
+
+---
+
+Not done here: any run with Scorching (unbuilt; 4.5 is a proxy); Burnout (no rule); kiting (no variant in `--fights`); Fire mirror fights; terrain cases; army values other than 750 and 1500; the static defence and buildings in fights (mobile units only); any AI game (no Fire plan exists yet); a check that the Fire HQ's 1600 health holds in AI games. The frames were measured with `mechanic_id` "none", so a number in section 3 can still move once Scorching is on; F-M decides.
