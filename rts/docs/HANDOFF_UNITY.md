@@ -24,12 +24,31 @@ The developer decided on 21 Nov: **get every feature usable by a player first, t
 | Harness, `--script rts/data/scripts/economy_smoke.json` (the script `SimulationHost` plays by default) | `STATE_HASH=fcc1c3c1ff6b32fe` |
 | Harness, `--script rts/data/scripts/earth_smoke.json` (Skai against Earth; new in Earth E1, re-pinned in E2 and E5, not played by Unity) | `STATE_HASH=1616e3515b950326` |
 
-- **Earth E1 (Dec 2026, `rts/docs/specs/earth_faction.md`): the pins above moved once more.** Why: the Earth data files and `tuning/earth.json` keys changed the content digest, `air_damage_multiplier` joined the weapon digest, and the state hash now writes the incoming-hit hook count. Skai and Water play exactly as before (traces and `--fights` records are unchanged apart from hashes). New for Unity: `Unit.ProductionEntries` (`IReadOnlyList<ProductionEntry>`: `Ticks`, `PaidCommon`, `PaidRare`, `HealthFraction`, `Origin`), one per `ProductionQueue` entry; the queue bar should read `ProductionEntries[0].Ticks` instead of `EconomyRules.QueueEntryTicks(queue[0])` (`CommandCard.cs` around line 550) once Recasting exists (E3); `UnitTrainedEvent.Origin` and `ProductionCancelledEvent.Origin` (empty for normal orders); `WeaponDefinition.AirDamageMultiplier` (no Unity script shows weapon damage yet). The Earth faction loads (mechanic `tailoring` is a shell until E2 to E5) and is not yet in the skirmish faction list.
+- **Earth E1 (Dec 2026, `rts/docs/specs/earth_faction.md`): the pins above moved once more.** Why: the Earth data files and `tuning/earth.json` keys changed the content digest, `air_damage_multiplier` joined the weapon digest, and the state hash now writes the incoming-hit hook count. Skai and Water play exactly as before (traces and `--fights` records are unchanged apart from hashes). New for Unity: `Unit.ProductionEntries` (`IReadOnlyList<ProductionEntry>`: `Ticks`, `PaidCommon`, `PaidRare`, `HealthFraction`, `Origin`), one per `ProductionQueue` entry; the queue bar should read `ProductionEntries[0].Ticks` instead of `EconomyRules.QueueEntryTicks(queue[0])` (`CommandCard.cs` around line 550) now that Recasting is merged (E3); `UnitTrainedEvent.Origin` and `ProductionCancelledEvent.Origin` (empty for normal orders); `WeaponDefinition.AirDamageMultiplier` (no Unity script shows weapon damage yet). The Earth faction loads (mechanic `tailoring` was a shell in E1; packages E2 to E5 are now merged on `main`, see the section below) and is not yet in the skirmish faction list.
 - **Research exists** (`rts/docs/specs/research_and_unlocks.md`, package R1). The Storm Spire and Reef Workshop each list research items in `Definition.Economy.Researches`. A player queues one with the ordinary train order: `train_unit(building, researchId)`. Stormcaller, Thunderhead, Ink Lobber and Leviathan cannot be trained until their item is done.
   - Queries: `Player.HasResearched(id)`, `EconomyRules.IsResearchQueued(...)`, `EconomyRules.QueueEntryTicks(...)`, `EconomyRules.FirstMissingRequirement(...)` (now also returns research IDs). Names: `Content.Researches[id].DisplayName`.
   - Event: `ResearchCompletedEvent`. Show it for the local player only; an enemy's research is never shown.
   - **A production queue can now hold a research ID.** Any Unity code that looks a queue entry up in `Content.Units` must also accept an ID found in `Content.Researches`, or it will throw.
 - **The AI does not research yet.** In a match against the AI it will not build the four gated units. That is expected until the AI work resumes.
+
+### Earth for the PC session (E-U, 3 Dec 2026)
+
+Packages E1 to E5 are merged on main; current hashes smoke `b1ce6a7bd9467f9d`, economy_smoke `fcc1c3c1ff6b32fe`, earth_smoke `1616e3515b950326`; new command kinds `recast_unit` and `raise_ground` (23 kinds, `ProtocolVersion` 3, replay format 2 unchanged).
+
+1. Earth in the skirmish faction list; cubes until models exist.
+2. Command card:
+   - a Recast group on selected recastable units with a station in range (`into` options with price and length from 2.3; disabled with the rejection reason otherwise);
+   - the station's queue bar reads `Unit.ProductionEntries[0].Ticks` instead of `EconomyRules.QueueEntryTicks(queue[0])` (`CommandCard.cs` 550);
+   - `unit_recast` plays a dissolve, not a death;
+   - no rally-point button on a station.
+3. Attunement: one small bar per damage type from `TryGetAttunement`, only for units the local team sees.
+4. Raise Ground: point targeting like the wave (`raise_display_name`, `raise_description`, cooldown from `TryGetRaiseReadyTick`); draw Raised tiles on `TerrainChangedEvent`.
+5. Gravity Spire: the existing `cast_grounding` input with a structure selected.
+6. `RejectionTexts.cs`: `not_recastable` "This unit cannot be recast", `no_station` "Needs a Shaping Structure", `cannot_recast_into` "Cannot recast into that".
+7. Repeat the Unity-versus-headless hash check after E1.
+8. `air_damage_multiplier` (C3): no Unity script shows weapon damage today (`SelectionController.cs` is the only weapon reader). When a unit tooltip or panel shows damage, show the air value as well when the key is not 1 (Lancer: "21, 15.75 against flyers"), read from `WeaponDefinition.AirDamageMultiplier`; never compute it in Unity from a constant.
+
+The AI does not yet use Raise Ground or Recasting, so those are only reachable by player input.
 
 ## 4. The hash check (run first, and after every package)
 
