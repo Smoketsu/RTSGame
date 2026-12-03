@@ -8,6 +8,7 @@ using Rts.Sim.Core;
 using Rts.Sim.Data;
 using Rts.Sim.Events;
 using Rts.Sim.Factions;
+using Rts.Sim.Factions.Earth;
 using Rts.Sim.Factions.Skai;
 using Rts.Sim.Teams;
 using Rts.Sim.Units;
@@ -110,6 +111,12 @@ namespace Rts.Tools.BalanceHarness
                 (e, x, o) => { if (e is CoreCaptureStartedEvent s) { o.AddRange(x.PlayersOfTeam(s.Team)); } }),
             new MechanicDetector("cycle_pick", "CyclePickedEvent by a player (not the script)", (c, f, core) => true,
                 (e, x, o) => { if (e is CyclePickedEvent p) { Add(o, p.Player); } }),
+            new MechanicDetector("raise_ground", "GroundRaisedEvent (the owner)",
+                (c, f, core) => c.Factions.TryGetValue(f, out FactionDefinition? fd) && string.Equals(fd.MechanicId, TailoringMechanic.MechanicId, StringComparison.Ordinal),
+                (e, x, o) => { if (e is GroundRaisedEvent g) { Add(o, g.Owner); } }),
+            new MechanicDetector("recast", "UnitRecastEvent (the owner)",
+                (c, f, core) => c.Factions.TryGetValue(f, out FactionDefinition? fd) && string.Equals(fd.MechanicId, TailoringMechanic.MechanicId, StringComparison.Ordinal),
+                (e, x, o) => { if (e is UnitRecastEvent r) { Add(o, r.Owner); } }),
         };
 
         /// <summary>The detector with ID <paramref name="id"/>; throws <see cref="HarnessException"/> when there is none.</summary>

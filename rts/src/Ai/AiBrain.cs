@@ -143,6 +143,9 @@
 // own unit with a ready grounding ability at the visible enemy flyer clump worth grounding_min_air_supply, then rule CW casts the wave from every own wave caster at
 // the 6 by 3 strip (one of eight directions) holding wave_min_enemy_supply of visible enemy ground army units (melee only for the melee aim drawn per match by AiVariety).
 // Casting changes no orders, so a caster still gets its stance orders. Draws: one wave-aim draw at the end of AiVariety.Create, only with use_casts.
+// ai_earth_abilities.md rule AB (AiBrainAbilities.cs): in rule 6 (Army), after the profile casts and before wall breach, the support trail and the stance orders, a plan with an "abilities" object
+// runs its decision rules in ordinal rule ID order (grounding; later raise_ground and recast). Rule SU also trains the plan's ability casters (abilities.casters) from one ordered list of support
+// entries (the plan's support_units with use_support_units, then the casters). A plan without abilities plays exactly as before. No random draw.
 // ai_mechanic_use.md P3 (use_wall_breach): rule WB in rule 6 (Army), after the casts and before rule ST and the stance orders: each own armed, non-flying army unit that can hit ground and has a live
 // unreachable-goal record (AiMemory.UnreachableGoals, written by SkirmishAiController from MoveUnreachableEvent, dropped after wall_breach_memory_seconds) attacks the known enemy wall (Economy.IsWall, gates included)
 // minimising unit-to-wall plus wall-to-goal (attack_unit when the wall is visible, else an attack-move wall_breach_standoff_tiles short of it); with no wall known it attack-moves wall_probe_step_tiles toward its goal.
@@ -598,12 +601,11 @@ namespace Rts.Ai
         /// has a movement layer named in the entry. Existence test over ordinal-sorted keys, so no order affects the result.
         /// </summary>
         /// <param name="view">What the AI may know this think (its content catalogue gives each type's layer).</param>
-        /// <param name="plan">The profile's plan for the player's faction.</param>
         /// <param name="memory">The controller's memory; read only.</param>
-        /// <param name="unitId">Support unit ID. Range: a key of the plan's support_units.</param>
-        internal static bool SupportNeedMet(AiWorldView view, AiFactionPlan plan, AiMemory memory, string unitId)
+        /// <param name="layers">The entry's needed enemy layers (the plan's support_needs entry, or the caster's needs). Range: 0 to 3 distinct layers; empty = always met.</param>
+        internal static bool SupportNeedMet(AiWorldView view, AiMemory memory, IReadOnlyList<MovementLayer> layers)
         {
-            if (!plan.SupportNeeds.TryGetValue(unitId, out IReadOnlyList<MovementLayer>? layers) || layers.Count == 0)
+            if (layers.Count == 0)
             {
                 return true;
             }
@@ -2403,15 +2405,12 @@ namespace Rts.Ai
                         considered.Add(pair.Key);
                     }
                 }
-                if (_profile.UseSupportUnits)
+                // One support entry (the plan's support units when use_support_units, then the ability casters), in ordinal unit ID order.
+                foreach (SupportEntry support in SupportEntries())
                 {
-                    // One support entry: Key is the unit ID (a unit of the plan's faction), Value the army supply that earns one unit (supply, 1 to 200); visited in ordinal ID order.
-                    foreach (KeyValuePair<string, int> support in _plan.SupportUnits)
+                    if (SupportWanted(support) > SupportHave(support.UnitId))
                     {
-                        if (SupportWanted(support.Key, support.Value) > SupportHave(support.Key))
-                        {
-                            considered.Add(support.Key);
-                        }
+                        considered.Add(support.UnitId);
                     }
                 }
                 // One considered unit ID (a key of the units catalogue), in the order of considered; the loop returns at the first research bought or awaited.
@@ -3592,7 +3591,7 @@ namespace Rts.Ai
                     // Package B: the army queue already has its head this think (the scout) or is paused: later items wait.
                     return;
                 }
-                if (_profile.UseSupportUnits && TrainSupport())
+                if (SupportEntries().Count > 0 && TrainSupport())
                 {
                     return;
                 }
@@ -3674,17 +3673,79 @@ namespace Rts.Ai
                 return total;
             }
 
-            /// <summary>Rule SU: how many units of a support type the army size earns, min(support_max_per_type, army supply / supplyPerUnit) with integer division.</summary>
-            /// <param name="unitId">Support unit ID. Range: a key of the plan's support_units.</param>
-            /// <param name="supplyPerUnit">Army supply that earns one unit. Unit: supply. Range: 1 to 200.</param>
-            private int SupportWanted(string unitId, int supplyPerUnit)
+            /// <summary>One entry of rule SU's list (ai_earth_abilities.md 1.3): a unit kept in small numbers, from the plan's support_units or its ability casters.</summary>
+            private sealed class SupportEntry
+            {
+                /// <summary>Unit ID. Range: a unit of the plan's faction with supply above 0.</summary>
+                public string UnitId { get; }
+
+                /// <summary>Army supply that earns one unit. Unit: supply. Range: 1 to 200.</summary>
+                public int PerSupply { get; }
+
+                /// <summary>Most units of the type wanted. Unit: units. Range: 0 to 10.</summary>
+                public int Max { get; }
+
+                /// <summary>Needed enemy layers. Range: 0 to 3 distinct; empty = always needed.</summary>
+                public IReadOnlyList<MovementLayer> Needs { get; }
+
+                /// <summary>Stores the entry.</summary>
+                public SupportEntry(string unitId, int perSupply, int max, IReadOnlyList<MovementLayer> needs)
+                {
+                    UnitId = unitId;
+                    PerSupply = perSupply;
+                    Max = max;
+                    Needs = needs;
+                }
+            }
+
+            /// <summary>The support entries of this think, built on first use. Range: null before the first call.</summary>
+            private List<SupportEntry>? _supportEntries;
+
+            /// <summary>
+            /// The support entries of this think in ordinal unit ID order: the plan's support_units (only with use_support_units; max support_max_per_type, needs from support_needs)
+            /// then the plan's ability casters (always; max and needs from the entry). Without <c>abilities</c> the list is exactly the support_units list of today.
+            /// </summary>
+            private List<SupportEntry> SupportEntries()
+            {
+                if (_supportEntries != null)
+                {
+                    return _supportEntries;
+                }
+                // The list being built. Range: 0 to 28 entries.
+                List<SupportEntry> entries = new List<SupportEntry>();
+                if (_profile.UseSupportUnits)
+                {
+                    // One support unit of the plan: Key the unit ID, Value the army supply per unit (1 to 200); ordinal ID order.
+                    foreach (KeyValuePair<string, int> support in _plan.SupportUnits)
+                    {
+                        // Needs of the unit, empty when it has no entry. Range: 0 to 3 layers.
+                        IReadOnlyList<MovementLayer> needs = _plan.SupportNeeds.TryGetValue(support.Key, out IReadOnlyList<MovementLayer>? found) ? found : Array.Empty<MovementLayer>();
+                        entries.Add(new SupportEntry(support.Key, support.Value, _profile.SupportMaxPerType, needs));
+                    }
+                }
+                if (_plan.Abilities != null)
+                {
+                    // One caster of the plan: Key the unit ID, Value its entry; ordinal ID order.
+                    foreach (KeyValuePair<string, AiCasterEntry> caster in _plan.Abilities.Casters)
+                    {
+                        entries.Add(new SupportEntry(caster.Key, caster.Value.PerArmySupply, caster.Value.Max, caster.Value.Needs));
+                    }
+                    entries.Sort((a, b) => string.CompareOrdinal(a.UnitId, b.UnitId));
+                }
+                _supportEntries = entries;
+                return entries;
+            }
+
+            /// <summary>Rule SU: how many units of a support type the army size earns, min(entry max, army supply / supply per unit) with integer division; 0 while its need is unmet.</summary>
+            /// <param name="entry">The support entry. Range: an entry of <see cref="SupportEntries"/>.</param>
+            private int SupportWanted(SupportEntry entry)
             {
                 // P2b (M2.1b): a unit whose need is unmet is not wanted at all.
-                if (!SupportNeedMet(_view, _plan, _memory, unitId))
+                if (!SupportNeedMet(_view, _memory, entry.Needs))
                 {
                     return 0;
                 }
-                return Math.Min(_profile.SupportMaxPerType, SupportArmySupply() / supplyPerUnit);
+                return Math.Min(entry.Max, SupportArmySupply() / entry.PerSupply);
             }
 
             /// <summary>Rule SU: own units of a support type plus entries of it in own production queues. Unit: units. Range: 0 upward.</summary>
@@ -3717,17 +3778,17 @@ namespace Rts.Ai
             /// </summary>
             private bool TrainSupport()
             {
-                // One support entry: Key is the unit ID (a unit of the plan's faction), Value the army supply that earns one unit (supply, 1 to 200); visited in ordinal ID order.
-                foreach (KeyValuePair<string, int> support in _plan.SupportUnits)
+                // One support entry, in ordinal unit ID order.
+                foreach (SupportEntry support in SupportEntries())
                 {
-                    if (SupportWanted(support.Key, support.Value) <= SupportHave(support.Key))
+                    if (SupportWanted(support) <= SupportHave(support.UnitId))
                     {
                         continue;
                     }
                     // Definition of the support unit (its cost, supply and requirements). Range: an entry of the units catalogue, faction of the plan, supply above 0.
-                    UnitDefinition definition = _view.Content.Units[support.Key];
+                    UnitDefinition definition = _view.Content.Units[support.UnitId];
                     // The lowest-ID free own structure that can train the unit now. Range: an own complete idle structure, or null when requirements are unmet or none is free.
-                    AiUnitView? producer = FindFreeProducer(support.Key);
+                    AiUnitView? producer = FindFreeProducer(support.UnitId);
                     if (producer == null || !HasSupply(definition))
                     {
                         continue;
@@ -3756,14 +3817,14 @@ namespace Rts.Ai
                         _reserveRare += definition.CostRare;
                         return true;
                     }
-                    if (!Emit(AiIntent.Train(producer.Id, support.Key)))
+                    if (!Emit(AiIntent.Train(producer.Id, support.UnitId)))
                     {
                         return true;
                     }
                     Pay(definition, AiBudget.Army);
-                    if (_counts.ContainsKey(support.Key))
+                    if (_counts.ContainsKey(support.UnitId))
                     {
-                        _counts[support.Key]++;
+                        _counts[support.UnitId]++;
                     }
                     _usedProducers.Add(producer.Id);
                 }
@@ -3924,10 +3985,12 @@ namespace Rts.Ai
             }
 
             /// <summary>Rule CG (ai_mechanic_use.md M1, only with use_casts): each own unit with a ready grounding ability, ascending ID, casts at the best visible flyer clump when it holds grounding_min_air_supply. Does not take control of the unit.</summary>
-            private void CastGrounding()
+            /// <param name="minAirSupply">Least flyer supply the pulse must catch. Unit: supply. Range: 1 to 200 (the profile's grounding_min_air_supply or the plan's abilities.grounding value).</param>
+            /// <param name="maxCommands">Most casts this think. Unit: commands. Range: 0 to 40.</param>
+            private void CastGrounding(int minAirSupply, int maxCommands)
             {
-                // Casts still allowed this think. Unit: commands. Range: 0 to grounding_max_commands_per_think.
-                int budget = _profile.GroundingMaxCommandsPerThink;
+                // Casts still allowed this think. Unit: commands. Range: 0 to maxCommands.
+                int budget = maxCommands;
                 // One own unit, ascending ID. Range: any own unit; only those with a ready grounding ability cast.
                 foreach (AiUnitView caster in _view.OwnUnits)
                 {
@@ -3941,7 +4004,7 @@ namespace Rts.Ai
                     }
                     // Flyer supply the best pulse catches, and its centre. Unit: supply; tiles.
                     int score = AiAbilities.ChooseGrounding(_view, caster, out FixVec2 target);
-                    if (score >= _profile.GroundingMinAirSupply && Emit(AiIntent.CastGrounding(caster.Id, target)))
+                    if (score >= minAirSupply && Emit(AiIntent.CastGrounding(caster.Id, target)))
                     {
                         budget--;
                     }
@@ -4117,8 +4180,12 @@ namespace Rts.Ai
                 UnitControl(armyAll);
                 if (_profile.UseCasts)
                 {
-                    CastGrounding();
+                    CastGrounding(_profile.GroundingMinAirSupply, _profile.GroundingMaxCommandsPerThink);
                     CastWave();
+                }
+                if (_plan.Abilities != null)
+                {
+                    Abilities(armyAll);
                 }
                 if (_profile.UseWallBreach)
                 {
