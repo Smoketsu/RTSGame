@@ -13,7 +13,7 @@
     { "id": 0, "team": 0, "faction": "fire", "name": "Fire" },
     { "id": 1, "team": 1, "faction": "water", "name": "Water" }
   ],
-  // Commands. tick: tick the command is applied on (0 to 1000000); issuer: player slot, or 255 for the script itself; sequence: per-issuer counter, unique per issuer. Types used here: spawn_unit (script only), gather (field = index in the map's resource_fields list), train_unit (producer = unit ID), build_structure (unit = the worker, x and y = tile), attack_move. Source: Phase 1 command set (rts/src/Sim/Commands).
+  // Commands. tick: tick the command is applied on (0 to 1000000); issuer: player slot, or 255 for the script itself; sequence: per-issuer counter, unique per issuer. Types used here: spawn_unit (script only), burnout (Fire, one unit), gather (field = index in the map's resource_fields list), train_unit (producer = unit ID), build_structure (unit = the worker, x and y = tile), attack_move. Source: Phase 1 command set (rts/src/Sim/Commands).
   "commands": [
     // Tick 0: Fire's Caldera (unit 1) lands within 6 tiles of its fields, so it starts Rooted; two Stokers (units 2, 3) beside the fields at (4, 10) and (10, 4). Water's Grand Shell (unit 4) and two Tenders (units 5, 6) land at the far corner as in economy_smoke.json.
     { "tick": 0, "issuer": 255, "sequence": 0, "type": "spawn_unit", "definition": "fire.caldera", "owner": 0, "x": "7", "y": "7" },
@@ -40,6 +40,8 @@
     { "tick": 1300, "issuer": 0, "sequence": 7, "type": "train_unit", "producer": 8, "definition": "fire.slagfist" },
     // Tick 1000: the script spawns a Water Reef Runner midfield (unit 11) so the Slagfist has something to hit; tick 1010 the Slagfist attack-moves onto it.
     { "tick": 1000, "issuer": 255, "sequence": 6, "type": "spawn_unit", "definition": "water.reef_runner", "owner": 1, "x": "24", "y": "24" },
-    { "tick": 1010, "issuer": 0, "sequence": 8, "type": "attack_move", "unit": 12, "x": "24", "y": "24" }
+    { "tick": 1010, "issuer": 0, "sequence": 8, "type": "attack_move", "unit": 12, "x": "24", "y": "24" },
+    // Tick 1300 (added in F3): the Slagfist (unit 12) is in combat with the Reef Runner (its blows land from about tick 1276 to 1468), so it casts Burnout: 33.75 health for 6 s of x1.3 speed and x1.5 damage, with scorching strikes (fire_faction.md 2b).
+    { "tick": 1300, "issuer": 0, "sequence": 9, "type": "burnout", "unit": 12 }
   ]
 }
