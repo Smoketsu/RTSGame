@@ -12,3 +12,10 @@ Branch `review/earth-e5-build`. Build: 0 warnings, 0 errors. Run from `rts/`, `-
 | Replay.Tests | `Passed!  - Failed:     0, Passed:    32, Skipped:     0, Total:    32, Duration: 1 m 15 s` |
 | Sim.Tests `FightSimTests` + `FightPredictorTests` (hold the `aggressive_s5` and `aggressive_s3` pins) | `Passed!  - Failed:     0, Passed:    36, Skipped:     0, Total:    36, Duration: 13 m` |
 | Sim.Tests `Harness` namespace | `Passed!  - Failed:     0, Passed:   163, Skipped:     0, Total:   163, Duration: 1 h 44 m` |
+| Sim.Tests `Ai`, 1 (AiArmy, AiBudget, AiConstruction, AiEconomy) | `Passed!  - Failed:     0, Passed:   105, Skipped:     0, Total:   105, Duration: 46 m 17 s` |
+| Sim.Tests `Ai`, 2 (AiFight, AiHarass, AiIntel, AiKite) | `Passed!  - Failed:     0, Passed:    62, Skipped:     0, Total:    62, Duration: 19 m 20 s` |
+| Sim.Tests `Ai`, 3 (AiMechanic, AiMidgame, AiOpening, AiPlacement, AiPrerequisite) | `Passed!  - Failed:     0, Passed:    86, Skipped:     0, Total:    86, Duration: 22 m 43 s` |
+| Sim.Tests `Ai`, 4 (AiProduction, AiRaidDefence, AiResearch, AiSaturation) | `Passed!  - Failed:     0, Passed:    69, Skipped:     0, Total:    69, Duration: 5 m 13 s` |
+| Sim.Tests `Ai`, 5 (AiThreat, AiVariety, AiWallLine, CycleAi, ReefDefence, SkirmishAi) | `Passed!  - Failed:     0, Passed:    90, Skipped:     0, Total:    90, Duration: 49 m 40 s` |
+
+The single `Ai` chunk (without the two fight classes) was started twice and stopped by the 2 h background limit, so it was split into the five filters above (the five together list the same 1415 distinct test names as the one `Ai` filter). Total with the other chunks: 810 + 33 + 32 + 36 + 163 + 412 = 1486 tests, 0 failed.
