@@ -134,3 +134,119 @@ No Burnout key exists until Q-3 is answered.
 - **Walls, gates, buildings:** blocked tiles are never scorched, so buildings never burn (also excluded by rule).
 - **Fog:** scorch is global map state like floods and raises; nothing is hidden or revealed by it.
 - **Determinism:** no random draws; buffer in fixed call order; tiles ascending; units ascending; Fix64 and int only; the burn phase is the global tick modulo a derived interval.
+
+---
+
+## 3. Roster: measured role frames, not units (Q-2 blocks the unit files)
+
+The design doc's Fire roster is not in the repository, and a unit the design doc does not name needs its own proposal (standing decision). So this section does not create units. It gives **role frames**: stat lines measured in section 4 that cover the roles every existing faction has (worker, core ranged, a dome-walking melee holder, anti-air, long-range splash, a capstone, HQ, and the standard buildings). When the developer pastes the roster (Q-1) or approves a roster proposal (Q-2), each named unit takes the frame of its role and its ID, display name and `$doc`; F1 then writes the files exactly as Earth's E1 did. A role the doc has and the frames lack, or a frame the doc has no unit for, goes back to the developer before F1.
+
+Frame IDs below are the scratch IDs of `reports/fire_spec/frames.json`; the shipped IDs come from Q-2. Field meanings, units and comment lines as in the existing unit files (`earth/lancer.json` pattern). Every number is a placeholder.
+
+### 3.1 Mobile frames (kind unit, layer ground)
+
+| Frame (role) | health | speed t/s | supply | radius t | cost c/r | build s | armour | sight t | weapon: damage, type, range t, cooldown s, hit delay ticks, targets; extras | scorches |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `f_worker` (worker) | 50 | 2.2 | 1 | 0.35 | 50/0 | 12 | light | 8 | 3, kinetic, 0.3, 1.0, 0, G W; `can_gather` | no |
+| `f_core` (core ranged, hits air) | 100 | 2.6 | 2 | 0.45 | 100/0 | 20 | light | 9 | 9, kinetic, 5, 1.0, 2, G W A | no |
+| `f_brawler` (melee splash, walks through domes) | 135 | 2.6 | 2 | 0.5 | 125/0 | 22 | armoured | 8 | 10, blast, 1 (melee), 1.2, 0, G W; `splash_radius_tiles` 0.75, `structure_damage_multiplier` 0.5 | yes |
+| `f_flak` (anti-air, anti-armour) | 95 | 2.4 | 2 | 0.4 | 100/25 | 22 | light | 10 | 12, blast, 7, 1.0, 2, G W A; `air_damage_multiplier` 1.1 (13.2 against flyers), `structure_damage_multiplier` 0.4 | no |
+| `f_artillery` (long-range splash) | 95 | 2.0 | 3 | 0.5 | 150/40 | 30 | light | 10 | 32, blast, 8, 3.0, 2, G W; `splash_radius_tiles` 1.0, `structure_damage_multiplier` 0.5; `requires` artillery research | yes |
+| `f_capstone` (heavy splash walker) | 330 | 1.8 | 4 | 1.0 | 300/80 | 60 | armoured | 11 | 30, blast, 6, 2.0, 2, G W; `splash_radius_tiles` 1.0, `structure_damage_multiplier` 0.5; `requires` tech building and capstone research | yes |
+| `f_hq` (HQ) | 1600 | 1.2 | 0 | 1.3 | 0/0 | 60 | armoured | 12 | 12, kinetic, 5, 1.0, 2, G W A; `hq`: `is_hq`, `rooted_armour_type` structure, `uprooted_armour_type` armoured, `worker_unit` the worker frame | no |
+
+For scale: Great Aerie 1500 health and 1.5 tiles/s, Grand Shell 1800 and 1.0, Titan 2000 and 0.8 (Q-12). Two of the three units in the AI mix (core, flak) and the HQ hit air; the static defence does too (3.2).
+
+### 3.2 Building frames (kind building, layer ground, footprint 1, speed 0, armour structure, radius 0.5)
+
+| Frame (job) | health | cost c/r | build s | sight | supply | keys |
+| --- | --- | --- | --- | --- | --- | --- |
+| drop-off | 400 | 100/0 | 20 | 8 | 0 | `is_drop_off` |
+| supply | 350 | 100/0 | 20 | 8 | 0 | `provides_supply` 8 (Q-13) |
+| production | 450 | 150/0 | 25 | 8 | 0 | `provides_supply` 8, `trains` the five combat frames |
+| tech | 400 | 150/50 | 30 | 8 | 0 | `researches` the two research items of 3.3 |
+| static defence (hits air) | 300 | 100/0 | 20 | 9 | 1 | `is_static_defence`; weapon 7, kinetic, 7, 1.0, 2, G W A (the Perch Tower's numbers; not measurable in `--fights`) |
+| wall | 200 | 25/0 | 5 | 3 | 0 | `is_wall` |
+| gate | 200 | 50/0 | 10 | 3 | 0 | `is_wall`, `is_gate` |
+
+Faction file `rts/data/factions/fire.json`: `id` fire, `display_name` "Fire" (FD1 calls it the fire faction; final name per Q-1), `mechanic_id` "scorching", `hq_unit` the HQ, `units` in the order of 3.1 then 3.2. Add `"scorching"` to the `mechanic_id` comment range of all four existing faction files.
+
+### 3.3 Research (`rts/data/research/fire/`)
+
+| Item | At | Gates | cost c/r | seconds |
+| --- | --- | --- | --- | --- |
+| artillery research | tech building | artillery frame | 25/125 | 30 |
+| capstone research | tech building | capstone frame (also needs the tech building standing) | 25/175 | 45 |
+
+Total 50 c, 300 r, 75 s: equal to the Skai, Water and Earth trees (P-007 decision: the same size for every faction; Q-14 for which units are gated).
+
+### 3.4 Roles (from the measured tables at 1500; the source of `matchups.json` entries in F-M)
+
+| Frame | Role | Wins (measured) | Loses (measured) |
+| --- | --- | --- | --- |
+| core | core ranged, hits air | Stormcaller +0.39, Spoutling +0.52; even with Roc (+0.29), Lancer (+0.21) | Pummeler -0.49, Shellback -0.98, Thunderhead -0.67, Siege Beast -0.48 |
+| brawler | melee holder; ignores domes | Windrunner +0.53, Talon +0.50, Reef Runner +0.51, Pummeler +0.46, Shellback +0.54, Guardian +0.82 | air (cannot hit it), Brinecaster -0.62, Siege Beast -0.65, Leviathan -0.99 |
+| flak | anti-air, anti-armour | Roc +0.30, Guardian +0.59, Bruiser +0.38 | light ground (Windrunner -0.44, Reef Runner -0.51, Sentinel -0.42), Shellback -0.78 |
+| artillery | long-range splash | Windrunner +0.41, Spoutling +0.57, Pummeler +0.38 | air, Shellback -0.97, Siege Beast -0.53 |
+| capstone | heavy splash walker | Windrunner +0.37, Reef Runner +0.43 | air, Shellback -0.98, Lancer -0.52 |
+| static defence | static anti-air and anti-ground | not measurable in `--fights` (mobile units only) | |
+
+---
+
+## 4. Measured balance (no Scorching, no Burnout)
+
+### 4.1 Method
+
+`dotnet run --project rts/tools/BalanceHarness -c Release -- --data <scratch>/data --fights --fight-settings <scratch>/data/scripts/fights/fire_scratch.json`, on scratch data made by `reports/fire_spec/gen.py`: `rts/data` plus a Fire faction with `mechanic_id` "none" (loads without code) holding the frames of `frames.json`. Settings: `earth_faction.json` with the five Fire combat frames added to its 16 `units`, the composition `fire_ai_mix` (8 brawler, 3 flak, 2 core; value 1575, 26 supply, 10 of it able to hit air) added to its three, and one flat case at 750 and 1500. Base seed 20261118, the sweep default the Earth spec and E-M used; fights are deterministic, so no new seed was needed. Margin = Fire's value left minus the enemy's (fractions of start value), mean of both seats, range -1 to +1. Bold = beyond ±0.35; "m" = mismatched values (left out of the tool's checks). W/L counts single fights over both values. Ten rounds of scratch variants led here; `reports/fire_spec/README.md` says what each taught. The full record is `reports/fire_spec/sweep/` and `tables.md`.
+
+### 4.2 Results
+
+Flat 1500 (the rule value):
+
+| Fire \ enemy | Windrunner | Talon | Stormcaller | Roc | Thunderhead | Reef Runner | Pummeler | Shellback | Spoutling | Brinecaster | Leviathan | Sentinel | Bruiser | Lancer | Guardian | Siege Beast | Skai mix | Water mix | Earth mix | W/L |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| core | +0.23 | +0.32 | **+0.39** | +0.29 | **-0.67** | +0.15 | **-0.49** | **-0.98** | **+0.52** | -0.03 | **-0.93** | +0.22 | -0.27 | +0.21 | +0.25 | **-0.48** | -0.05 | **-0.74** | **-0.46** | 20/18 |
+| brawler | **+0.53** | **+0.50** | -0.23 | **-1.00** | **-1.00** | **+0.51** | **+0.46** | **+0.54** | **+0.44** | **-0.62** | **-0.99** | **+0.39** | +0.25 | -0.34 | **+0.82** | **-0.65** | -0.24 | -0.05 | -0.19 | 19/19 |
+| flak | **-0.44** | **-0.40** | +0.02 | +0.30 | **-0.45** | **-0.51** | -0.31 | **-0.78** | +0.26 | -0.34 | **-0.79** | **-0.42** | **+0.38** | **-0.42** | **+0.59** | -0.04 | -0.28 | **-0.54** | -0.20 | 9/29 |
+| artillery | **+0.41** | -0.10 | +0.28 | **-1.00** | **-1.00** | +0.11 | **+0.38** | **-0.97** | **+0.57** | +0.02 | **-0.79** | -0.19 | +0.26 | -0.21 | -0.15 | **-0.53** | -0.33 | **-0.60** | -0.17 | 13/25 |
+| capstone | **+0.37** | **+0.35** | +0.20 | **-1.00** | **-1.00** | **+0.43** | +0.29 | **-0.98** | +0.35 | +0.02 | **-0.81** | -0.10 | +0.00 | **-0.52** | -0.01 | **-0.36** | -0.24 | **-0.60** | -0.25 | 15/23 |
+| `fire_ai_mix` | **+0.57** | **+0.54** | **+0.40** | **+0.36** | **-0.65** | **+0.54** | **+0.46** | -0.18 | **+0.51** | -0.07 | **-0.89** | **+0.49** | +0.26 | -0.26 | **+0.79** | -0.34 | **+0.34** | -0.15 | -0.26 | 24/14 |
+
+Flat 750 (the composition row is mismatched there and is not shown):
+
+| Fire \ enemy | Windrunner | Talon | Stormcaller | Roc | Thunderhead | Reef Runner | Pummeler | Shellback | Spoutling | Brinecaster | Leviathan | Sentinel | Bruiser | Lancer | Guardian | Siege Beast | Skai mix | Water mix |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| core | **+0.45** | +0.33 | **+0.50** | +0.27 | **-0.62** | **+0.38** | **-0.49** | **-0.95** | **+0.59** | +0.18 | **-0.78** | +0.18 | -0.12 | +0.33 | **+0.44** | -0.30 | +0.26 | **-0.61** |
+| brawler | **+0.45** | **+0.39** | +0.15 | **-1.00** | **-1.00** | **+0.38** | +0.13 | **+0.62** | **+0.37** | **-0.44** | **-0.95** | +0.10 | -0.15 | **-0.53** | **+0.82** | **-0.57** | -0.24 | +0.06 |
+| flak | **-0.45** | **-0.46** | +0.22 | **+0.41** | **-0.43** | **-0.47** | **-0.38** | **-0.69** | +0.27 | -0.16 | **-0.70** | **-0.49** | +0.26 | **-0.43** | **+0.57** | -0.15 | -0.09 | **-0.44** |
+| artillery | -0.06 | -0.29 | +0.24 | **-1.00** | **-1.00** | -0.16 | +0.12 | **-0.83** | +0.33 | -0.14 | **-0.70** | -0.30 | +0.01 | -0.29 | -0.19 | **-0.55** | **-0.45** | **-0.65** |
+| capstone | +0.22 | +0.17 | +0.25 | **-1.00** | **-1.00** | +0.26 | -0.03 | **-1.00** | +0.26 | -0.01 | **-0.72** | -0.15 | -0.25 | **-0.51** | -0.02 | -0.28 | -0.26 | **-0.64** |
+
+**Composition (the binding fight gate).** `fire_ai_mix` (1575) at 1500 against two sets of `skai_ai_mix` (1630): **+0.34** (seats +0.37, +0.32); against two sets of `water_ai_mix` (1580): **-0.15** (seats +0.09, -0.40); against one `earth_ai_mix` (1600): **-0.26** (seats -0.27, -0.25). All three inside ±0.35, Skai at the edge. The existing mixes are 0.68 apart (Skai against Water), so a Fire mix inside ±0.35 of all three must sit near the middle. Only brawler-heavy mixes with two or three anti-air frames got there: a range-2 brawler is absorbed by Shellback domes (mixes -0.6 or worse against Water), and every mix with more ranged frames ran above +0.40 against Skai (round notes in the report).
+
+**Rule 4** (every Fire combat frame wins and loses at least one cross-faction pair at 1500, mean of seats): holds for all five. Tool check lines on this data: `rule4_no_dominant_unit` and `rule4_every_unit_wins` PASS; `rule1_no_immunity` fails only because the scratch set has no Fire static defence (3.2 adds one); `rule2` (drench), `rule3` (Leviathan), `rule5` (terrain answers), `rule6` (Stormcaller against the Great Aerie) and `matchups_agree` fail as they do on `main` without Fire.
+
+### 4.3 HQ floor (rule 6: a Rooted HQ lives at least 15 s against 30 supply)
+
+| Fire attacker | vs Titan | vs Fire HQ | vs Great Aerie | vs Grand Shell |
+| --- | --- | --- | --- | --- |
+| 15 core | 32.7 | 25.6 | 23.4 | 28.9 |
+| 15 brawler | 26.9 | 21.6 | 19.8 | 24.8 |
+| 15 flak | 22.4 | 18.1 | 17.4 | 21.2 |
+| 10 artillery | 27.3 | 22.6 | 21.4 | 27.1 |
+| 7 capstone | 30.5 | 24.4 | 22.8 | 28.3 |
+| `fire_ai_mix` x13 units | 30.9 | 24.9 | 22.5 | 28.6 |
+
+No Fire attacker fails (lowest 17.4 s, flak against the Great Aerie; at `structure_damage_multiplier` 0.5 the flak killed it in 14.4 s, hence 0.4). The Rooted Fire HQ fails against Stormcaller x10 (12.5 s), Thunderhead x7 (10.0 s), Brinecaster x15 (6.6 s) and Leviathan x7 (3.0 s); each of those also fails against the Great Aerie (10.9, 8.4, 6.5, 3.0 s), so the cause is the attacker, as the Earth spec found for the Titan.
+
+### 4.4 What could not be brought in range, and why
+
+- **Brawler against light ground and the Shellback (+0.44 to +0.54 at 1500):** the splash on clustered small units is what holds the Water matchup. Cutting the splash to 0.5 moved the composition against Water from -0.15 to -0.40 to -0.53 while moving the Skai margin by under 0.05 (v4, v8). The same pattern as Earth's Bruiser against the Shellback (+0.57), left as is.
+- **Flak against light ground (-0.40 to -0.51):** a blast weapon is weak against light armour by the damage table (0.75). Kinetic flak killed light Skai ground too well and put every mix above +0.40 against Skai (v5). It is a specialist, like Earth's Lancer.
+- **Core against Pummeler, Shellback, Siege Beast; artillery and capstone against the Shellback:** the existing ranged-against-dome pattern; the Sentinel and Talon read the same.
+- **Composition against Skai at +0.34:** at the edge. Scorching adds little against Skai (4.5), and Earth's +0.31 fight margin ended 0 of 72 in AI games, so headroom against Skai in fights is not the risk; FB-9 checks the real one.
+- **Layer pairs** (-1.00: brawler, artillery and capstone against flyers) and the **Thunderhead and Leviathan** outliers are left as the Earth spec left them. Unit-against-mix pairs are information; the gate is `fire_ai_mix`.
+
+### 4.5 Estimate of Scorching (unbuilt; **not measured**)
+
+A crude proxy (`reports/fire_spec/README.md`, round v9s): the three scorching frames dealt 1 more health point per second of their cooldown to their primary target (brawler 11.2, artillery 35, capstone 32), the default burn of 1 per second on the struck tile. It ignores burn on splash victims, burn after the target leaves the tile, the 0.8 slow and boiling. Result at 1500: `fire_ai_mix` against Skai +0.34 to +0.34 (unchanged: half of Skai's mix value and both its flyers never stand in burn), against Water -0.15 to -0.05, against Earth -0.26 to -0.13. **Reading:** Scorching should push Fire up against the ground factions and leave Skai about where it is; the slow, which the proxy leaves out, likely adds more against melee (Pummeler, Bruiser) than against ranged units that stand still. F-M measures the real thing (`--fights` runs the real `Simulation`, so Scorching is in every fight once F2 is merged). Levers, in order, if a bar fails: `scorch_burn_damage`, then `scorch_enemy_speed_multiplier`, then `scorch_duration_seconds`, then brawler health.
