@@ -378,6 +378,13 @@ namespace Rts.Sim.Tests.Earth
             Assert.That(Reason(Raise(s, "8.5", "5.5", new EntityId(999))), Is.EqualTo("unknown_unit"));
             Assert.That(Reason(Raise(s, "8.5", "5.5", s.Guardian, Skai)), Is.EqualTo("not_owner"));
             Assert.That(Reason(Raise(s, "8.5", "5.5", sentinel)), Is.EqualTo("no_ability"));
+            // under_construction: a Guardian with construction ticks left (set directly) comes after no_ability and before out_of_bounds.
+            EntityId unfinished = Spawn(s.Sim, "earth.guardian", Earth, "5.5", "9.5");
+            s.Sim.Units.TryGet(unfinished, out Unit? unfinishedUnit);
+            unfinishedUnit!.SetConstructionTicks(500);
+            Assert.That(Reason(Raise(s, "8.5", "9.5", unfinished)), Is.EqualTo("under_construction"));
+            Assert.That(Reason(Raise(s, "20000", "9.5", unfinished)), Is.EqualTo("under_construction"), "before out_of_bounds");
+            unfinishedUnit.SetConstructionTicks(0);
             Assert.That(Reason(Raise(s, "8.5", "5.5", enemy, Skai)), Is.EqualTo("no_ability"), "not a Tailoring unit");
             // no_ability comes before out_of_bounds and out_of_range.
             Assert.That(Reason(Raise(s, "20000", "5.5", sentinel)), Is.EqualTo("no_ability"));
@@ -434,16 +441,31 @@ namespace Rts.Sim.Tests.Earth
         [Test]
         public void G6_DeterminismAndTiming()
         {
-            // Hash after 80 ticks with the raise delayed by the given ticks. Unit: state hash.
+            // Hash after every tick up to 80 with the raise delayed by the given ticks. Unit: state hashes, one per tick. Range: 80 entries.
+            List<ulong> HashesWith(int delay)
+            {
+                List<ulong> hashes = new List<ulong>();
+                Scene s = NewScene();
+                for (int i = 0; i < delay; i++)
+                {
+                    s.Sim.Step();
+                    hashes.Add(s.Sim.ComputeStateHash());
+                }
+                Raise(s, "8.5", "5.5");
+                hashes.Add(s.Sim.ComputeStateHash());
+                while (s.Sim.Clock.Tick < 80)
+                {
+                    s.Sim.Step();
+                    hashes.Add(s.Sim.ComputeStateHash());
+                }
+                return hashes;
+            }
             ulong HashWith(int delay)
             {
-                Scene s = NewScene();
-                StepTo(s.Sim, s.Sim.Clock.Tick + delay);
-                Raise(s, "8.5", "5.5");
-                StepTo(s.Sim, 80);
-                return s.Sim.ComputeStateHash();
+                List<ulong> hashes = HashesWith(delay);
+                return hashes[hashes.Count - 1];
             }
-            Assert.That(HashWith(0), Is.EqualTo(HashWith(0)));
+            Assert.That(HashesWith(0), Is.EqualTo(HashesWith(0)), "equal at every tick");
             Assert.That(HashWith(1), Is.Not.EqualTo(HashWith(0)));
             // The hash differs between a raised and an unraised match of the same length.
             Scene plain = NewScene();
@@ -496,7 +518,7 @@ namespace Rts.Sim.Tests.Earth
             Assert.That(s.Sim.ComputeStateHash(), Is.EqualTo(baseline), "restored");
         }
 
-        /// <summary>G-6 (c), information: flow-field builds over 60 s. Four goals are requested every tick; the Guardian raises on tick 1 and again on tick 901 (lowered on 601 and 1501). Each raise and each lowering is one invalidation, so every cached field is rebuilt once per invalidation, not once per tile.</summary>
+        /// <summary>G-6 (c), information: flow-field builds over 60 s. Four goals are requested every tick; the Guardian raises on tick 1 and again on tick 901 (lowered on 601 and 1501). TerrainGrid.Version bumps once per tile changed, not once per raise; the rebuild count is unaffected, because every cached field is rebuilt once per invalidation (raise or lowering), however many tiles it changed.</summary>
         [Test]
         public void G6_FlowFieldRebuildsPerRaise()
         {
