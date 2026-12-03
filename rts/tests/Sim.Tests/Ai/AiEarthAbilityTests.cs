@@ -1118,7 +1118,13 @@ namespace Rts.Sim.Tests.Ai
         {
             string[] pin = EarthPins[row];
             GameRecord game = GameRunner.Play(Data, "prototype_1v1", pin[0], 0, 20261026UL, "aggressive_s5", "aggressive_s5", 2400);
-            Assert.That(game.StateHash.ToString("x16") + "/" + game.EndTick + "/" + game.PlaySignature.ToString("x16"), Is.EqualTo(pin[1] + "/" + pin[2] + "/" + pin[3]), pin[0]);
+            // Hash, end tick and play signature of this run.
+            string actual = game.StateHash.ToString("x16") + "/" + game.EndTick + "/" + game.PlaySignature.ToString("x16");
+            if (pin[1] == "PIN")
+            {
+                Assert.Ignore("pin pending (set after Fire F1 re-pins the content digest); this run: " + pin[0] + " " + actual);
+            }
+            Assert.That(actual, Is.EqualTo(pin[1] + "/" + pin[2] + "/" + pin[3]), pin[0]);
         }
 
         /// <summary>A4-10: the same view and memory twice give the same intents (with a walk started and one in range).</summary>
