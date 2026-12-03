@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Fire F-P headless playable check (report `rts/docs/reports/fire_fp`): script hashes match; all ten AI matchups of the four factions on `prototype_1v1` (seed 20261026, `aggressive_s5`) end decided with only two fogged-site placements refused; Fire casts Burnout and scorches in every Fire game; two games repeat exactly; a Fire vs Water game records and verifies in `ReplayCheck`.
 - Fire AI (F4): the `fire` plan with three openings (fire_standard, fire_pressure, fire_artillery_tech) in `aggressive_s5` and six candidate profiles; rule AI-1 anti-air floor (`min_anti_air_share`, `anti_air_trigger_supply`, `rts/src/Ai/AiAirFloor.cs`); rule BU, the AI casts Burnout through rule AB (`abilities.burnout`). No simulation change; all pins unchanged.
 - Harness: `scorching` and `burnout` mechanic detectors; `earth_vs_fire`, `fire_vs_fire`, `fire_vs_skai` and `fire_vs_water` matchups.
 - AI review fixes for A3 to A5: raise reach clamped at 0 (test A3-3b), parameter docs, and a queue-full test that now tests the queue length.
