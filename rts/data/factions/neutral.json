@@ -6,7 +6,7 @@
   "id": "neutral",
   // Name shown to players. Unit: text. Range: 1 to 40 characters. Source: not in the design doc; placeholder for Phase 1.
   "display_name": "Neutral",
-  // Signature mechanic plug-in for this faction. Unit: mechanic ID. Range: "none" for no mechanic, or an ID registered in BuiltInMechanics ("momentum", "flooding", "tailoring"). Source: not in the design doc; the neutral faction has no mechanic.
+  // Signature mechanic plug-in for this faction. Unit: mechanic ID. Range: "none" for no mechanic, or an ID registered in BuiltInMechanics ("momentum", "flooding", "tailoring", "scorching"). Source: not in the design doc; the neutral faction has no mechanic.
   "mechanic_id": "none",
   // Units the faction can field. Unit: list of unit IDs. Range: empty, since the neutral faction fields no units in Phase 0. Source: not in the design doc; placeholder for Phase 1.
   "units": []

@@ -1,0 +1,43 @@
+// rts/data/tuning/fire.json: Fire faction Scorching (burning, slowing and boiling ground) and Burnout (an active unit ability, a health-paid burst). Read by the Fire Scorching simulation system (rts/src/Sim/Factions/Fire); part of rts/data/tuning; loaded by the data loader (rts/src/Sim/Data) at match start. Every value is a placeholder for playtesting from rts/docs/specs/fire_faction.md sections 2.7 and 2b.7 (P-008 for Burnout); the design document gives no Fire numbers.
+{
+  "$schema_version": 1,
+  "$doc": "Scorching and Burnout values for the Fire faction that the Scorching mechanic reads at match start; the behaviour is built in packages F2 (Scorching) and F3 (Burnout), the keys all land in F1.",
+  // Units whose shots scorch the ground they strike. Unit: list of unit IDs, ordinal order. Range: 0 to 8 distinct mobile armed units (speed above 0, footprint 0) of a faction whose mechanic_id is scorching. Source: fire_faction.md 2.7 (Q-4); placeholder.
+  "scorch_units": ["fire.magma_mortar", "fire.pyroclast", "fire.slagfist"],
+  // Radius of the scorched patch around the struck tile. Unit: tiles, Chebyshev (0 = the struck tile only). Range: 0 to 2. Source: fire_faction.md 2.7 (Q-6); placeholder.
+  "scorch_radius_tiles": 0,
+  // How long a scorched tile stays scorched before it fades, restarted by every new scorch on it. Unit: seconds. Range: 1 to 60. Source: fire_faction.md 2.7 (Q-6); placeholder.
+  "scorch_duration_seconds": 8,
+  // Speed multiplier for enemy ground and water units standing on a tile this team scorched. Unit: multiplier of base speed. Range: 0.1 to 1. Source: fire_faction.md 2.7 (design: Scorching "damages and slows", FD2); placeholder.
+  "scorch_enemy_speed_multiplier": 0.8,
+  // Health an enemy ground or water unit on a scorched tile loses at each burn application, ignoring armour. Unit: health points per application. Range: 0 to 50. Source: fire_faction.md 2.7 (design: Scorching "damages and slows", FD2); placeholder.
+  "scorch_burn_damage": 1,
+  // Time between two burn applications; the burn runs on ticks where the match tick is a multiple of this interval. Unit: seconds. Range: 0.05 to 10. Source: fire_faction.md 2.7; placeholder.
+  "scorch_burn_interval_seconds": 1,
+  // Health below which burn never takes a unit: burn stops here and cannot kill. Unit: health points. Range: 1 to 1000. Source: fire_faction.md 2.7 (Q-5); placeholder.
+  "scorch_burn_min_health": 1,
+  // Whether scorching boils water on the tile: shallow water dries, deep water is cut to scorch_boil_deep_remaining_depth. Unit: boolean. Range: true or false. Source: fire_faction.md 2.7 (FD4: scorch boils shallow water dry); design.
+  "scorch_boils_water": true,
+  // Depth that boiling leaves on a deep tile. Unit: depth units (1.0 = one tile of water height). Range: above 0 and below deep_water_depth_threshold in terrain.json, a whole multiple of 1/256. Source: fire_faction.md 2.7 (Q-7; FD4: deep to shallow); placeholder.
+  "scorch_boil_deep_remaining_depth": 0.25,
+  // Name of the Scorching mechanic shown to players. Unit: text. Range: 1 to 40 characters. Source: fire_faction.md 2.7 (FD1).
+  "scorch_display_name": "Scorching",
+  // One-line description of Scorching shown to players. Unit: text. Range: 1 to 200 characters. Source: fire_faction.md 2.7; placeholder.
+  "scorch_description": "Ground hit by heavy fire weapons burns for a while: enemies on it are slowed and singed, and shallow water on it boils away.",
+  // Units that can cast Burnout. Unit: list of unit IDs, ordinal order. Range: 0 to 8 distinct mobile armed non-worker, non-HQ units of a faction whose mechanic_id is scorching. Source: fire_faction.md 2b.7 (P-008); placeholder.
+  "burnout_units": ["fire.ember_slinger", "fire.magma_mortar", "fire.pyroclast", "fire.skyburner", "fire.slagfist"],
+  // Share of the unit's maximum health that Burnout costs, taken at the cast; a unit at or below that health cannot cast. Unit: fraction of maximum health. Range: 0.05 to 0.9. Source: fire_faction.md 2b.7 (P-008, adopted 3 Dec); placeholder.
+  "burnout_health_cost_fraction": 0.25,
+  // How long the Burnout burst lasts. Unit: seconds. Range: 1 to 30. Source: fire_faction.md 2b.7 (P-008); placeholder.
+  "burnout_duration_seconds": 6,
+  // Time from a cast until the same unit can cast again. Unit: seconds, counted from the cast. Range: burnout_duration_seconds to 300. Source: fire_faction.md 2b.7 (P-008); placeholder.
+  "burnout_cooldown_seconds": 30,
+  // Speed multiplier of a unit while it is burning out. Unit: multiplier of base speed. Range: 1 to 3. Source: fire_faction.md 2b.7 (P-008); placeholder.
+  "burnout_speed_multiplier": 1.3,
+  // Multiplier of the outgoing damage of every shot a burning unit fires. Unit: multiplier of damage. Range: 1 to 4. Source: fire_faction.md 2b.7 (P-008); placeholder.
+  "burnout_damage_multiplier": 1.5,
+  // Name of the Burnout ability shown to players. Unit: text. Range: 1 to 40 characters. Source: fire_faction.md 2b.7 (FD1).
+  "burnout_display_name": "Burnout",
+  // One-line description of Burnout shown to players. Unit: text. Range: 1 to 200 characters. Source: fire_faction.md 2b.7 (P-008); placeholder.
+  "burnout_description": "Burn a quarter of this unit's health to run hot for a few seconds: faster, harder hitting, and its shots scorch the ground."
+}

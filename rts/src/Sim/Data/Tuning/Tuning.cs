@@ -29,6 +29,9 @@ namespace Rts.Sim.Data
         /// <summary>tuning/earth.json: Earth Tailoring prototype (Recasting, Attunement).</summary>
         public EarthTuning Earth { get; }
 
+        /// <summary>tuning/fire.json: Fire faction Scorching and Burnout.</summary>
+        public FireTuning Fire { get; }
+
         /// <summary>tuning/online.json: pauses, disconnects and the ranked unlock threshold.</summary>
         public OnlineTuning Online { get; }
 
@@ -62,7 +65,7 @@ namespace Rts.Sim.Data
 
         /// <summary>Bundles the parsed files; none may be null.</summary>
         public Tuning(MatchTuning match, HqTuning hq, MomentumTuning momentum, StatusTuning status, FloodTuning flood,
-            SupplyTuning supply, EarthTuning earth, OnlineTuning online, HarnessTuning harness, TerrainTuning terrain, CombatTuning combat,
+            SupplyTuning supply, EarthTuning earth, FireTuning fire, OnlineTuning online, HarnessTuning harness, TerrainTuning terrain, CombatTuning combat,
             EconomyTuning economy, HarnessBatchTuning harnessBatch)
         {
             HarnessBatch = harnessBatch ?? throw new ArgumentNullException(nameof(harnessBatch));
@@ -76,6 +79,7 @@ namespace Rts.Sim.Data
             Flood = flood ?? throw new ArgumentNullException(nameof(flood));
             Supply = supply ?? throw new ArgumentNullException(nameof(supply));
             Earth = earth ?? throw new ArgumentNullException(nameof(earth));
+            Fire = fire ?? throw new ArgumentNullException(nameof(fire));
             Online = online ?? throw new ArgumentNullException(nameof(online));
             Harness = harness ?? throw new ArgumentNullException(nameof(harness));
             if (flood.DepthUnitsPerHeightLayer > terrain.MaxWaterDepth)
