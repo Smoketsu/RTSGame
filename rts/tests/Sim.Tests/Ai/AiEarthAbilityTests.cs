@@ -285,7 +285,7 @@ namespace Rts.Sim.Tests.Ai
                 bool carries = Array.IndexOf(CarryingProfiles, id) >= 0;
                 foreach (KeyValuePair<string, AiFactionPlan> pair in profile.Factions)
                 {
-                    Assert.That(pair.Value.Abilities != null, Is.EqualTo(carries && pair.Key == "earth"), id + "/" + pair.Key);
+                    Assert.That(pair.Value.Abilities != null, Is.EqualTo(carries && (pair.Key == "earth" || pair.Key == "fire")), id + "/" + pair.Key);
                 }
                 if (carries)
                 {
@@ -489,6 +489,21 @@ namespace Rts.Sim.Tests.Ai
             Assert.That(Raises(Decide(one.Sim, RaiseProfile("\"min_enemy_supply\": 4", "\"min_enemy_supply\": 2"))).Count, Is.EqualTo(1));
         }
 
+        /// <summary>A3-3b: a raise range below range_margin_tiles clamps the reach to 0 (a negative reach must not square into a positive one): with range 1 and margin 4, Talons one tile away give no raise.</summary>
+        [Test]
+        public void A3_3b_NegativeReachIsClamped()
+        {
+            string folder = HarnessTestSupport.CopyData(new[] { new DataEdit("tuning/earth.json", "\"raise_range_tiles\": 6,", "\"raise_range_tiles\": 1,") });
+            DataSet edited = HarnessTestSupport.Load(folder);
+            Simulation sim = Greybox("earth", "skai", edited);
+            Spawn(sim, "earth.titan", P0, "7", "7");
+            Spawn(sim, "skai.great_aerie", P1, "57", "57");
+            Spawn(sim, "earth.guardian", P0, "16.5", "17.5");
+            Spawn(sim, "skai.talon_archer", P1, "17.5", "17.5");
+            Spawn(sim, "skai.talon_archer", P1, "17.5", "16.5");
+            Assert.That(Raises(Decide(sim, RaiseProfile("\"range_margin_tiles\": 0.5,\n          // Most raise commands", "\"range_margin_tiles\": 4,\n          // Most raise commands"))), Is.Empty);
+        }
+
         /// <summary>A3-3: range 5.6 gives none, 5.5 a raise; flyers do not count; enemies beyond sight are not in the view and give none.</summary>
         [Test]
         public void A3_3_RangeFlyersAndFog()
@@ -628,8 +643,8 @@ namespace Rts.Sim.Tests.Ai
         {
             // The file text being edited.
             string text = File.ReadAllText(Path.Combine(TestData.FindDataDirectory(), "ai", "aggressive_s5.json")).Replace("\r\n", "\n");
-            // Start of the earth plan's openings array (the last one in the file) and the end of its closing line. Range: indexes in the text.
-            int open = text.LastIndexOf("      \"openings\": [", StringComparison.Ordinal);
+            // Start of the earth plan's openings array (the last one before the fire plan) and the end of its closing line. Range: indexes in the text.
+            int open = text.LastIndexOf("      \"openings\": [", text.IndexOf("    \"fire\": {", StringComparison.Ordinal), StringComparison.Ordinal);
             int close = text.IndexOf("\n      ],", open, StringComparison.Ordinal) + "\n      ],".Length;
             text = text.Substring(0, open) + "      \"openings\": []," + text.Substring(close);
             // The defaults, then the test's pairs.
@@ -986,7 +1001,8 @@ namespace Rts.Sim.Tests.Ai
                 station!.EnqueueProduction("earth.lancer", 1000, 0, 0, Fix64.One, TailoringMechanic.MechanicId);
             }
             AiMemory full5 = ModelMemory(queued.Sim);
-            Decide(queued.Sim, RecastProfile(), full5);
+            // max_in_flight 10, so the five queued entries cannot reach the in-flight limit and the queue-length check is what refuses.
+            Decide(queued.Sim, RecastProfile("\"max_in_flight\": 3,", "\"max_in_flight\": 10,"), full5);
             Assert.That(full5.RecastWalks, Is.Empty, "queue full");
             // Three walks in flight: no fourth.
             var flight = RecastScene(10, 2);

@@ -134,8 +134,8 @@ namespace Rts.Ai
                 counted.Add(foe);
                 weights.Add(weight);
             }
-            // Largest centre distance of a candidate from the caster. Unit: tiles. Range: 0.5 to 16.
-            Fix64 reach = view.RaiseRangeTiles - entry.RangeMarginTiles;
+            // Largest centre distance of a candidate from the caster: the raise range minus the margin, clamped to 0 so a margin above the range cannot square to a positive reach. Unit: tiles. Range: 0 to 16.
+            Fix64 reach = Fix64.Max(Fix64.Zero, view.RaiseRangeTiles - entry.RangeMarginTiles);
             // Best score so far. Unit: supply (weighted). Range: 0 upward.
             Fix64 best = Fix64.Zero;
             // Index of the candidate, ascending ID.

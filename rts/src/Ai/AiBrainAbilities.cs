@@ -88,6 +88,8 @@ namespace Rts.Ai
                         expired.Add(raise.Key);
                     }
                 }
+                // One expired raise: its centre tile index. Range: a key of OwnRaises.
+                // One expired raise: its centre tile index. Range: a key of OwnRaises.
                 foreach (int key in expired)
                 {
                     _memory.OwnRaises.Remove(key);
@@ -127,6 +129,7 @@ namespace Rts.Ai
                     // Centre tile of the patch. Unit: tiles. Range: on the map.
                     int tileX = target.X.FloorToInt();
                     int tileY = target.Y.FloorToInt();
+                    // One visible enemy, ascending ID; those inside the new patch are marked covered.
                     foreach (AiUnitView foe in _view.VisibleEnemies)
                     {
                         if (AiAbilities.IsRaiseCounted(_view, foe) && System.Math.Max(System.Math.Abs(foe.TileX - tileX), System.Math.Abs(foe.TileY - tileY)) <= _view.RaiseRadiusTiles)
@@ -151,6 +154,7 @@ namespace Rts.Ai
                 // One model type: unit ID to expected count.
                 foreach (KeyValuePair<string, Fix64> pair in _model)
                 {
+                    // definition (out variable of the next line): the unit type of this entry. Range: a unit definition when found, otherwise null.
                     if (!_view.Content.Units.TryGetValue(pair.Key, out UnitDefinition? definition))
                     {
                         continue;
@@ -176,6 +180,7 @@ namespace Rts.Ai
                 // One mix entry: unit ID to weight.
                 foreach (KeyValuePair<string, int> pair in _composition)
                 {
+                    // definition (out variable of the next line): the unit type of this entry. Range: a unit definition when found, otherwise null.
                     if (!_view.Content.Units.TryGetValue(pair.Key, out UnitDefinition? definition))
                     {
                         continue;
@@ -275,6 +280,7 @@ namespace Rts.Ai
                 Fix64 safeSquared = entry.SafeRadiusTiles * entry.SafeRadiusTiles;
                 // Own army supply. Unit: supply. Range: 0 upward.
                 int armySupply = 0;
+                // One own army unit, ascending ID.
                 foreach (AiUnitView unit in armyAll)
                 {
                     armySupply += _view.SupplyOf(unit.Definition);
@@ -310,6 +316,7 @@ namespace Rts.Ai
                 // One station ID of the Sim's list, ordinal.
                 foreach (string id in _view.RecastStationIds)
                 {
+                    // definition (out variable of the next line): the structure type of this station ID. Range: a unit definition when found, otherwise null.
                     if (!_view.Content.Units.TryGetValue(id, out UnitDefinition? definition) || !string.Equals(definition.FactionId, _plan.FactionId, StringComparison.Ordinal) || !RequirementsMet(definition))
                     {
                         continue;
@@ -417,13 +424,15 @@ namespace Rts.Ai
                 int used = 0;
                 // Walk time limit. Unit: ticks. Range: 100 to 6000.
                 int timeoutTicks = _view.SecondsToTicks(entry.WalkTimeoutSeconds);
-                // Squared recast reach before radii (range minus margin, when the radii are added). Unit: tiles. Range: 0 to 16.
+                // Recast reach before the unit and station radii are added: the range minus the margin, a plain distance (not squared). Unit: tiles. Range: 0 to 16.
                 Fix64 reachBase = _view.RecastRangeTiles - entry.RangeMarginTiles;
                 // Unit IDs of the walks, ascending (a copy: walks are removed while it is walked).
                 List<EntityId> walkers = new List<EntityId>(_memory.RecastWalks.Keys);
+                // One walking unit's ID, ascending.
                 foreach (EntityId id in walkers)
                 {
                     AiRecastWalk walk = _memory.RecastWalks[id];
+                    // unit, station, into (out variables of the next statement): the walker, its station and the target type of the walk. Range: found views and definition, otherwise null; the walk is dropped when any is missing.
                     if (!own.TryGetValue(id, out AiUnitView? unit) || !own.TryGetValue(walk.Station, out AiUnitView? station) || station.IsUnderConstruction
                         || _memory.Stance == AiStance.Defend || _memory.Stance == AiStance.Retreat || !_memory.RecastActive || _view.Tick - walk.StartTick > timeoutTicks
                         || EnemyArmyNear(unit.Position, safeSquared) || EnemyArmyNear(station.Position, safeSquared)
@@ -436,6 +445,7 @@ namespace Rts.Ai
                     Fix64 reach = reachBase + unit.Definition.Radius + station.Definition.Radius;
                     if ((unit.Position - station.Position).LengthSquared() <= reach * reach)
                     {
+                        // payCommon, payRare (out variables): the price of this recast. Unit: resource units. Range: 0 upward.
                         if (!RecastAllowed(unit, station, into, emittedAt, out int payCommon, out int payRare))
                         {
                             _memory.RecastWalks.Remove(id);
@@ -490,6 +500,14 @@ namespace Rts.Ai
             }
 
             /// <summary>New walk (4.3 step 2): at most one, when every condition holds.</summary>
+            /// <param name="abilities">The plan's abilities (casters are never source or target).</param>
+            /// <param name="entry">The recast keys.</param>
+            /// <param name="armyAll">The own army units this think, ascending ID.</param>
+            /// <param name="armySupply">Own army supply. Unit: supply. Range: 0 upward.</param>
+            /// <param name="safeSquared">Squared safe radius. Unit: squared tiles. Range: 4 to 1600.</param>
+            /// <param name="stations">The own complete recasting stations, ascending ID.</param>
+            /// <param name="emittedAt">Recasts emitted per station this think; updated when a recast is emitted.</param>
+            /// <param name="used">Intents of rule RC emitted this think; incremented when a walk or recast starts. Unit: commands. Range: 0 to max_commands_per_think.</param>
             private void TryStartWalk(AiAbilityPlan abilities, AiRecastUse entry, List<AiUnitView> armyAll, int armySupply, Fix64 safeSquared, List<AiUnitView> stations,
                 SortedDictionary<EntityId, int> emittedAt, ref int used)
             {
@@ -505,6 +523,7 @@ namespace Rts.Ai
                 {
                     load[s] = stations[s].Queue.Count;
                     inFlight += load[s];
+                    // One walk in progress; it counts as load on its station.
                     foreach (AiRecastWalk walk in _memory.RecastWalks.Values)
                     {
                         load[s] += walk.Station == stations[s].Id ? 1 : 0;
@@ -520,6 +539,7 @@ namespace Rts.Ai
                 // One mix entry: unit ID to weight.
                 foreach (KeyValuePair<string, int> pair in _composition)
                 {
+                    // candidate (out variable of the next statement): the definition of this mix unit. Range: a unit definition when found, otherwise null.
                     if (pair.Value <= 0 || abilities.Casters.ContainsKey(pair.Key) || !_view.Content.Units.TryGetValue(pair.Key, out UnitDefinition? candidate)
                         || candidate.Weapon == null || !candidate.Weapon.CanTarget(_memory.RecastLayer) || !IsMobileCombatant(candidate)
                         || !string.Equals(candidate.FactionId, _plan.FactionId, StringComparison.Ordinal) || !RequirementsMet(candidate))
@@ -573,6 +593,7 @@ namespace Rts.Ai
                         sourceSquared = distance;
                     }
                 }
+                // payCommon, payRare (out variables): the price of this recast. Unit: resource units. Range: 0 upward.
                 if (source == null || !RecastAllowed(source, station, into, emittedAt, out int payCommon, out int payRare))
                 {
                     return;

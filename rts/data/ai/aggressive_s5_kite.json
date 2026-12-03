@@ -783,7 +783,7 @@
           "max_commands_per_think": 4
         }
       },
-      // Openings drawn by weight at match start. Unit: array of openings. Range: 0 to 16 entries. Source: rts/docs/specs/earth_faction.md E4 (openings earth_standard 40, earth_guardian_line 30, earth_siege 30); ai_earth_abilities.md section 5 and Q-2; placeholder.
+      // Openings drawn by weight at match start. Unit: array of openings. Range: 0 to 16 entries. Source: rts/docs/specs/ai_earth_abilities.md section 5 and Q-2 (openings earth_standard 40, earth_guardian_line 30, earth_siege 30); placeholder.
       "openings": [
         {
           // Opening name in reports and records. Unit: text ID. Range: lower-case letters, digits and underscores, 1 to 48 characters, unique in the plan. Source: rts/docs/specs/ai_earth_abilities.md section 5.
