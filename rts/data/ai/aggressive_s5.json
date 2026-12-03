@@ -781,32 +781,83 @@
           "max_commands_per_think": 4
         }
       },
-      // Openings drawn by weight at match start. Unit: array of openings. Range: 0 to 16 entries. Source: rts/docs/specs/earth_faction.md E4 (opening earth_standard, weight 1); placeholder.
+      // Openings drawn by weight at match start. Unit: array of openings. Range: 0 to 16 entries. Source: rts/docs/specs/earth_faction.md E4 (openings earth_standard 40, earth_guardian_line 30, earth_siege 30); ai_earth_abilities.md section 5 and Q-2; placeholder.
       "openings": [
         {
-          // Opening name in reports and records. Unit: text ID. Range: lower-case letters, digits and underscores, 1 to 48 characters, unique in the plan. Source: rts/docs/specs/earth_faction.md E4.
+          // Opening name in reports and records. Unit: text ID. Range: lower-case letters, digits and underscores, 1 to 48 characters, unique in the plan. Source: rts/docs/specs/ai_earth_abilities.md section 5.
           "id": "earth_standard",
-          // Chance of being drawn = weight / sum of the plan's weights. Unit: weight. Range: 0 to 100. Source: rts/docs/specs/earth_faction.md E4 (weight 1).
-          "weight": 1,
-          // Build order for the whole game: the plan's own. Unit: structure ID, structures (1 to 20), supply (0 to 200). Source: rts/docs/specs/earth_faction.md E4; placeholder.
+          // Chance of being drawn = weight / sum of the plan's weights (the one per-match draw of AiVariety, Q-2). Unit: weight. Range: 0 to 100. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "weight": 40,
+          // Build order for the whole game. The plan's own. Unit: structure ID, structures (1 to 20), supply (0 to 200). Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
           "build_order": [
-          { "structure": "earth.forge_ring", "count": 1, "at_supply_used": 0 },
-          { "structure": "earth.column_cluster", "count": 1, "at_supply_used": 6 },
-          { "structure": "earth.forge_ring", "count": 2, "at_supply_used": 12 },
-          { "structure": "earth.column_cluster", "count": 2, "at_supply_used": 16 }
+            { "structure": "earth.forge_ring", "count": 1, "at_supply_used": 0 },
+            { "structure": "earth.column_cluster", "count": 1, "at_supply_used": 6 },
+            { "structure": "earth.forge_ring", "count": 2, "at_supply_used": 12 },
+            { "structure": "earth.column_cluster", "count": 2, "at_supply_used": 16 }
           ],
-          // Army mix until handover_seconds: the plan's own mix. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: rts/docs/specs/earth_faction.md E4; placeholder.
+          // Army mix until handover_seconds. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
           "composition": { "earth.bruiser": 55, "earth.sentinel": 5, "earth.lancer": 5, "earth.guardian": 0, "earth.siege_beast": 0 },
-          // Clock time at which the opening gives way to the plan's (no effect: same mix, same timing). Unit: seconds. Range: 0 to 3600. Source: copied from water_standard (spec gives no value); placeholder.
+          // Clock time at which the opening gives way to the plan's mix. Unit: seconds. Range: 0 to 3600. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
           "handover_seconds": 300,
-          // Replaces expand_at_seconds until the handover (the plan's own value). Unit: seconds. Range: 0 to 1800. Source: copied from water_standard (spec gives no value); placeholder.
+          // Replaces expand_at_seconds until the handover. Unit: seconds. Range: 0 to 1800. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
           "expand_at_seconds": 240,
-          // Replaces early_expansion_seconds until the handover (no rare field for Earth to serve early). Unit: seconds. Range: 0 to 1800. Source: copied from water_standard (spec gives no value); placeholder.
+          // Replaces early_expansion_seconds until the handover (no rare field for Earth to serve early). Unit: seconds. Range: 0 to 1800. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
           "early_expansion_seconds": 0,
-          // Replaces attack_army_supply until the handover (the plan's own value). Unit: supply. Range: 1 to 200. Source: copied from water_standard (spec gives no value); placeholder.
+          // Replaces attack_army_supply until the handover. Unit: supply. Range: 1 to 200. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
           "attack_army_supply": 8,
-          // Replaces attack_min_supply until the handover (smallest army that may attack on a predicted win). Unit: supply. Range: 1 to 200. Source: copied from water_standard (spec gives no value); placeholder.
+          // Replaces attack_min_supply until the handover (smallest army that may attack on a predicted win). Unit: supply. Range: 1 to 200. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
           "attack_min_supply": 14
+        },
+        {
+          // Opening name in reports and records. Unit: text ID. Range: lower-case letters, digits and underscores, 1 to 48 characters, unique in the plan. Source: rts/docs/specs/ai_earth_abilities.md section 5.
+          "id": "earth_guardian_line",
+          // Chance of being drawn = weight / sum of the plan's weights (the one per-match draw of AiVariety, Q-2). Unit: weight. Range: 0 to 100. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "weight": 30,
+          // Build order for the whole game. As earth_standard. Unit: structure ID, structures (1 to 20), supply (0 to 200). Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "build_order": [
+            { "structure": "earth.forge_ring", "count": 1, "at_supply_used": 0 },
+            { "structure": "earth.column_cluster", "count": 1, "at_supply_used": 6 },
+            { "structure": "earth.forge_ring", "count": 2, "at_supply_used": 12 },
+            { "structure": "earth.column_cluster", "count": 2, "at_supply_used": 16 }
+          ],
+          // Army mix until handover_seconds. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "composition": { "earth.bruiser": 50, "earth.sentinel": 5, "earth.lancer": 10, "earth.guardian": 10, "earth.siege_beast": 0 },
+          // Clock time at which the opening gives way to the plan's mix. Unit: seconds. Range: 0 to 3600. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "handover_seconds": 420,
+          // Replaces expand_at_seconds until the handover. Unit: seconds. Range: 0 to 1800. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "expand_at_seconds": 240,
+          // Replaces early_expansion_seconds until the handover (no rare field for Earth to serve early). Unit: seconds. Range: 0 to 1800. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "early_expansion_seconds": 0,
+          // Replaces attack_army_supply until the handover. Unit: supply. Range: 1 to 200. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "attack_army_supply": 12,
+          // Replaces attack_min_supply until the handover (smallest army that may attack on a predicted win). Unit: supply. Range: 1 to 200. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "attack_min_supply": 18
+        },
+        {
+          // Opening name in reports and records. Unit: text ID. Range: lower-case letters, digits and underscores, 1 to 48 characters, unique in the plan. Source: rts/docs/specs/ai_earth_abilities.md section 5.
+          "id": "earth_siege",
+          // Chance of being drawn = weight / sum of the plan's weights (the one per-match draw of AiVariety, Q-2). Unit: weight. Range: 0 to 100. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "weight": 30,
+          // Build order for the whole game. Resonance Vault at 16 supply for the Siege Beast. Unit: structure ID, structures (1 to 20), supply (0 to 200). Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "build_order": [
+            { "structure": "earth.forge_ring", "count": 1, "at_supply_used": 0 },
+            { "structure": "earth.column_cluster", "count": 1, "at_supply_used": 6 },
+            { "structure": "earth.forge_ring", "count": 2, "at_supply_used": 12 },
+            { "structure": "earth.resonance_vault", "count": 1, "at_supply_used": 16 },
+            { "structure": "earth.column_cluster", "count": 2, "at_supply_used": 18 }
+          ],
+          // Army mix until handover_seconds. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "composition": { "earth.bruiser": 45, "earth.sentinel": 5, "earth.lancer": 10, "earth.guardian": 0, "earth.siege_beast": 10 },
+          // Clock time at which the opening gives way to the plan's mix. Unit: seconds. Range: 0 to 3600. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "handover_seconds": 480,
+          // Replaces expand_at_seconds until the handover. Unit: seconds. Range: 0 to 1800. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "expand_at_seconds": 240,
+          // Replaces early_expansion_seconds until the handover (no rare field for Earth to serve early). Unit: seconds. Range: 0 to 1800. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "early_expansion_seconds": 0,
+          // Replaces attack_army_supply until the handover. Unit: supply. Range: 1 to 200. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "attack_army_supply": 16,
+          // Replaces attack_min_supply until the handover (smallest army that may attack on a predicted win). Unit: supply. Range: 1 to 200. Source: rts/docs/specs/ai_earth_abilities.md section 5; placeholder.
+          "attack_min_supply": 24
         }
       ],
       // Planetary Cycle IDs, most wanted first (the AI never casts with use_casts false; the order is the water plan's). Unit: cycle IDs. Range: every cycle in rts/data/cycles exactly once. Source: PLACEHOLDER.

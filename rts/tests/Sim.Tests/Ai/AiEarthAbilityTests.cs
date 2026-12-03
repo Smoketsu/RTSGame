@@ -1,5 +1,5 @@
 // rts/tests/Sim.Tests/Ai/AiEarthAbilityTests.cs
-// Acceptance tests of rts/docs/specs/ai_earth_abilities.md, packages A2 and A3 so far (casters and Gravity Spire grounding: A2-1 to A2-8; Raise Ground: A3-1 to A3-9; the later packages append A4 and A5 here). Each brain case builds
+// Acceptance tests of rts/docs/specs/ai_earth_abilities.md, packages A2 to A5 (casters and Gravity Spire grounding: A2-1 to A2-8; Raise Ground: A3-1 to A3-9; Recasting and the station: A4-1 to A4-10; the three Earth openings and the Earth regression pins: A5-1 to A5-4). Each brain case builds
 // a real greybox_1v1 simulation (flat at height 1 for x 14 to 33, y 15 to 19) with P0 earth and P1 skai unless stated, spawns units by script and runs AiBrain.Decide on the built view, as
 // AiMechanicTests does; the profile is aggressive_s5 as shipped, edited per test where stated. A2-8 plays the traced earth_vs_skai game of AiEarthPlanTests.Ai2. Part of Rts.Sim.Tests.
 using System;
@@ -21,6 +21,7 @@ using Rts.Sim.Teams;
 using Rts.Sim.Tests.Data;
 using Rts.Sim.Tests.Harness;
 using Rts.Sim.Units;
+using Rts.Tools.BalanceHarness;
 
 namespace Rts.Sim.Tests.Ai
 {
@@ -1032,6 +1033,92 @@ namespace Rts.Sim.Tests.Ai
             Assert.That(EarthLines(skai), Does.Contain("earth.shaping_structure"), "a Shaping Structure is built");
             Assert.That(Sum(skai, "cmds", "recast_unit"), Is.GreaterThan(0));
             Assert.That(EarthLines(skai), Does.Not.Match("rejected=\\S*" + Reasons));
+        }
+
+        // ---- Package A5: the three Earth openings and the Earth regression pins ----
+
+        /// <summary>A5-1: the three Earth openings load with the values of section 5, and over 48 seeds each is drawn at least once.</summary>
+        [Test]
+        public void A5_1_OpeningsLoadAndAreDrawn()
+        {
+            AiFactionPlan plan = Shipped.RequireFaction("earth");
+            Assert.That(plan.Openings.Select(o => o.Id + "=" + o.Weight), Is.EqualTo(new[] { "earth_standard=40", "earth_guardian_line=30", "earth_siege=30" }));
+            // Expected rows: composition (Bruiser, Sentinel, Lancer, Guardian, Siege Beast), handover, expand, early, attack army, attack minimum.
+            int[][] rows = { new[] { 55, 5, 5, 0, 0, 300, 240, 0, 8, 14 }, new[] { 50, 5, 10, 10, 0, 420, 240, 0, 12, 18 }, new[] { 45, 5, 10, 0, 10, 480, 240, 0, 16, 24 } };
+            string[] units = { "earth.bruiser", "earth.sentinel", "earth.lancer", "earth.guardian", "earth.siege_beast" };
+            for (int i = 0; i < 3; i++)
+            {
+                AiOpening opening = plan.Openings[i];
+                for (int u = 0; u < 5; u++)
+                {
+                    Assert.That(opening.Composition[units[u]], Is.EqualTo(rows[i][u]), opening.Id + " " + units[u]);
+                }
+                Assert.That(opening.HandoverSeconds, Is.EqualTo(rows[i][5]), opening.Id);
+                Assert.That(opening.ExpandAtSeconds, Is.EqualTo(Fix64.FromInt(rows[i][6])), opening.Id);
+                Assert.That(opening.EarlyExpansionSeconds, Is.EqualTo(Fix64.FromInt(rows[i][7])), opening.Id);
+                Assert.That(opening.AttackArmySupply, Is.EqualTo(rows[i][8]), opening.Id);
+                Assert.That(opening.AttackMinSupply, Is.EqualTo(rows[i][9]), opening.Id);
+            }
+            // Build orders as (structure, count, supply) text.
+            Func<AiOpening, string> order = o => string.Join(";", o.BuildOrder.Select(s => s.StructureId + "," + s.Count + "," + s.AtSupplyUsed));
+            Assert.That(order(plan.Openings[0]), Is.EqualTo("earth.forge_ring,1,0;earth.column_cluster,1,6;earth.forge_ring,2,12;earth.column_cluster,2,16"));
+            Assert.That(order(plan.Openings[1]), Is.EqualTo(order(plan.Openings[0])));
+            Assert.That(order(plan.Openings[2]), Is.EqualTo("earth.forge_ring,1,0;earth.column_cluster,1,6;earth.forge_ring,2,12;earth.resonance_vault,1,16;earth.column_cluster,2,18"));
+            // Openings drawn over seeds 1 to 48.
+            SortedSet<string> drawn = new SortedSet<string>(StringComparer.Ordinal);
+            // Seed. Range: 1 to 48.
+            for (ulong seed = 1; seed <= 48; seed++)
+            {
+                drawn.Add(AiVariety.Create(Shipped, plan, seed, 20).OpeningId);
+            }
+            Assert.That(drawn, Is.EqualTo(new[] { "earth_guardian_line", "earth_siege", "earth_standard" }));
+        }
+
+        /// <summary>Plays an earth_vs_water game (seed 20261026, both sides aggressive_s5, the Earth side with <paramref name="opening"/> forced) with a summary observer, for <paramref name="seconds"/> seconds.</summary>
+        /// <param name="opening">An Earth opening ID.</param>
+        /// <param name="seconds">Time limit. Unit: seconds. Range: 300 to 2400.</param>
+        private static GameRecord PlayForced(string opening, int seconds)
+        {
+            AiProfile forced = AiProfile.FromDataSet(Data, "aggressive_s5").WithForcedOpenings(new Dictionary<string, string> { ["earth"] = opening });
+            return GameRunner.Play(Data, "prototype_1v1", "earth_vs_water", 0, 20261026UL, forced, AiProfile.FromDataSet(Data, "aggressive_s5"), "aggressive_s5", "aggressive_s5", seconds, null, -1, -1, string.Empty,
+                new SummaryObserver(60, new[] { seconds }));
+        }
+
+        /// <summary>A5-2: with earth_siege forced, a 900 s earth_vs_water game completes the Resonance Vault and the Siege Beast research (queued, then 45 s).</summary>
+        [Test]
+        public void A5_2_SiegeOpeningBuildsTheVaultAndQueuesResearch()
+        {
+            GameRecord game = PlayForced("earth_siege", 900);
+            Assert.That(game.Opening0, Is.EqualTo("earth_siege"));
+            Assert.That(game.Summary0!.Completed.GetValueOrDefault("earth.resonance_vault"), Is.GreaterThanOrEqualTo(1));
+            Assert.That(game.Summary0.Completed.GetValueOrDefault("earth.siege_beast_plans"), Is.GreaterThanOrEqualTo(1));
+        }
+
+        /// <summary>A5-3: with earth_guardian_line forced, the Guardian Plans research is queued before 420 s (it completes within its 30 s of research after that).</summary>
+        [Test]
+        public void A5_3_GuardianLineQueuesThePlans()
+        {
+            GameRecord game = PlayForced("earth_guardian_line", 600);
+            Assert.That(game.Opening0, Is.EqualTo("earth_guardian_line"));
+            Assert.That(game.Summary0!.FirstTick.ContainsKey("earth.guardian_plans"), Is.True);
+            // Latest completion tick that still means queued before 420 s: 420 s plus the 30 s of research, at 20 ticks per second. Unit: ticks.
+            Assert.That(game.Summary0.FirstTick["earth.guardian_plans"], Is.LessThanOrEqualTo((420 + 30) * 20));
+        }
+
+        /// <summary>Pinned traced games (A5-4): matchup, state hash, end tick, play signature. Set once at the end of package A5 from the rules as built.</summary>
+        private static readonly string[][] EarthPins =
+        {
+            new[] { "earth_vs_skai", "PIN", "0", "PIN" },
+            new[] { "earth_vs_water", "PIN", "0", "PIN" },
+        };
+
+        /// <summary>A5-4: the traced earth_vs_skai and earth_vs_water games (seed 20261026, 2400 s) keep the hash, end tick and play signature recorded after A5. These games moved on purpose with ai_earth_abilities.md (Raise Ground, recasting, casters, openings).</summary>
+        [Test]
+        public void A5_4_EarthRegressionPins([Values(0, 1)] int row)
+        {
+            string[] pin = EarthPins[row];
+            GameRecord game = GameRunner.Play(Data, "prototype_1v1", pin[0], 0, 20261026UL, "aggressive_s5", "aggressive_s5", 2400);
+            Assert.That(game.StateHash.ToString("x16") + "/" + game.EndTick + "/" + game.PlaySignature.ToString("x16"), Is.EqualTo(pin[1] + "/" + pin[2] + "/" + pin[3]), pin[0]);
         }
 
         /// <summary>A4-10: the same view and memory twice give the same intents (with a walk started and one in range).</summary>
