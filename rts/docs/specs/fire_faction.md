@@ -1,12 +1,19 @@
 <!-- rts/docs/specs/fire_faction.md -->
-<!-- Build spec for the Fire faction (Phase 6): what the repository holds of the design doc's Fire text (very little), the lessons from the Earth build, Scorching as an IFactionMechanic plug-in with ID "scorching", measured role frames in place of a roster the design doc keeps outside the repository, one faction-neutral core hook, build packages F0 to F4 with acceptance tests, a measurement package with bars fixed before any run (including AI-game bars that fight margins cannot pass), the PC-session hand-off, and the open questions with defaults and the packages each one blocks. Every number not given by the design doc is a placeholder. Part of rts/docs/specs (index: README.md); built by Sonnet builders, each Sim package reviewed by the sim-reviewer. -->
+<!-- Build spec for the Fire faction (Phase 6), revision 2: the named roster of P-008 on the measured frames of revision 1, Scorching as an IFactionMechanic plug-in with ID "scorching", Burnout as an active unit ability (command burnout) in the same mechanic, one faction-neutral core hook, build packages F0 to F4 with acceptance tests (F4 includes the AI's use of Burnout through one generic ability-use path), the measurement package F-M with bars fixed before any run, the headless playable-build check F-P and the PC-session hand-off F-U. Questions are decided by the coordinator under the developer's 3 Dec delegation, except art. Every number not given by the design doc is a placeholder. Part of rts/docs/specs (index: README.md); built by Sonnet builders, each Sim and AI package reviewed by the sim-reviewer. -->
 # Spec: the Fire faction (mechanic ID `scorching`)
 
-**Revision 1, 3 Dec 2026**, against `main` at `7c0200a` (measurements on `31491f6`; the commits between change documentation only). Template: `specs/earth_faction.md` revision 2.1 and what its build reports (`reports/earth_e1` to `earth_e5`, `earth_first`) found.
+**Revision 2, 3 Dec 2026**, against `main` at `245cd42`. Coordinator's calls, developer delegated: on 3 Dec 2026 the developer told the coordinator to work autonomously to get Fire implemented, to give the AI use of every Fire and Earth ability, and to end in a playable build that the developer will test. Every question of revision 1 is decided under that delegation (section 7, each marked "decided by coordinator, 3 Dec") except art, which stays with the developer; the developer reviews the result at the playtest. Changes from revision 1:
+- Q-1 decided: the design doc's Fire text is in neither the repository nor the developer's Drive (checked by the coordinator, 3 Dec); Fire is built on the fragments of 1.1 and on P-008.
+- Q-2 decided: the roster of `proposals/P-008-fire-roster-and-burnout.md`, one named unit per measured frame; section 3 now uses real unit IDs. No number changed, so no re-measurement: the tables of section 4 and `reports/fire_spec/` still hold.
+- Q-3 decided: Burnout is an active unit ability (P-008 section 2), specified in full in section 2b and built in F3. Its tuning keys are written in F1, so Fire's data moves the content digest once.
+- F4 gains rule BU (the AI casts Burnout) on one generic ability-use path with per-faction data, compatible with `specs/ai_earth_abilities.md`.
+- F-M keeps its bars (fixed before measurement) and adds FB-11 (Burnout used); the bars gate calling Fire balanced, not the playable build. New package F-P (headless playable-build check). F-U lists what the PC session needs.
 
-**Ground rules.** Data-driven: every number is in `rts/data` (unit files, `tuning/fire.json`), each with the CLAUDE.md comment line, and every number the design doc does not give is a **placeholder**. The core never names Fire: the mechanic compares its own ID with the owner's faction `mechanic_id`, as Momentum and Tailoring do, and is registered only in `Factions/BuiltInMechanics.cs`. Determinism: `Fix64` and integers only, sorted-ID iteration, no random draws, a stated order and tie-break for every loop.
+**Revision 1, 3 Dec 2026**, against `main` at `7c0200a` (measurements on `31491f6`). Template: `specs/earth_faction.md` revision 2.1 and what its build reports (`reports/earth_e1` to `earth_e5`, `earth_first`) found.
 
-**What this spec can and cannot settle.** The design doc's Fire text is not in the repository (1.1). It names two mechanics and gives one rule for one of them. So: Scorching is specified in full on a stated proposal (section 2, every choice a question with a default); Burnout is **not** specified (no rule exists to build, Q-3); the roster is **not** specified as units, because new units beyond the design doc need a separate proposal (standing decision). Section 3 gives measured **role frames** instead, ready to be attached to whatever units the design doc or that proposal names. Packages that need the roster are marked blocked (section 7).
+**Ground rules.** Data-driven: every number is in `rts/data` (unit files, `tuning/fire.json`, AI profiles), each with the CLAUDE.md comment line, and every number the design doc does not give is a **placeholder**. The core never names Fire: the mechanic compares its own ID with the owner's faction `mechanic_id`, as Momentum and Tailoring do, and is registered only in `Factions/BuiltInMechanics.cs`. Determinism: `Fix64` and integers only, sorted-ID iteration, no random draws, a stated order and tie-break for every loop.
+
+**What this spec settles.** Everything needed for a playable Fire build: the roster (section 3, from P-008), Scorching (section 2), Burnout (section 2b), the AI plan and its use of Burnout (F4), and the checks (F-M, F-P). It does not settle art (Q-16).
 
 ---
 
@@ -26,47 +33,49 @@ The Game Design Proposal (26 Oct, updated 16 Nov) is outside the repository. Sea
 | FD6 | Phase 6: "Fire faction, 2+ months after a stable full release, fourth faction, four new matchups"; Fire concept art during early access; not yet drawn. | `archive/2026-11-16-duplicate-build/DEVELOPMENT_PLAN_revision_2.md`; `CONCEPT_BRIEF.md` |
 | FD7 | (code, not design) `SurfaceState.Scorched` and `ground_scorched_speed_multiplier` 1.0 exist as Phase 6 placeholders. | `src/Sim/Terrain/TerrainTile.cs`, `data/tuning/terrain.json` |
 
-**Not found:** any Fire unit, building or HQ name; any rule for Burnout beyond its name; any number. Q-1 asks for the text; Q-2 for the roster; Q-3 for Burnout.
+**Not found:** any Fire unit, building or HQ name; any rule for Burnout beyond its name; any number. The coordinator also checked the developer's Drive (3 Dec): not there either. Decided by coordinator, 3 Dec: the roster and Burnout come from P-008 (Q-1 to Q-3).
 
 ### 1.2 How Fire plays (proposal on FD1 to FD5; Q-10)
 
 - **Hits hard, up close; wears the ground down.** Fire's melee splash frame is the backbone (it walks through domes, as Earth's Bruiser does), with ranged frames for air and reach. Mobile frames move 1.8 to 2.6 tiles/s: faster than Earth, slower than Skai.
 - **Scorching (FD2, FD3, FD4).** Ground hit by Fire's scorching weapons burns for a while: enemies standing on it are slowed and take a small burn, and shallow water on it boils away. It is passive, so the skirmish AI uses it without any AI code (lesson 2).
-- **Burnout (FD1).** Unknown. Not built (Q-3).
+- **Burnout (FD1; P-008).** An active unit ability: a Fire combat unit pays a quarter of its maximum health to run hot for 6 s (faster, harder hitting, and its shots scorch), then waits 30 s. It is Fire's button to press, and the AI presses it (rule BU, F4).
 - **Matchups (four new: Fire against Skai, Water, Earth, and the mirror).** Against Water: scorch boils the flood Water stands on. Against Earth: two ground armies; Earth's Attunement does not see burn (it is not a combat hit, 2.4). Against Skai: flyers ignore scorched ground, so Fire must answer air with guns (lesson 3).
 
 ### 1.3 Lessons from Earth (applied in this spec)
 
 1. **The plan's composition is mostly overridden.** With `use_counter_mix` on (and `use_predictor_mix`, both on in `aggressive_s5`), `AiCounter.Mix` keeps only `1 - counter_weight` = 30 percent of the plan's weights once 8 supply of enemy army is known (`counter_full_confidence_supply`); the rest goes to whichever pool unit scores best (`reports/earth_e4/README.md`: 46 Lancers to 29 Bruisers against a 55/5/5 plan). So the Fire plan's weights are written as the opening and floor of the mix, not the mix itself, and the one property that must survive the override, anti-air coverage, is enforced by a new plan-level rule applied **after** the mix (AI-1 in F4), not by weights.
-2. **The Earth AI never used Recasting or raised ground: no AI code issues them.** Fire's only built mechanic, Scorching, is passive (it rides on ordinary shots), so the AI and `--fights` both exercise it with no AI code. Fire has no active ability in this spec; if the Burnout text (Q-3) describes one, the package that builds it must also give the AI a rule that issues it, or say in its first line that the AI does not use it.
+2. **The Earth AI never used Recasting or raised ground: no AI code issues them.** Scorching is passive (it rides on ordinary shots), so the AI and `--fights` exercise it with no AI code. Burnout is active, so F4 adds rule BU that issues it, and F-M and F-P check that it is used (FB-11, P-4). `--fights` issues no commands, so the fight tables never include Burnout.
 3. **Earth lost 72 of 72 AI games to Skai while passing every fight bar**, with an air and worker-loss signature (about 19 Roc Riders and about 32 Earth workers lost per game). Fight-tool margins cannot see that. Package F-M therefore has bars fixed now that only AI games can pass: anti-air share of what the AI trains (FB-7), Fire workers lost (FB-8), and a win band in both cross-faction cells (FB-9). Toward them the spec gives: two of three plan units hit air, the AI-1 anti-air floor, an HQ and a static defence that hit air.
-4. **Abilities keyed to unit ID reset when a unit is replaced** (a recast Guardian lost its raise cooldown). Scorch state is keyed by tile and team, never by unit ID, so no unit replacement can reset it. Any Burnout state keyed by unit ID must state what happens on replacement (Q-3).
+4. **Abilities keyed to unit ID reset when a unit is replaced** (a recast Guardian lost its raise cooldown). Scorch state is keyed by tile and team, so no unit replacement can reset it. Burnout state is keyed by unit ID, and 2b.6 states the replacement rule: Fire has no replacement path, a fresh Burnout costs a whole new unit, and any later replacement path must carry the entry to the new ID.
 5. **A plan in `aggressive_s5` must be copied into the candidate profiles** `aggressive_s5_e`, `_kite`, `_mid`, `_s`, `_fp2` and `_rr` (the seven profiles that carry an `earth` block today), and inventory tests grow (`SkirmishAiTests` faction count, `AiOpeningTests` opening list, `FightTests.Sweep_IsDeterministic` floor trials, and the data inventories E1 had to extend). F1 and F4 list them.
 
 ---
 
 ## 2. The mechanic: Scorching (`IFactionMechanic`, ID `scorching`)
 
-Files in `rts/src/Sim/Factions/Fire/`: `ScorchingMechanic.cs`, `ScorchedTile.cs`, `ScorchRequest.cs`, `ScorchingEvents.cs`; `Data/Tuning/FireTuning.cs`. Registered in `Factions/BuiltInMechanics.cs` (one line in `RegisterAll`). No command, codec or script parser: Scorching is passive, so `ScriptParsers`, the codec registry, `MessageCodec.ProtocolVersion` (3) and `ReplayFormat.CurrentVersion` (2) are unchanged. `README.md` there is replaced.
+Files in `rts/src/Sim/Factions/Fire/`: `ScorchingMechanic.cs`, `ScorchedTile.cs`, `ScorchRequest.cs`, `ScorchingEvents.cs`; for Burnout (2b) `BurnoutState.cs`, `BurnoutCommand.cs`, `BurnoutCodec.cs`, `BurnoutScriptParser.cs`, `BurnoutEvents.cs`; `Data/Tuning/FireTuning.cs`. Registered in `Factions/BuiltInMechanics.cs`: the mechanic (one line in `RegisterAll`), and in F3 the codec (`RegisterCodecs`) and the script parser (`ScriptParsers`, kept sorted by `Type` ordinal: `burnout`, `cast_wave`, `raise_ground`, `recast_unit`). Scorching itself is passive and adds no command. `README.md` there is replaced.
 
 **Fire unit:** a unit whose owner's faction has `mechanic_id` equal to the mechanic's `Id` (`sim.Players.TryGet(owner)`, then the faction's `MechanicId`), as `TailoringMechanic.IsTailoringUnit`.
 
-**Why scorch lives in the mechanic, not in `TerrainTile.Surface`.** ADR-006 reserved `SurfaceState.Scorched`. But every surface change advances `TerrainGrid.Version` (`TerrainGrid.Replace`), which drops every cached flow field, and Scorching changes tiles on most Fire shots: dozens of rebuilds a second in a fight (E5 measured one rebuild of every requested goal per raise). Scorch also needs a team per tile, which `TerrainTile` does not hold. So the scorched set is mechanic state, `Surface` stays as it is, the terrain key `ground_scorched_speed_multiplier` stays 1.0 and unused, and Unity draws scorch from the mechanic's query (2.6). Q-8 asks whether to amend ADR-006; default: yes, a one-line amendment when F2 merges.
+**Why scorch lives in the mechanic, not in `TerrainTile.Surface`.** ADR-006 reserved `SurfaceState.Scorched`. But every surface change advances `TerrainGrid.Version` (`TerrainGrid.Replace`), which drops every cached flow field, and Scorching changes tiles on most Fire shots: dozens of rebuilds a second in a fight (E5 measured one rebuild of every requested goal per raise). Scorch also needs a team per tile, which `TerrainTile` does not hold. So the scorched set is mechanic state, `Surface` stays as it is, the terrain key `ground_scorched_speed_multiplier` stays 1.0 and unused, and Unity draws scorch from the mechanic's query (2.6). Q-8, decided by coordinator, 3 Dec: the coordinator adds a one-line amendment to ADR-006 when F2 merges.
 
 ### 2.1 Step order
 
 | Step (`Simulation.cs` header) | What Scorching does |
 | --- | --- |
-| 5 movement | `ISpeedModifier.SpeedMultiplier` (Id `scorching`; ordinal after `cycle`, `economy.carrying`, `momentum`, before `tailoring`): enemy slow on scorched tiles (2.3) |
-| 6c combat, at each shot | `IShotFiredHook.OnShotFired` (core change FC-1): a shot from a listed Fire unit appends a `ScorchRequest` to the mechanic's buffer |
-| 8 mechanics | `OnTick` after `flooding` and `momentum`, before `tailoring` (ordinal): 8.1 apply the buffered requests (scorch, boil), 8.2 fade expired tiles, 8.3 burn, 8.4 empty the buffer |
+| 2 commands | `burnout` (2b.2): validate, pay health, open the burst, start the cooldown |
+| 5 movement | `ISpeedModifier.SpeedMultiplier` (Id `scorching`; ordinal after `cycle`, `economy.carrying`, `momentum`, before `tailoring`): enemy slow on scorched tiles (2.3) times the Burnout speed multiplier for a burning unit (2b.3) |
+| 6c combat, at fire time | `IDamageModifier.OutgoingDamageMultiplier` (Id `scorching`; ordinal after `cycle`, `momentum`): Burnout damage multiplier for a burning attacker (2b.3) |
+| 6c combat, at each shot | `IShotFiredHook.OnShotFired` (core change FC-1): a shot from a listed Fire unit, or from a burning one (2b.3), appends a `ScorchRequest` to the mechanic's buffer |
+| 8 mechanics | `OnTick` after `flooding` and `momentum`, before `tailoring` (ordinal): 8.1 apply the buffered requests (scorch, boil), 8.2 fade expired tiles, 8.3 burn, 8.4 empty the buffer, 8.5 Burnout bookkeeping (2b.4) |
 | 11 hash | `WriteHash` (2.5) |
 
 ### 2.2 Scorching a tile
 
-**Who scorches:** units whose definition ID is in `scorch_units` (fire.json), owned by a player whose faction's `mechanic_id` is `scorching`. Default list: the brawler, artillery and capstone frames (section 3), the three splash weapons.
+**Who scorches:** units whose definition ID is in `scorch_units` (fire.json), owned by a player whose faction's `mechanic_id` is `scorching`. Default list: `fire.slagfist`, `fire.magma_mortar`, `fire.pyroclast` (section 3), the three splash weapons. A burning unit (2b) also scorches, whatever its definition.
 
-**At fire time (6c, FC-1).** `OnShotFired(sim, attacker, target, weapon)` is called once per shot that is not fully absorbed by a dome (section 5, FC-1). The mechanic appends `ScorchRequest(team, owner, tile)` when all hold: the attacker is a Fire unit; its definition ID is in `scorch_units`; its owner has a valid team; the target's effective layer is not Air. `tile = sim.Terrain.TileOf(target.Position)` (the target's position at fire time). The buffer is a `List<ScorchRequest>`; its order is call order, which is fixed (6c visits units in ascending ID, `CombatSystem.Step`). The hook writes nothing else.
+**At fire time (6c, FC-1).** `OnShotFired(sim, attacker, target, weapon)` is called once per shot that is not fully absorbed by a dome (section 5, FC-1). The mechanic appends `ScorchRequest(team, owner, tile)` when all hold: the attacker is a Fire unit; its definition ID is in `scorch_units`, or it is burning (`IsBurning`, 2b.3); its owner has a valid team; the target's effective layer is not Air. `tile = sim.Terrain.TileOf(target.Position)` (the target's position at fire time). The buffer is a `List<ScorchRequest>`; its order is call order, which is fixed (6c visits units in ascending ID, `CombatSystem.Step`). The hook writes nothing else.
 
 **Apply (8.1).** For each request in buffer order: every on-map tile within Chebyshev `scorch_radius_tiles` of `tile`, in ascending tile index, with `Blockers == None` and no resource field on it (`sim.Map.ResourceFields`, as the raise rule), is set in `SortedDictionary<int, ScorchedTile> _scorched` to `Team` = the request's team, `Expiry` = tick + `durationTicks`. A tile already scorched (by any team) is overwritten: within one tick, the later request in buffer order wins, so the attacker with the higher ID decides a tie (Q-9). Then the boil rule runs on that tile when `scorch_boils_water` is true:
 - depth class 1 (shallow; `TerrainGrid.DepthClass`): `TerrainGrid.SetWater(sim, i, Fix64.Zero, TeamId.None)`;
@@ -91,7 +100,7 @@ The mechanic is an `ISpeedModifier` (registered in `OnMatchStart`, as Momentum a
 
 ### 2.5 State hash
 
-`ScorchingMechanic.WriteHash`, in order: `_scorched` count, then per tile ascending: index (int), team (byte), expiry (int); then the request buffer count (always 0 at hash time: filled in 6c, emptied in 8.4). No per-unit state exists. `HashCoverageTests` has no Fire player (as it had none for Tailoring, E2 deviation 8), so F2's own test S-14 flips each field.
+`ScorchingMechanic.WriteHash`, in order: `_scorched` count, then per tile ascending: index (int), team (byte), expiry (int); then the request buffer count (always 0 at hash time: filled in 6c, emptied in 8.4); then the Burnout entry count, then per entry ascending entity ID: ID, `EndTick` (int), `ReadyTick` (int) (2b.5). The F1 shell already writes the three counts (0, 0, 0), so F2 and F3 fill the layout without changing it. `HashCoverageTests` has no Fire player (as it had none for Tailoring, E2 deviation 8), so F2's test S-14 and F3's test B-13 flip each field.
 
 ### 2.6 Events and queries
 
@@ -104,11 +113,11 @@ The mechanic is an `ISpeedModifier` (registered in `OnMatchStart`, as Momentum a
 
 ### 2.7 Tuning keys (`rts/data/tuning/fire.json`, typed by `Data/Tuning/FireTuning.cs`)
 
-All keys are added in F1, so F2 moves no digest. Loader: `DataValidationException` naming file and key; `FireTuning.CheckReferences` (called by `DataLoader` after its own checks, as `EarthTuning.CheckReferences`): every `scorch_units` ID exists, is a mobile unit (speed above 0, footprint 0) with a weapon, and belongs to a faction whose `mechanic_id` is `scorching`; `scorch_boil_deep_remaining_depth` is below `terrain.json` `deep_water_depth_threshold` and a whole number of 1/256 depth units (the flood's drop size; checked as `value x 256` having no fraction bits).
+All keys of this table and of 2b.7 are added in F1, so neither F2 nor F3 moves the content digest. Loader: `DataValidationException` naming file and key; `FireTuning.CheckReferences` (called by `DataLoader` after its own checks, as `EarthTuning.CheckReferences`): every `scorch_units` ID exists, is a mobile unit (speed above 0, footprint 0) with a weapon, and belongs to a faction whose `mechanic_id` is `scorching`; `scorch_boil_deep_remaining_depth` is below `terrain.json` `deep_water_depth_threshold` and a whole number of 1/256 depth units (the flood's drop size; checked as `value x 256` having no fraction bits).
 
 | Key | Unit | Range | Value | Source |
 | --- | --- | --- | --- | --- |
-| `scorch_units` | unit IDs | 0 to 8 mobile armed units of a `scorching` faction | brawler, artillery, capstone frames (IDs per Q-2) | placeholder (Q-4) |
+| `scorch_units` | unit IDs | 0 to 8 mobile armed units of a `scorching` faction | `["fire.magma_mortar", "fire.pyroclast", "fire.slagfist"]` (ordinal) | placeholder (Q-4) |
 | `scorch_radius_tiles` | tiles, Chebyshev | 0 to 2 | 0 (the target's tile only) | placeholder (Q-6) |
 | `scorch_duration_seconds` | seconds | 1 to 60 | 8 | placeholder (Q-6) |
 | `scorch_enemy_speed_multiplier` | multiplier of speed | 0.1 to 1 | 0.8 | FD2 ("slows"); placeholder |
@@ -122,7 +131,7 @@ All keys are added in F1, so F2 moves no digest. Loader: `DataValidationExceptio
 
 Comment line per key, for example: `// Speed multiplier for enemy ground and water units standing on a tile this team scorched. Unit: multiplier of base speed. Range: 0.1 to 1. Source: fire_faction.md 2.7 (design: Scorching "damages and slows"); placeholder.`
 
-No Burnout key exists until Q-3 is answered.
+The Burnout keys are in 2b.7 (same file, same loader).
 
 ### 2.8 Interactions
 
@@ -134,6 +143,99 @@ No Burnout key exists until Q-3 is answered.
 - **Walls, gates, buildings:** blocked tiles are never scorched, so buildings never burn (also excluded by rule).
 - **Fog:** scorch is global map state like floods and raises; nothing is hidden or revealed by it.
 - **Determinism:** no random draws; buffer in fixed call order; tiles ascending; units ascending; Fix64 and int only; the burn phase is the global tick modulo a derived interval.
+
+---
+
+## 2b. Burnout (active unit ability, command `burnout`; P-008 section 2)
+
+Burnout lives in `ScorchingMechanic` (one mechanic per faction; the mechanic ID stays `scorching`). Built in F3; its keys are in F1's data.
+
+### 2b.1 Definitions
+
+- **Burnout unit:** a live unit whose owner's faction has `mechanic_id` `scorching` and whose definition ID is in `burnout_units`. Query `CanBurnout(Simulation sim, Unit unit) -> bool` (public, read-only; the AI view and Unity read it).
+- **Derived values** (not hashed; computed in `OnMatchStart` with `sim.Clock.SecondsToTicks`): `burnDurationTicks = max(1, SecondsToTicks(burnout_duration_seconds))`; `burnCooldownTicks = max(burnDurationTicks, SecondsToTicks(burnout_cooldown_seconds))`. At 20 ticks/s with the defaults: 120 and 600.
+- **Health cost** of a unit: `cost = unit.Definition.MaxHealth * burnout_health_cost_fraction` (one `Fix64` multiplication). Slagfist: 135 x 0.25 = 33.75.
+- **State** (`BurnoutState.cs`, a sealed class with two int fields): `EndTick` (ticks; the first tick on which the burst no longer applies; range cast tick + 1 upward) and `ReadyTick` (ticks; the first tick on which another cast is accepted; range `EndTick` upward). Held in `SortedDictionary<EntityId, BurnoutState> _burnout`. A unit **is burning** on tick t when it has an entry and `t < EndTick`.
+- Queries: `TryGetBurnout(EntityId id, out int endTick, out int readyTick) -> bool` (public, read-only; false when there is no entry: never cast, or dropped); `IsBurning(Simulation sim, Unit unit) -> bool` (internal: entry present and `sim.Clock.Tick < EndTick`); `BurnoutHealthCost(Unit unit) -> Fix64` (public, read-only: the cost above).
+
+### 2b.2 The command (step 2)
+
+`BurnoutCommand(int tick, PlayerId issuer, uint sequence, EntityId unit)`, `KindName` "burnout", namespace `Rts.Sim.Factions.Fire`: the shape of `RaiseGroundCommand` without a target. `Apply` checks, in this order, and rejects with the first that fails:
+
+| # | Reason | Fails when |
+| --- | --- | --- |
+| 1 | `unknown_unit` | the unit is not live (`sim.Units.TryGet` false, or health at or below 0) |
+| 2 | `not_owner` | `Issuer.IsValid` and the unit's owner is not the issuer (an invalid issuer skips the check, as in `raise_ground`) |
+| 3 | `no_ability` | the match has no mechanic under `ScorchingMechanic.MechanicId`, or `CanBurnout` is false |
+| 4 | `under_construction` | the unit is under construction |
+| 5 | `on_cooldown` | the unit has an entry and `sim.Clock.Tick < ReadyTick` (this also covers "already burning", because `ReadyTick >= EndTick`) |
+| 6 | `insufficient_health` | `unit.Health <= cost` (Burnout never kills its own unit) |
+
+On success the mechanic's `internal void StartBurnout(Simulation sim, Unit unit)` runs, at tick T, in this order:
+1. `before = unit.Health`; `unit.SetHealth(before - cost)`; `UnitDamagedEvent(T, EntityId.None, unit.Id, cost, unit.Health)`. Attacker `None`, as quake damage and burn: the AI's defence code skips it (`SkirmishAiController`), Attunement never sees it, and no kill credit is needed because it cannot kill.
+2. `_burnout[unit.Id] = new BurnoutState(T + burnDurationTicks, T + burnCooldownTicks)` (an older entry is overwritten; one can exist only with `ReadyTick <= T`).
+3. `BurnoutStartedEvent(T, unit.Id, unit.Owner, cost, T + burnDurationTicks, T + burnCooldownTicks)`.
+
+Command `WriteHash`: kind, unit.
+
+**Codec** `BurnoutCodec : CommandCodec<BurnoutCommand>`: writes and reads the unit (`WriteEntityId`, `ReadEntityId`), nothing else. **Script parser** `BurnoutScriptParser : IScriptCommandParser`, `Type` "burnout": `{ "type": "burnout", "unit": <id> }`, `RejectUnknownKeys("type", "tick", "issuer", "sequence", "unit")`, `unit` read with `RequireInt("unit", 1, int.MaxValue)`, as `RaiseGroundScriptParser`. The command inventory grows from 23 to 24 kinds. `MessageCodec.ProtocolVersion` stays 3 and `ReplayFormat.CurrentVersion` stays 2: the precedent of `cast_wave`, `recast_unit` and `raise_ground` (E3 report, coordinator decision: a new kind changes no existing layout, and a build without the codec fails cleanly with "unknown command kind").
+
+### 2b.3 The burst (steps 5 and 6c)
+
+On every tick t with `t < EndTick`, whoever owns the unit now:
+- **Speed (step 5):** `SpeedMultiplier(sim, unit)` returns the scorch slow of 2.3 (or `One`) times `burnout_speed_multiplier` (one `Fix64` multiplication, slow first). A burning Fire unit on enemy scorch (mirror) gets both.
+- **Damage (step 6c, fire time):** the mechanic is an `IDamageModifier` (Id `scorching`, registered in `OnMatchStart` with `sim.RegisterDamageModifier`; F3). `OutgoingDamageMultiplier(sim, attacker)` returns `burnout_damage_multiplier` when the attacker is burning, else `One`. The core applies it with the other modifiers at fire time, so it covers delayed hits and splash victims of a shot fired while burning, and no shot fired after the burst.
+- **Scorch on strikes (step 6c, the shot hook of 2.2):** a burning unit's shot appends a `ScorchRequest` as a `scorch_units` shot does (same other conditions: Fire owner with a valid team, target not airborne). So the Ember Slinger and the Skyburner, which never scorch, scorch while burning.
+
+A unit whose owner changes (team hand-over to a non-Fire teammate) keeps its entry: the burst runs out as normal and the cooldown still counts; it cannot cast again while its owner's faction is not `scorching` (`no_ability`).
+
+### 2b.4 Bookkeeping (step 8.5, after 8.4)
+
+On every tick T, entries in ascending entity ID:
+1. If the unit is not live: the entry is removed (no event).
+2. Otherwise, if `T == EndTick`: one `BurnoutEndedEvent(T, unit)`.
+3. Then, if `T >= ReadyTick`: the entry is removed (absent means ready; `TryGetBurnout` returns false).
+
+Removals are collected in a list and applied after the walk (the 8.3 pattern of `TailoringMechanic`). With `ReadyTick == EndTick`, step 2 reports the end before step 3 removes the entry.
+
+### 2b.5 State hash
+
+Appended to `ScorchingMechanic.WriteHash` after the request-buffer count (2.5): `_burnout.Count`, then per entry ascending ID: ID, `EndTick`, `ReadyTick`. The damage modifier Id joins the core's modifier list, which `Simulation.ComputeStateHash` already writes; that is why F3 re-pins `fire_smoke` and nothing else.
+
+### 2b.6 Replacement and lesson 4
+
+The entry is keyed by entity ID and dropped when that ID leaves the world. Fire has no path that replaces a unit under a new ID: recasting accepts only Tailoring units (`TailoringMechanic`), and no Fire rule removes and re-creates a unit. So a fresh Burnout needs a newly trained unit at full price. **Rule for later work:** any feature that replaces a unit under a new ID must copy its Burnout entry to the new ID in the same step; the sim-reviewer checks this on any such change.
+
+### 2b.7 Tuning keys (`rts/data/tuning/fire.json`, typed by `FireTuning`; written in F1)
+
+Loader checks in `FireTuning.CheckReferences`, in addition to 2.7: every `burnout_units` ID exists, is a mobile unit (speed above 0, footprint 0) with a weapon, belongs to a faction whose `mechanic_id` is `scorching`, and is neither an HQ nor a unit with `can_gather`; `burnout_cooldown_seconds >= burnout_duration_seconds`. Errors are `DataValidationException` naming file and key.
+
+| Key | Unit | Range | Value | Source |
+| --- | --- | --- | --- | --- |
+| `burnout_units` | unit IDs | 0 to 8 mobile armed non-worker units of a `scorching` faction | `["fire.ember_slinger", "fire.magma_mortar", "fire.pyroclast", "fire.skyburner", "fire.slagfist"]` (ordinal) | P-008; placeholder |
+| `burnout_health_cost_fraction` | fraction of maximum health | 0.05 to 0.9 | 0.25 | P-008; placeholder |
+| `burnout_duration_seconds` | seconds | 1 to 30 | 6 | P-008; placeholder |
+| `burnout_cooldown_seconds` | seconds, counted from the cast | `burnout_duration_seconds` to 300 | 30 | P-008; placeholder |
+| `burnout_speed_multiplier` | multiplier of speed | 1 to 3 | 1.3 | P-008; placeholder |
+| `burnout_damage_multiplier` | multiplier of outgoing damage | 1 to 4 | 1.5 | P-008; placeholder |
+| `burnout_display_name` | text | 1 to 40 characters | "Burnout" | FD1 |
+| `burnout_description` | text | 1 to 200 characters | "Burn a quarter of this unit's health to run hot for a few seconds: faster, harder hitting, and its shots scorch the ground." | P-008; placeholder |
+
+Comment line example: `// Share of the unit's maximum health that Burnout costs, taken at the cast; a unit at or below that health cannot cast. Unit: fraction of maximum health. Range: 0.05 to 0.9. Source: fire_faction.md 2b.7 (P-008, adopted 3 Dec); placeholder.`
+
+### 2b.8 Events
+
+- `BurnoutStartedEvent(int tick, EntityId unit, PlayerId owner, Fix64 healthCost, int endTick, int readyTick)`, kind `burnout_started`.
+- `BurnoutEndedEvent(int tick, EntityId unit)`, kind `burnout_ended`.
+- The health cost is also reported as `UnitDamagedEvent` with attacker `None` (2b.2).
+
+### 2b.9 Interactions
+
+- **Scorching:** strikes of a burning unit scorch (2b.3); nothing else changes.
+- **Momentum, Tailoring, cycles:** speed and damage modifiers multiply in ascending Id order, as the core already does; Burnout's health cost is not a combat hit, so Attunement never sees it.
+- **Statuses:** a grounded or slowed unit can cast; statuses multiply with the burst as usual.
+- **Harness:** `GameTrace` and `SummaryObserver` already treat `UnitDamagedEvent` with attacker `None` as non-combat damage (quake). F4 adds a `burnout` mechanic detector.
+- **Determinism:** entries walked in ascending ID; ints and `Fix64` only; no random draws; the cast applies in (issuer, sequence) order in step 2.
 
 ---
 
