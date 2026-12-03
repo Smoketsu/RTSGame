@@ -396,3 +396,9 @@ The developer delegated these on 3 Dec. Every default below is **decided by coor
 - Recasting for anything but a layer gap; recasting into or out of casters; the escape use.
 - Unity work: none is needed (the AI runs inside the existing skirmish controller); the PC session repeats no hash check for this spec.
 - Maps other than `prototype_1v1` in the measurement.
+
+## Amendments at merge (coordinator, 3 Dec 2026)
+
+- 4.3 step 2: a new recast walk also requires the station to be safe (no visible enemy within the safe radius of the station); the build has this check and test A4-5 depends on it.
+- 4.4: with shipped costs (Bruiser 125, Sentinel 100, Lancer 125) the only reachable recast is Bruiser into Lancer; the Sentinel fallback never starts a walk. `queue_full` cannot occur while `max_in_flight` (3) is below the station queue length (5).
+- 3.2: raise range minus margin must stay at or above 0; the build clamps reach to 0.
