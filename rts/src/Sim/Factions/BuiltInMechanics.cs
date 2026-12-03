@@ -24,24 +24,26 @@ namespace Rts.Sim.Factions
         }
 
         /// <summary>
-        /// Script readers for the commands that built-in mechanics add (currently the Water "cast_wave"), sorted ascending by
+        /// Script readers for the commands that built-in mechanics add (currently the Water "cast_wave" and the Earth "raise_ground" and "recast_unit"), sorted ascending by
         /// <see cref="IScriptCommandParser.Type"/> (ordinal). Hosts pass this to <c>CommandScript.Parse</c> so scripts can use
         /// those commands; the core reader itself names no faction.
         /// </summary>
         public static IReadOnlyList<IScriptCommandParser> ScriptParsers { get; } = new IScriptCommandParser[]
         {
             new CastWaveScriptParser(),
+            new RaiseGroundScriptParser(),
             new RecastUnitScriptParser(),
         };
 
         /// <summary>
-        /// Adds the codecs of the commands that built-in mechanics add (currently the Water "cast_wave") to a registry that already
+        /// Adds the codecs of the commands that built-in mechanics add (currently the Water "cast_wave" and the Earth "raise_ground" and "recast_unit") to a registry that already
         /// holds the core codecs. <see cref="CreateCodecRegistry"/> does both steps.
         /// </summary>
         /// <param name="registry">The registry to fill; must not already hold these kinds.</param>
         public static void RegisterCodecs(CommandCodecRegistry registry)
         {
             registry.Register(new CastWaveCodec());
+            registry.Register(new RaiseGroundCodec());
             registry.Register(new RecastUnitCodec());
         }
 

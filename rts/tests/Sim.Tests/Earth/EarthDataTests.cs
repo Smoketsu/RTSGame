@@ -259,8 +259,8 @@ namespace Rts.Sim.Tests.Earth
             Assert.That(HarnessTestSupport.Run(new[] { "--data", folder, "--script", SmokePath() }, out string second, out _), Is.EqualTo(0));
             Assert.That(second, Is.EqualTo(first));
             Assert.That(first, Does.Contain("OUTCOME undecided tick=2399"));
-            // First pinned for Earth E1 (earth_faction.md E1): Skai against Earth on greybox_1v1, 2400 ticks, seed 4322. Re-pinned once in E2 (cf7aeb5ef06276a0 to this): the Tailoring hook Id joins the hash and the mechanic writes its Attunement layout.
-            Assert.That(first, Does.Contain("STATE_HASH=1b85193f94a7d805\n"));
+            // First pinned for Earth E1 (earth_faction.md E1): Skai against Earth on greybox_1v1, 2400 ticks, seed 4322. Re-pinned once in E2 (cf7aeb5ef06276a0 to this): the Tailoring hook Id joins the hash and the mechanic writes its Attunement layout. Re-pinned once in E5 (1b85193f94a7d805 to 1616e3515b950326): the Tailoring mechanic now registers an ISpeedModifier, so the speed-modifier Id "tailoring" joins the hash (earth_faction.md 2.1); the raised-tile and cooldown counts are still written as 0 here.
+            Assert.That(first, Does.Contain("STATE_HASH=1616e3515b950326\n"));
         }
 
         /// <summary>E1-8: the Earth smoke script plays as written: Quarriers, a Forge Ring, two Sentinels and a Bruiser appear, no command is rejected.</summary>
