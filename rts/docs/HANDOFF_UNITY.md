@@ -53,6 +53,32 @@ Packages E1 to E5 are merged on main; current hashes smoke `e91629021ebc2502`, e
 
 The AI does not yet use Raise Ground or Recasting, so those are only reachable by player input.
 
+### Fire for the PC session (F-U, 3 Dec 2026)
+
+Fire F0 to F3 are merged on main (`rts/docs/specs/fire_faction.md`, revision 2). F4 (the AI's use of Burnout) is in progress on `review/fire-f4`, and the headless playable check F-P has not run, so the AI does not cast Burnout on main yet. Fire has no art or models: nothing was generated (F-A, FD6), and Unity shows cubes until the developer gives a brief.
+
+1. Fire in the skirmish faction list: automatic from data. `Bootstrap/MatchLauncher.cs` lists every faction with an `hq_unit`; Fire (`rts/data/factions/fire.json`, `mechanic_id` `scorching`) has one. Check only. No AI profile under `rts/data/ai` has a Fire plan yet (F4), so an AI slot set to Fire shows "(no profile for this faction)" and the match will not start.
+2. Roster, for cube placeholders, models and HUD build buttons. Display names are in `rts/data/units/fire/<name>.json`; the buttons come from data, and no Fire ID is in Unity code:
+   - Units: `fire.stoker` (Stoker, the worker), `fire.ember_slinger` (Ember Slinger), `fire.slagfist` (Slagfist), `fire.skyburner` (Skyburner), `fire.magma_mortar` (Magma Mortar), `fire.pyroclast` (Pyroclast), `fire.caldera` (Caldera, the HQ).
+   - Buildings: `fire.slag_pit` (Slag Pit), `fire.vent_stack` (Vent Stack), `fire.plasma_forge` (Plasma Forge), `fire.magma_crucible` (Magma Crucible), `fire.brazier` (Brazier), `fire.obsidian_wall` (Obsidian Wall), `fire.obsidian_gate` (Obsidian Gate).
+   - Research (`rts/data/research/fire/`): `fire.magma_mortar_plans`, `fire.pyroclast_plans`.
+3. The Burnout button: command `burnout` (`BurnoutCommand`, kind name "burnout"; fields tick, issuer, sequence, unit). It must go through `Simulation.Submit` like every order, one command per selected unit, no target, in ascending entity ID.
+   - Who can cast: the mechanic's public `CanBurnout(sim, unit)`, read from `sim.Mechanics` under `scorching`. The units are the list `burnout_units` in `rts/data/tuning/fire.json`.
+   - Cost, length and cooldown are read from `rts/data/tuning/fire.json` when drawn, never typed into Unity: `burnout_health_cost_fraction` (the cost itself is `BurnoutHealthCost(unit)`), `burnout_duration_seconds`, and `burnout_cooldown_seconds` (counted from the cast). Label and tooltip: `burnout_display_name` and `burnout_description`.
+   - Cooldown left: `TryGetBurnout(id, out endTick, out readyTick)`; ready tick minus the current tick, in seconds. "Not enough health" when `Health <= BurnoutHealthCost(unit)`.
+   - `IsBurning` is internal to the sim. Use `TryGetBurnout` and compare the end tick with the current tick.
+4. Drawing Fire state, read-only, from events and queries. Draw only what the local team sees:
+   - `burnout_started` (`BurnoutStartedEvent`: Unit, Owner, HealthCost, EndTick, ReadyTick) starts the burning look; `burnout_ended` (`BurnoutEndedEvent`: Unit) ends it. Also cover the case where the end tick passes without an event (unit gone).
+   - Cost and burn damage arrive as `unit_damaged` (`UnitDamagedEvent`) with attacker `None`.
+   - Scorched tiles: `ground_scorched` (`GroundScorchedEvent`: Team, Tiles) and `scorch_faded` (`ScorchFadedEvent`: Tiles). Tint by team, with the fog rules of floods. `TryGetScorch(tileIndex, out team, out expiryTick)` reads one tile. The set of scorched tiles has no public enumerator, so either query each tile you draw or keep your own set from the events.
+5. `Hud/RejectionTexts.cs`, the `burnout` reasons. Current rows: `unknown_unit` "Unit lost"; `under_construction` "Still under construction"; `on_cooldown` "Not ready" (it also covers a unit still burning).
+   - `insufficient_health`: no row, so it is shown raw. Add "Not enough health to burn out".
+   - `not_owner` and `no_ability`: null, so they are not shown. The Burnout button should be greyed out instead of relying on these.
+6. Boiling: no dedicated event. Boiled tiles arrive as `terrain_changed` (`TerrainChangedEvent`), which covers every terrain write, so Unity cannot tell boiling from flooding. Steam is optional (spec F-U item 6).
+7. The comparison script: `rts/data/scripts/fire_smoke.json`, harness hash `a74f57dcf9e98b72` (listed in the table of section 3; left as it is). Unity's `SimulationHost` plays `economy_smoke.json` by default; whether it can load `fire_smoke.json` was not checked. The Unity-against-harness check of section 4 covers the pins that Unity plays.
+8. Unit panel: for units in `scorch_units`, show `scorch_display_name` and `scorch_description` from `fire.json`. For the Skyburner, show the air value when it differs from 1, read from `WeaponDefinition.AirDamageMultiplier` (no Unity script shows weapon damage yet).
+9. Playtest note: the developer can watch an AI Fire player cast Burnout and scorch once F4 is on main. Until then, only player input reaches Burnout.
+
 ## 4. The hash check (run first, and after every package)
 
 1. Headless: `dotnet run --project rts/tools/BalanceHarness -- --data rts/data --script rts/data/scripts/economy_smoke.json`. Note the `STATE_HASH=` line; with Fire F1 it is `40b4d352b3931f29` (it was `fcc1c3c1ff6b32fe` before Fire F1, `98b2e00d9babe167` before roster_numbers_1, `3c51166b41f970cb` before Earth E1).
