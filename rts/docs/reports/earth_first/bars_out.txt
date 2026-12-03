@@ -1,0 +1,88 @@
+earth.lancer vs skai.roc_rider 1500 [(0, 0.322, 'seat0', 'eliminated', False), (1, 0.355, 'seat1', 'eliminated', False)] mean 0.339
+earth.bruiser vs water.grasper 1500 [(0, 0.328, 'seat0', 'eliminated', False), (1, 0.303, 'seat1', 'eliminated', False)] mean 0.316
+earth.sentinel vs water.grasper 1500 [(0, -0.547, 'seat1', 'eliminated', False), (1, -0.565, 'seat0', 'eliminated', False)] mean -0.556
+water.grasper vs earth.sentinel 1500 [(1, 0.547, 'seat1', 'eliminated', False), (0, 0.565, 'seat0', 'eliminated', False)] mean 0.556
+earth.sentinel wins ['skai.stormcaller', 'skai.talon_archer', 'skai.windrunner', 'water.reef_runner', 'water.spoutling'] loses ['skai.roc_rider', 'skai.thunderhead', 'skai_ai_mix', 'water.grasper', 'water.ink_lobber', 'water.leviathan', 'water.reef_runner', 'water.shellback', 'water_ai_mix']
+earth.bruiser wins ['skai.stormcaller', 'skai.talon_archer', 'skai.windrunner', 'water.grasper', 'water.reef_runner', 'water.shellback', 'water.spoutling', 'water_ai_mix'] loses ['skai.roc_rider', 'skai.thunderhead', 'skai_ai_mix', 'water.ink_lobber', 'water.leviathan']
+earth.lancer wins ['skai.roc_rider', 'skai.stormcaller', 'skai.talon_archer', 'skai.windrunner', 'skai_ai_mix', 'water.grasper', 'water.ink_lobber', 'water.spoutling', 'water_ai_mix'] loses ['skai.thunderhead', 'water.leviathan', 'water.reef_runner', 'water.shellback']
+earth.guardian wins ['skai.stormcaller', 'skai.talon_archer', 'skai.windrunner', 'water.ink_lobber', 'water.reef_runner'] loses ['skai.roc_rider', 'skai.thunderhead', 'skai_ai_mix', 'water.grasper', 'water.ink_lobber', 'water.leviathan', 'water.shellback', 'water.spoutling', 'water_ai_mix']
+earth.siege_beast wins ['skai.stormcaller', 'skai.talon_archer', 'skai.windrunner', 'water.grasper', 'water.ink_lobber', 'water.reef_runner', 'water.spoutling'] loses ['skai.roc_rider', 'skai.thunderhead', 'skai_ai_mix', 'water.leviathan', 'water.shellback', 'water_ai_mix']
+earth_ai_mix vs skai_ai_mix 1500 [(1, 0.298, 'seat1', 'eliminated', False), (0, 0.318, 'seat0', 'eliminated', False)] mean 0.308
+earth_ai_mix vs water_ai_mix 1500 [(1, -0.136, 'seat0', 'eliminated', False), (0, -0.256, 'seat1', 'eliminated', False)] mean -0.196
+earth_ai_mix vs skai_ai_mix 1200 [(1, 0.763, 'seat1', 'eliminated', True), (0, 0.793, 'seat0', 'eliminated', True)] mean 0.778
+earth_ai_mix vs water_ai_mix 1200 [(1, -0.136, 'seat0', 'eliminated', False), (0, -0.256, 'seat1', 'eliminated', False)] mean -0.196
+earth_ai_mix vs skai_ai_mix 750 [(1, 0.763, 'seat1', 'eliminated', True), (0, 0.793, 'seat0', 'eliminated', True)] mean 0.778
+earth_ai_mix vs water_ai_mix 750 [(1, 0.738, 'seat1', 'eliminated', True), (0, 0.748, 'seat0', 'eliminated', True)] mean 0.743
+--- EB-4
+earth.sentinel WINS 5 LOSES 6 first win [('skai.stormcaller', 0.24)] first loss [('skai.roc_rider', -0.12)]
+earth.bruiser WINS 7 LOSES 4 first win [('skai.stormcaller', 0.06)] first loss [('skai.roc_rider', -1.0)]
+earth.lancer WINS 7 LOSES 4 first win [('skai.roc_rider', 0.34)] first loss [('skai.thunderhead', -0.49)]
+earth.guardian WINS 4 LOSES 7 first win [('skai.stormcaller', 0.47)] first loss [('skai.roc_rider', -1.0)]
+earth.siege_beast WINS 7 LOSES 4 first win [('skai.stormcaller', 0.62)] first loss [('skai.roc_rider', -1.0)]
+--- EB-6
+earth earth.bruiser 15 earth.titan 22.1
+earth earth.bruiser 15 skai.great_aerie 16.8
+earth earth.bruiser 15 water.grand_shell 20.55
+earth earth.guardian 10 earth.titan 67.15
+earth earth.guardian 10 skai.great_aerie 50.6
+earth earth.guardian 10 water.grand_shell 65.1
+earth earth.lancer 15 earth.titan 25.45
+earth earth.lancer 15 skai.great_aerie 19.5
+earth earth.lancer 15 water.grand_shell 24.0
+earth earth.quarrier 30 earth.titan 54.85
+earth earth.quarrier 30 skai.great_aerie 39.0
+earth earth.quarrier 30 water.grand_shell 48.75
+earth earth.sentinel 15 earth.titan 36.95
+earth earth.sentinel 15 skai.great_aerie 26.4
+earth earth.sentinel 15 water.grand_shell 33.0
+earth earth.siege_beast 7 earth.titan 35.0
+earth earth.siege_beast 7 skai.great_aerie 24.5
+earth earth.siege_beast 7 water.grand_shell 31.5
+earth earth_ai_mix 13 earth.titan 27.0
+earth earth_ai_mix 13 skai.great_aerie 20.25
+earth earth_ai_mix 13 water.grand_shell 24.95
+skai skai.fledgling 30 earth.titan 55.25
+skai skai.fledgling 30 skai.great_aerie 35.15
+skai skai.fledgling 30 water.grand_shell 48.25
+skai skai.roc_rider 10 earth.titan 35.25
+skai skai.roc_rider 10 skai.great_aerie 25.3
+skai skai.roc_rider 10 water.grand_shell 32.55
+skai skai.stormcaller 10 earth.titan 15.15
+skai skai.stormcaller 10 skai.great_aerie 10.95
+skai skai.stormcaller 10 water.grand_shell 13.45
+skai skai.talon_archer 15 earth.titan 37.4
+skai skai.talon_archer 15 skai.great_aerie 26.3
+skai skai.talon_archer 15 water.grand_shell 33.3
+skai skai.thunderhead 7 earth.titan 12.6
+skai skai.thunderhead 7 skai.great_aerie 8.4
+skai skai.thunderhead 7 water.grand_shell 10.35
+skai skai.windrunner 30 earth.titan 18.85
+skai skai.windrunner 30 skai.great_aerie 13.85
+skai skai.windrunner 30 water.grand_shell 16.8
+skai skai_ai_mix 14 earth.titan 27.3
+skai skai_ai_mix 14 skai.great_aerie 20.0
+skai skai_ai_mix 14 water.grand_shell 24.95
+water water.grasper 15 earth.titan 23.55
+water water.grasper 15 skai.great_aerie 17.35
+water water.grasper 15 water.grand_shell 21.45
+water water.ink_lobber 15 earth.titan 9.0
+water water.ink_lobber 15 skai.great_aerie 6.55
+water water.ink_lobber 15 water.grand_shell 7.55
+water water.leviathan 7 earth.titan 3.0
+water water.leviathan 7 skai.great_aerie 3.0
+water water.leviathan 7 water.grand_shell 3.0
+water water.reef_runner 30 earth.titan 19.1
+water water.reef_runner 30 skai.great_aerie 14.2
+water water.reef_runner 30 water.grand_shell 17.3
+water water.shellback 10 earth.titan 41.05
+water water.shellback 10 skai.great_aerie 31.3
+water water.shellback 10 water.grand_shell 38.7
+water water.spoutling 15 earth.titan 69.65
+water water.spoutling 15 skai.great_aerie 44.75
+water water.spoutling 15 water.grand_shell 58.85
+water water.tender 30 earth.titan 57.8
+water water.tender 30 skai.great_aerie 39.0
+water water.tender 30 water.grand_shell 48.75
+water water_ai_mix 12 earth.titan 25.9
+water water_ai_mix 12 skai.great_aerie 19.85
+water water_ai_mix 12 water.grand_shell 24.0

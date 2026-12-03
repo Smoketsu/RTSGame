@@ -45,6 +45,12 @@ namespace Rts.Replay.Tests
                 string hash = text.Substring(at + "STATE_HASH=".Length, 16);
                 ReplayData replay = ReplayReader.Read(File.ReadAllBytes(replayPath), BuiltInMechanics.CreateCodecRegistry());
                 Assert.That(replay.Commands.OfType<RaiseGroundCommand>().Count(), Is.EqualTo(1), "the replay holds the raise command");
+                // The harness prints no events, so acceptance is shown by effect: the same match without the raise command ends on a different hash.
+                string plainScript = Path.Combine(folder, "plain.json");
+                File.WriteAllText(plainScript, ScriptText.Substring(0, ScriptText.IndexOf(", { \"tick\": 5,", StringComparison.Ordinal)) + " ] }");
+                StringWriter plainOut = new StringWriter();
+                Assert.That(HarnessProgram.Run(new[] { "--data", dataDir, "--script", plainScript }, plainOut, new StringWriter()), Is.EqualTo(0));
+                Assert.That(plainOut.ToString(), Does.Not.Contain("STATE_HASH=" + hash), "the raise changed the match");
                 StringWriter checkOut = new StringWriter();
                 StringWriter checkErr = new StringWriter();
                 Assert.That(CheckProgram.Run(new[] { "--data", dataDir, "--replay", replayPath }, checkOut, checkErr), Is.EqualTo(0), checkErr + checkOut.ToString());

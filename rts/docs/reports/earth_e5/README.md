@@ -16,7 +16,7 @@ End ticks and winners of every pinned run are unchanged (the pin tests assert th
 
 ## G-6: flow-field rebuilds
 
-`G6_FlowFieldRebuilds` (flat 32 x 32, four cached ground goals requested every tick, 1200 ticks = 60 s, the Guardian raising on ticks 1 and 901): builds without raises 4, with two raises 16, so 12 extra. Each raise and each lowering bumps `TerrainGrid.Version` once (the lowering of a patch is one step, not one per tile), so each costs one rebuild of every requested goal. Two raises in 60 s = three invalidations (raise, lowering, raise) = 3 x 4 goals. The count is per requested goal, so a real skirmish pays it on the goals units are using at the time. This is a synthetic measure on a flat map, not a 60 s skirmish.
+`G6_FlowFieldRebuilds` (flat 32 x 32, four cached ground goals requested every tick, 1200 ticks = 60 s, the Guardian raising on ticks 1 and 901): builds without raises 4, with two raises 16, so 12 extra. `TerrainGrid.Version` bumps once per tile changed, not once per raise (the rebuild count is unaffected: a raise and a lowering are one invalidation each however many tiles change), so each costs one rebuild of every requested goal. Two raises in 60 s = three invalidations (raise, lowering, raise) = 3 x 4 goals. The count is per requested goal, so a real skirmish pays it on the goals units are using at the time. This is a synthetic measure on a flat map, not a 60 s skirmish.
 
 ## Gaps filled on top of the first two commits
 
