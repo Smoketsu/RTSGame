@@ -434,7 +434,7 @@ namespace Rts.Sim.Tests.Earth
             DataValidationException missing = Expect.Throws<DataValidationException>(() => CommandScript.Parse(good.Replace("\"unit\": 2, ", string.Empty), "test_script.json", BuiltInMechanics.ScriptParsers));
             Assert.That(missing.Message, Does.Contain("unit"));
             List<string> types = BuiltInMechanics.ScriptParsers.Select(p => p.Type).ToList();
-            Assert.That(types, Is.EqualTo(new List<string> { "cast_wave", "raise_ground", "recast_unit" }));
+            Assert.That(types, Is.EqualTo(new List<string> { "burnout", "cast_wave", "raise_ground", "recast_unit" }));
         }
 
         /// <summary>G-6 (b): two runs with the same raise give equal hashes at every tick; the same raise one tick later changes the next hash.</summary>
