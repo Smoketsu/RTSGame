@@ -55,9 +55,9 @@ The AI does not yet use Raise Ground or Recasting, so those are only reachable b
 
 ### Fire for the PC session (F-U, 3 Dec 2026)
 
-Fire F0 to F3 are merged on main (`rts/docs/specs/fire_faction.md`, revision 2). F4 (the AI's use of Burnout) is in progress on `review/fire-f4`, and the headless playable check F-P has not run, so the AI does not cast Burnout on main yet. Fire has no art or models: nothing was generated (F-A, FD6), and Unity shows cubes until the developer gives a brief.
+Fire F0 to F3 are merged on main (`rts/docs/specs/fire_faction.md`, revision 2). F4 (the Fire AI plan and its use of Burnout) is merged too (3 Dec), so an AI Fire player casts Burnout. Fire has no art or models: nothing was generated (F-A, FD6), and Unity shows cubes until the developer gives a brief.
 
-1. Fire in the skirmish faction list: automatic from data. `Bootstrap/MatchLauncher.cs` lists every faction with an `hq_unit`; Fire (`rts/data/factions/fire.json`, `mechanic_id` `scorching`) has one. Check only. No AI profile under `rts/data/ai` has a Fire plan yet (F4), so an AI slot set to Fire shows "(no profile for this faction)" and the match will not start.
+1. Fire in the skirmish faction list: automatic from data. `Bootstrap/MatchLauncher.cs` lists every faction with an `hq_unit`; Fire (`rts/data/factions/fire.json`, `mechanic_id` `scorching`) has one. Check only. `aggressive_s5` has a Fire plan (F4), so an AI slot can be set to Fire.
 2. Roster, for cube placeholders, models and HUD build buttons. Display names are in `rts/data/units/fire/<name>.json`; the buttons come from data, and no Fire ID is in Unity code:
    - Units: `fire.stoker` (Stoker, the worker), `fire.ember_slinger` (Ember Slinger), `fire.slagfist` (Slagfist), `fire.skyburner` (Skyburner), `fire.magma_mortar` (Magma Mortar), `fire.pyroclast` (Pyroclast), `fire.caldera` (Caldera, the HQ).
    - Buildings: `fire.slag_pit` (Slag Pit), `fire.vent_stack` (Vent Stack), `fire.plasma_forge` (Plasma Forge), `fire.magma_crucible` (Magma Crucible), `fire.brazier` (Brazier), `fire.obsidian_wall` (Obsidian Wall), `fire.obsidian_gate` (Obsidian Gate).
@@ -77,7 +77,7 @@ Fire F0 to F3 are merged on main (`rts/docs/specs/fire_faction.md`, revision 2).
 6. Boiling: no dedicated event. Boiled tiles arrive as `terrain_changed` (`TerrainChangedEvent`), which covers every terrain write, so Unity cannot tell boiling from flooding. Steam is optional (spec F-U item 6).
 7. The comparison script: `rts/data/scripts/fire_smoke.json`, harness hash `a74f57dcf9e98b72` (listed in the table of section 3; left as it is). Unity's `SimulationHost` plays `economy_smoke.json` by default; whether it can load `fire_smoke.json` was not checked. The Unity-against-harness check of section 4 covers the pins that Unity plays.
 8. Unit panel: for units in `scorch_units`, show `scorch_display_name` and `scorch_description` from `fire.json`. For the Skyburner, show the air value when it differs from 1, read from `WeaponDefinition.AirDamageMultiplier` (no Unity script shows weapon damage yet).
-9. Playtest note: the developer can watch an AI Fire player cast Burnout and scorch once F4 is on main. Until then, only player input reaches Burnout.
+9. Playtest note: the developer can watch an AI Fire player cast Burnout and scorch now that F4 is on main.
 
 ## 4. The hash check (run first, and after every package)
 

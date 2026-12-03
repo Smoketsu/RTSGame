@@ -298,6 +298,35 @@ namespace Rts.Ai
         }
     }
 
+    /// <summary>Keys of <c>abilities.burnout</c> (fire_faction.md F4.3, rule BU).</summary>
+    public sealed class AiBurnoutUse
+    {
+        /// <summary>Least supply of visible enemy army the caster can shoot within reach for a cast. Unit: supply. Range: 1 to 200.</summary>
+        public int MinEnemySupply { get; }
+
+        /// <summary>Distance added to the caster's weapon range to get the engagement reach. Unit: tiles. Range: 0 to 10.</summary>
+        public Fix64 EngageExtraTiles { get; }
+
+        /// <summary>Share of maximum health the caster must still have after paying the cast cost. Unit: fraction of maximum health. Range: 0.1 to 0.95.</summary>
+        public Fix64 MinHealthAfterFraction { get; }
+
+        /// <summary>Most Burnout casts per think. Unit: commands. Range: 0 to 40.</summary>
+        public int MaxCommandsPerThink { get; }
+
+        /// <summary>Stores the keys.</summary>
+        /// <param name="minEnemySupply">Enemy supply nearby needed before casting. Unit: supply. Range: 1 to 200.</param>
+        /// <param name="engageExtraTiles">Extra distance beyond weapon range that counts as engaged. Unit: tiles. Range: 0 to 10.</param>
+        /// <param name="minHealthAfterFraction">Least health left after paying the cost, as a share of max health. Unit: fraction. Range: see the parser.</param>
+        /// <param name="maxCommandsPerThink">Most Burnout casts per think. Unit: commands. Range: 0 to 40.</param>
+        public AiBurnoutUse(int minEnemySupply, Fix64 engageExtraTiles, Fix64 minHealthAfterFraction, int maxCommandsPerThink)
+        {
+            MinEnemySupply = minEnemySupply;
+            EngageExtraTiles = engageExtraTiles;
+            MinHealthAfterFraction = minHealthAfterFraction;
+            MaxCommandsPerThink = maxCommandsPerThink;
+        }
+    }
+
     /// <summary>The optional <c>abilities</c> object of a faction plan (ai_earth_abilities.md 1.2): casters plus one sub-object per decision rule. Null on the plan = no ability rule.</summary>
     public sealed class AiAbilityPlan
     {
@@ -313,9 +342,13 @@ namespace Rts.Ai
         /// <summary>Rule <c>recast</c> keys, or null when absent.</summary>
         public AiRecastUse? Recast { get; }
 
+        /// <summary>Rule <c>burnout</c> keys (fire_faction.md F4.3), or null when absent.</summary>
+        public AiBurnoutUse? Burnout { get; }
+
         /// <summary>Stores the parts; the plan parser validates them first.</summary>
-        public AiAbilityPlan(SortedDictionary<string, AiCasterEntry>? casters, AiGroundingUse? grounding, AiRaiseUse? raiseGround, AiRecastUse? recast)
+        public AiAbilityPlan(SortedDictionary<string, AiCasterEntry>? casters, AiGroundingUse? grounding, AiRaiseUse? raiseGround, AiRecastUse? recast, AiBurnoutUse? burnout = null)
         {
+            Burnout = burnout;
             Casters = casters ?? new SortedDictionary<string, AiCasterEntry>(StringComparer.Ordinal);
             Grounding = grounding;
             RaiseGround = raiseGround;
@@ -384,14 +417,22 @@ namespace Rts.Ai
         /// <summary>Ability rules of this plan (ai_earth_abilities.md 1.2). Range: null (the plan uses no ability rule) or an object with at least one member.</summary>
         public AiAbilityPlan? Abilities { get; }
 
+        /// <summary>Rule AI-1 (fire_faction.md F4.2): least share of the mix weight on units whose weapon can target air once enemy flyers are in the model. Unit: fraction. Range: 0 to 0.9; 0 = off (key absent).</summary>
+        public Fix64 MinAntiAirShare { get; }
+
+        /// <summary>Rule AI-1: enemy air army supply in the model at or above which the floor applies. Unit: supply. Range: 0 to 200; 1 when the key is absent.</summary>
+        public int AntiAirTriggerSupply { get; }
+
         /// <summary>Stores the plan; <see cref="AiProfile.Parse(JsonValue, ContentCatalog)"/> validates it first.</summary>
         public AiFactionPlan(string factionId, string workerUnitId, string supplyBuildingId, IReadOnlyList<AiBuildStep> buildOrder,
             IReadOnlyDictionary<string, int> composition, Fix64 attackTideMin, Fix64 attackTideMax, int attackTideOverrideSupply,
             IReadOnlyList<string>? cyclePreference = null, string? dropOffBuildingId = null, string? scoutUnitId = null,
             IReadOnlyList<AiOpening>? openings = null, SortedDictionary<string, int>? supportUnits = null,
             SortedDictionary<string, IReadOnlyList<MovementLayer>>? supportNeeds = null, Fix64? predictorKiteFactor = null,
-            AiAbilityPlan? abilities = null)
+            AiAbilityPlan? abilities = null, Fix64? minAntiAirShare = null, int antiAirTriggerSupply = 1)
         {
+            MinAntiAirShare = minAntiAirShare ?? Fix64.Zero;
+            AntiAirTriggerSupply = antiAirTriggerSupply;
             Abilities = abilities;
             PredictorKiteFactor = predictorKiteFactor ?? Fix64.One;
             SupportNeeds = supportNeeds ?? new SortedDictionary<string, IReadOnlyList<MovementLayer>>(StringComparer.Ordinal);
@@ -416,7 +457,7 @@ namespace Rts.Ai
         public AiFactionPlan WithOrders(IReadOnlyList<AiBuildStep> buildOrder, IReadOnlyDictionary<string, int> composition)
         {
             return new AiFactionPlan(FactionId, WorkerUnitId, SupplyBuildingId, buildOrder, composition, AttackTideMin, AttackTideMax,
-                AttackTideOverrideSupply, CyclePreference, DropOffBuildingId, ScoutUnitId, Openings, SupportUnits, SupportNeeds, PredictorKiteFactor, Abilities);
+                AttackTideOverrideSupply, CyclePreference, DropOffBuildingId, ScoutUnitId, Openings, SupportUnits, SupportNeeds, PredictorKiteFactor, Abilities, MinAntiAirShare, AntiAirTriggerSupply);
         }
     }
 
@@ -1658,7 +1699,7 @@ namespace Rts.Ai
                 AiOpening one = new AiOpening(found.Id, 1, found.BuildOrder, found.Composition, found.HandoverSeconds, found.ExpandAtSeconds, found.EarlyExpansionSeconds,
                     found.AttackArmySupply, found.AttackMinSupply);
                 plans[forced.Key] = new AiFactionPlan(plan.FactionId, plan.WorkerUnitId, plan.SupplyBuildingId, plan.BuildOrder, plan.Composition, plan.AttackTideMin, plan.AttackTideMax,
-                    plan.AttackTideOverrideSupply, plan.CyclePreference, plan.DropOffBuildingId, plan.ScoutUnitId, new[] { one }, plan.SupportUnits, plan.SupportNeeds, plan.PredictorKiteFactor, plan.Abilities);
+                    plan.AttackTideOverrideSupply, plan.CyclePreference, plan.DropOffBuildingId, plan.ScoutUnitId, new[] { one }, plan.SupportUnits, plan.SupportNeeds, plan.PredictorKiteFactor, plan.Abilities, plan.MinAntiAirShare, plan.AntiAirTriggerSupply);
             }
             return new AiProfile(_root, Id, plans) { WallLines = WallLines };
         }
@@ -1686,7 +1727,7 @@ namespace Rts.Ai
                 throw node.Fail("must be an object");
             }
             node.RejectUnknownKeys("worker_unit", "supply_building", "build_order", "composition", "attack_tide_min", "attack_tide_max",
-                "attack_tide_override_supply", "cycle_preference", "drop_off_building", "scout_unit", "openings", "support_units", "support_needs", "predictor_kite_factor", "abilities");
+                "attack_tide_override_supply", "cycle_preference", "drop_off_building", "scout_unit", "openings", "support_units", "support_needs", "predictor_kite_factor", "abilities", "min_anti_air_share", "anti_air_trigger_supply");
             // Worker unit ID, checked to be a gatherer of this faction.
             string worker = node.RequireNonEmptyString("worker_unit");
             // Definition of the worker unit.
@@ -1780,8 +1821,12 @@ namespace Rts.Ai
             }
             // Optional kite factor of the predictor mix; null = key absent = off. Unit: fraction. Range: 0 to 1.
             Fix64? kiteFactor = node.TryGetMember("predictor_kite_factor", out JsonValue? _) ? node.RequireFix64("predictor_kite_factor", "0", "1") : (Fix64?)null;
+            // Optional anti-air floor share (rule AI-1); null = key absent = off. Unit: fraction. Range: 0 to 0.9.
+            Fix64? antiAirShare = node.TryGetMember("min_anti_air_share", out JsonValue? _) ? node.RequireFix64("min_anti_air_share", "0", "0.9") : (Fix64?)null;
+            // Enemy air supply that switches the floor on (rule AI-1). Unit: supply. Range: 0 to 200; 1 when the key is absent.
+            int antiAirTrigger = node.TryGetMember("anti_air_trigger_supply", out JsonValue? _) ? node.RequireInt("anti_air_trigger_supply", 0, 200) : 1;
             return new AiFactionPlan(faction.Id, worker, supply, steps.AsReadOnly(), composition, tideMin, tideMax,
-                node.RequireInt("attack_tide_override_supply", 1, 400), preference.AsReadOnly(), dropOff, scoutId, ParseOpenings(node, faction, content), ParseSupportUnits(node, faction, content), ParseSupportNeeds(node), kiteFactor, ParseAbilities(node, faction, content));
+                node.RequireInt("attack_tide_override_supply", 1, 400), preference.AsReadOnly(), dropOff, scoutId, ParseOpenings(node, faction, content), ParseSupportUnits(node, faction, content), ParseSupportNeeds(node), kiteFactor, ParseAbilities(node, faction, content), antiAirShare, antiAirTrigger);
         }
 
         /// <summary>Validates the "support_units" object of a faction plan (ai_mechanic_use.md section 1): each key a unit of the faction with supply above 0, each value 1 to 200.</summary>
@@ -1885,10 +1930,10 @@ namespace Rts.Ai
             {
                 throw abilitiesNode.Fail("must be an object");
             }
-            abilitiesNode.RejectUnknownKeys("casters", "grounding", "raise_ground", "recast");
+            abilitiesNode.RejectUnknownKeys("casters", "grounding", "raise_ground", "recast", "burnout");
             if (abilitiesNode.Members.Count == 0)
             {
-                throw abilitiesNode.Fail("must have at least one member (casters, grounding, raise_ground or recast)");
+                throw abilitiesNode.Fail("must have at least one member (casters, grounding, raise_ground, recast or burnout)");
             }
             // Casters by unit ID in ordinal order.
             SortedDictionary<string, AiCasterEntry> casters = new SortedDictionary<string, AiCasterEntry>(StringComparer.Ordinal);
@@ -1962,7 +2007,16 @@ namespace Rts.Ai
                     recastNode.RequireFix64("walk_timeout_seconds", "5", "300"), recastNode.RequireFix64("range_margin_tiles", "0", "2"),
                     recastNode.RequireInt("station_max", 0, 4), recastNode.RequireInt("max_commands_per_think", 0, 40));
             }
-            return new AiAbilityPlan(casters, grounding, raise, recast);
+            // The burnout keys, or null.
+            AiBurnoutUse? burnout = null;
+            // burnoutNode (out variable of the next line): the burnout object. Range: any JSON value when present, otherwise null.
+            if (abilitiesNode.TryGetMember("burnout", out JsonValue? burnoutNode))
+            {
+                burnoutNode.RejectUnknownKeys("min_enemy_supply", "engage_extra_tiles", "min_health_after_fraction", "max_commands_per_think");
+                burnout = new AiBurnoutUse(burnoutNode.RequireInt("min_enemy_supply", 1, 200), burnoutNode.RequireFix64("engage_extra_tiles", "0", "10"),
+                    burnoutNode.RequireFix64("min_health_after_fraction", "0.1", "0.95"), burnoutNode.RequireInt("max_commands_per_think", 0, 40));
+            }
+            return new AiAbilityPlan(casters, grounding, raise, recast, burnout);
         }
 
         /// <summary>Validates a build order array (the plan's or an opening's): each step names a structure of the faction.</summary>

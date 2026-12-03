@@ -134,8 +134,8 @@ namespace Rts.Ai
                 counted.Add(foe);
                 weights.Add(weight);
             }
-            // Largest centre distance of a candidate from the caster. Unit: tiles. Range: 0.5 to 16.
-            Fix64 reach = view.RaiseRangeTiles - entry.RangeMarginTiles;
+            // Largest centre distance of a candidate from the caster: the raise range minus the margin, clamped to 0 so a margin above the range cannot square to a positive reach. Unit: tiles. Range: 0 to 16.
+            Fix64 reach = Fix64.Max(Fix64.Zero, view.RaiseRangeTiles - entry.RangeMarginTiles);
             // Best score so far. Unit: supply (weighted). Range: 0 upward.
             Fix64 best = Fix64.Zero;
             // Index of the candidate, ascending ID.
@@ -164,6 +164,39 @@ namespace Rts.Ai
                 }
             }
             return best;
+        }
+
+        /// <summary>
+        /// Rule BU (fire_faction.md F4.3): true when <paramref name="caster"/> should cast Burnout now. The caster has the ability (BurnoutHealthCost above 0), a weapon and is complete;
+        /// it keeps at least min_health_after_fraction of its maximum health after paying (never suicidal); and the visible enemy army units it can shoot within weapon range plus
+        /// engage_extra_tiles weigh at least min_enemy_supply. Cooldown and falling back are checked by the caller.
+        /// </summary>
+        /// <param name="view">What the AI may know this think.</param>
+        /// <param name="caster">An own unit.</param>
+        /// <param name="use">The plan's burnout keys.</param>
+        public static bool ChooseBurnout(AiWorldView view, AiUnitView caster, AiBurnoutUse use)
+        {
+            if (caster.BurnoutHealthCost <= Fix64.Zero || caster.Definition.Weapon == null || caster.IsUnderConstruction)
+            {
+                return false;
+            }
+            if (caster.Health - caster.BurnoutHealthCost < use.MinHealthAfterFraction * caster.Definition.MaxHealth)
+            {
+                return false;
+            }
+            // Distance within which a foe counts: weapon range plus the extra. Unit: tiles. Range: 0.5 to 20.
+            Fix64 reach = caster.Definition.Weapon.RangeTiles + use.EngageExtraTiles;
+            // Supply of the foes the caster can shoot within reach. Unit: supply. Range: 0 upward.
+            int score = 0;
+            // One visible enemy, ascending ID.
+            foreach (AiUnitView foe in view.VisibleEnemies)
+            {
+                if (foe.IsArmy && caster.Definition.Weapon.CanTarget(foe.Layer) && (foe.Position - caster.Position).LengthSquared() <= reach * reach)
+                {
+                    score += view.SupplyOf(foe.Definition);
+                }
+            }
+            return score >= use.MinEnemySupply;
         }
 
         /// <summary>True for an enemy that rule RG counts: an army unit on Ground or Water with a weapon, standing on the map (Raise Ground slows no flyer).</summary>

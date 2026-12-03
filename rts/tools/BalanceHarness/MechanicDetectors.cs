@@ -9,6 +9,7 @@ using Rts.Sim.Data;
 using Rts.Sim.Events;
 using Rts.Sim.Factions;
 using Rts.Sim.Factions.Earth;
+using Rts.Sim.Factions.Fire;
 using Rts.Sim.Factions.Skai;
 using Rts.Sim.Teams;
 using Rts.Sim.Units;
@@ -117,6 +118,12 @@ namespace Rts.Tools.BalanceHarness
             new MechanicDetector("recast", "UnitRecastEvent (the owner)",
                 (c, f, core) => c.Factions.TryGetValue(f, out FactionDefinition? fd) && string.Equals(fd.MechanicId, TailoringMechanic.MechanicId, StringComparison.Ordinal),
                 (e, x, o) => { if (e is UnitRecastEvent r) { Add(o, r.Owner); } }),
+            new MechanicDetector("scorching", "GroundScorchedEvent (every player of the scorching team; fire_faction.md F4)",
+                (c, f, core) => c.Factions.TryGetValue(f, out FactionDefinition? fd) && string.Equals(fd.MechanicId, ScorchingMechanic.MechanicId, StringComparison.Ordinal),
+                (e, x, o) => { if (e is GroundScorchedEvent g) { o.AddRange(x.PlayersOfTeam(g.Team)); } }),
+            new MechanicDetector("burnout", "BurnoutStartedEvent (the unit's owner; fire_faction.md F4)",
+                (c, f, core) => c.Factions.TryGetValue(f, out FactionDefinition? fd) && string.Equals(fd.MechanicId, ScorchingMechanic.MechanicId, StringComparison.Ordinal),
+                (e, x, o) => { if (e is BurnoutStartedEvent b) { Add(o, b.Owner); } }),
         };
 
         /// <summary>The detector with ID <paramref name="id"/>; throws <see cref="HarnessException"/> when there is none.</summary>

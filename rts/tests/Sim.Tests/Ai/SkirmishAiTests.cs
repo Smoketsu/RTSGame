@@ -805,7 +805,7 @@ namespace Rts.Sim.Tests.Ai
                 AiProfile profile = AiProfile.FromDataSet(Data, id);
                 Assert.That(profile.Id, Is.EqualTo(id));
                 // The two standard profiles hold both plans; a responder profile (rt_*) holds one (skirmish_ai_v3.md A.4).
-                Assert.That(profile.Factions.Count, Is.EqualTo(id.StartsWith("rt_", StringComparison.Ordinal) ? 1 : profile.Factions.ContainsKey("earth") ? 3 : 2), id);
+                Assert.That(profile.Factions.Count, Is.EqualTo(id.StartsWith("rt_", StringComparison.Ordinal) ? 1 : profile.Factions.ContainsKey("earth") ? 4 : 2), id);
                 if (profile.Factions.ContainsKey("skai"))
                 {
                     Assert.That(profile.RequireFaction("skai").WorkerUnitId, Is.EqualTo("skai.fledgling"));

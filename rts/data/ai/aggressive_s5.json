@@ -781,7 +781,7 @@
           "max_commands_per_think": 4
         }
       },
-      // Openings drawn by weight at match start. Unit: array of openings. Range: 0 to 16 entries. Source: rts/docs/specs/earth_faction.md E4 (openings earth_standard 40, earth_guardian_line 30, earth_siege 30); ai_earth_abilities.md section 5 and Q-2; placeholder.
+      // Openings drawn by weight at match start. Unit: array of openings. Range: 0 to 16 entries. Source: rts/docs/specs/ai_earth_abilities.md section 5 and Q-2 (openings earth_standard 40, earth_guardian_line 30, earth_siege 30); placeholder.
       "openings": [
         {
           // Opening name in reports and records. Unit: text ID. Range: lower-case letters, digits and underscores, 1 to 48 characters, unique in the plan. Source: rts/docs/specs/ai_earth_abilities.md section 5.
@@ -861,6 +861,133 @@
         }
       ],
       // Planetary Cycle IDs, most wanted first (the AI never casts with use_casts false; the order is the water plan's). Unit: cycle IDs. Range: every cycle in rts/data/cycles exactly once. Source: PLACEHOLDER.
+      "cycle_preference": ["core_surge", "quake", "windstorm"]
+    },
+    "fire": {
+      // Worker the HQ trains. Unit: unit ID. Range: a fire unit with can_gather. Source: rts/docs/specs/fire_faction.md F4.1.
+      "worker_unit": "fire.stoker",
+      // Scout unit trained for rule S. Unit: unit ID. Range: a unit of the faction, or absent for no trained scout. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+      "scout_unit": "fire.ember_slinger",
+      // Structure built when free supply runs low. Unit: unit ID. Range: a fire structure with provides_supply above 0. Source: rts/docs/specs/fire_faction.md F4.1.
+      "supply_building": "fire.vent_stack",
+      // Drop-off structure built at a new base (rule E). Unit: unit ID. Range: a fire structure with footprint 1 and is_drop_off. Source: rts/docs/specs/fire_faction.md F4.1.
+      "drop_off_building": "fire.slag_pit",
+      // Build order: Plasma Forge at 0, Vent Stack at 6, second Plasma Forge at 12, Vent Stack at 16 (Earth's). Unit: structure ID, structures (1 to 20), supply (0 to 200). Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+      "build_order": [
+        { "structure": "fire.plasma_forge", "count": 1, "at_supply_used": 0 },
+        { "structure": "fire.vent_stack", "count": 1, "at_supply_used": 6 },
+        { "structure": "fire.plasma_forge", "count": 2, "at_supply_used": 12 },
+        { "structure": "fire.vent_stack", "count": 2, "at_supply_used": 16 }
+      ],
+      // Army mix as integer weights per unit ID: the measured fire_ai_mix ratio 8 : 3 : 2 (lesson 1: after 8 enemy supply is seen this is 30 percent of the mix and sets the base the counter-mix adds to). Unit: weight. Range: 0 to 100 each, at least one above 0. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+      "composition": { "fire.slagfist": 60, "fire.skyburner": 25, "fire.ember_slinger": 15, "fire.magma_mortar": 0, "fire.pyroclast": 0 },
+      // Rule AI-1: least share of the mix weight on units whose weapon can target air once enemy flyers are in the model. Unit: fraction. Range: 0 to 0.9 (absent = off). Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+      "min_anti_air_share": 0.35,
+      // Rule AI-1: enemy air army supply in the model at or above which the floor applies (0 = even before any flyer is seen). Unit: supply. Range: 0 to 200 (absent = 1). Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+      "anti_air_trigger_supply": 1,
+      // Attack only while the tide level is at or above this (Fire has no tide preference). Unit: fraction (0 low tide, 1 high tide). Range: 0 to 1. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+      "attack_tide_min": 0,
+      // Attack only while the tide level is at or below this. Unit: fraction. Range: attack_tide_min to 1. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+      "attack_tide_max": 1,
+      // Ignore the tide window at or above this army supply. Unit: supply. Range: 1 to 400. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+      "attack_tide_override_supply": 20,
+      // Rule SU: support units by army size; none for Fire. Unit: unit ID to supply per unit. Range: 0 to 20 entries. Source: rts/docs/specs/fire_faction.md F4.1.
+      "support_units": {},
+      // P2b: sighting needs per support unit; none. Unit: object unit ID to list of layer names. Range: keys from support_units. Source: rts/docs/specs/fire_faction.md F4.1.
+      "support_needs": {},
+      // Ability rules of the fire plan (rule AB, rts/docs/specs/ai_earth_abilities.md 1.2). Unit: object of casters and one object per decision rule. Range: at least one member of casters, grounding, raise_ground, recast, burnout. Source: rts/docs/specs/fire_faction.md F4.1 (F4.3).
+      "abilities": {
+        // Rule burnout (rule BU): an own Fire unit that is ready, not falling back and healthy enough casts Burnout when enough enemy army it can shoot is near. Unit: object. Range: all four keys present. Source: rts/docs/specs/fire_faction.md F4.1 (F4.3); placeholder.
+        "burnout": {
+          // Rule BU: least supply of visible enemy army the caster can shoot within reach for a cast (two Pummelers). Unit: supply. Range: 1 to 200. Source: rts/docs/specs/fire_faction.md F4.1 (F4.3); placeholder.
+          "min_enemy_supply": 4,
+          // Rule BU: distance added to the caster's weapon range to get the engagement reach. Unit: tiles. Range: 0 to 10. Source: rts/docs/specs/fire_faction.md F4.1 (F4.3); placeholder.
+          "engage_extra_tiles": 1.5,
+          // Rule BU: a unit casts Burnout only if its health after paying is at least this share of its maximum health. Unit: fraction of maximum health. Range: 0.1 to 0.95. Source: rts/docs/specs/fire_faction.md F4.1 (F4.3); placeholder.
+          "min_health_after_fraction": 0.35,
+          // Rule BU: most Burnout casts per think. Unit: commands. Range: 0 to 40. Source: rts/docs/specs/fire_faction.md F4.1 (F4.3); placeholder.
+          "max_commands_per_think": 4
+        }
+      },
+      // Openings drawn by weight at match start. Unit: array of openings. Range: 0 to 16 entries. Source: rts/docs/specs/fire_faction.md F4.1 (fire_standard 40, fire_pressure 30, fire_artillery_tech 30); placeholder.
+      "openings": [
+        {
+          // Opening name in reports and records. Unit: text ID. Range: lower-case letters, digits and underscores, 1 to 48 characters, unique in the plan. Source: rts/docs/specs/fire_faction.md F4.1.
+          "id": "fire_standard",
+          // Chance of being drawn = weight / sum of the plan's weights (the one per-match draw of AiVariety). Unit: weight. Range: 0 to 100. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "weight": 40,
+          // Build order for the whole game. The plan's own. Unit: structure ID, structures (1 to 20), supply (0 to 200). Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "build_order": [
+            { "structure": "fire.plasma_forge", "count": 1, "at_supply_used": 0 },
+            { "structure": "fire.vent_stack", "count": 1, "at_supply_used": 6 },
+            { "structure": "fire.plasma_forge", "count": 2, "at_supply_used": 12 },
+            { "structure": "fire.vent_stack", "count": 2, "at_supply_used": 16 }
+          ],
+          // Army mix until handover_seconds. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "composition": { "fire.slagfist": 60, "fire.skyburner": 25, "fire.ember_slinger": 15, "fire.magma_mortar": 0, "fire.pyroclast": 0 },
+          // Clock time at which the opening gives way to the plan's mix. Unit: seconds. Range: 0 to 3600. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "handover_seconds": 300,
+          // Replaces expand_at_seconds until the handover. Unit: seconds. Range: 0 to 1800. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "expand_at_seconds": 240,
+          // Replaces early_expansion_seconds until the handover (no rare field for Fire to serve early). Unit: seconds. Range: 0 to 1800. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "early_expansion_seconds": 0,
+          // Replaces attack_army_supply until the handover. Unit: supply. Range: 1 to 200. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "attack_army_supply": 8,
+          // Replaces attack_min_supply until the handover (smallest army that may attack on a predicted win). Unit: supply. Range: 1 to 200. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "attack_min_supply": 14
+        },
+        {
+          // Opening name in reports and records. Unit: text ID. Range: lower-case letters, digits and underscores, 1 to 48 characters, unique in the plan. Source: rts/docs/specs/fire_faction.md F4.1.
+          "id": "fire_pressure",
+          // Chance of being drawn = weight / sum of the plan's weights (the one per-match draw of AiVariety). Unit: weight. Range: 0 to 100. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "weight": 30,
+          // Build order for the whole game. Early second Plasma Forge (timings of water_grasper_pressure). Unit: structure ID, structures (1 to 20), supply (0 to 200). Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "build_order": [
+            { "structure": "fire.plasma_forge", "count": 1, "at_supply_used": 0 },
+            { "structure": "fire.vent_stack", "count": 1, "at_supply_used": 5 },
+            { "structure": "fire.plasma_forge", "count": 2, "at_supply_used": 8 },
+            { "structure": "fire.vent_stack", "count": 2, "at_supply_used": 16 }
+          ],
+          // Army mix until handover_seconds. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "composition": { "fire.slagfist": 70, "fire.ember_slinger": 30 },
+          // Clock time at which the opening gives way to the plan's mix. Unit: seconds. Range: 0 to 3600. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "handover_seconds": 300,
+          // Replaces expand_at_seconds until the handover. Unit: seconds. Range: 0 to 1800. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "expand_at_seconds": 300,
+          // Replaces early_expansion_seconds until the handover (no rare field for Fire to serve early). Unit: seconds. Range: 0 to 1800. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "early_expansion_seconds": 0,
+          // Replaces attack_army_supply until the handover. Unit: supply. Range: 1 to 200. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "attack_army_supply": 6,
+          // Replaces attack_min_supply until the handover (smallest army that may attack on a predicted win). Unit: supply. Range: 1 to 200. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "attack_min_supply": 8
+        },
+        {
+          // Opening name in reports and records. Unit: text ID. Range: lower-case letters, digits and underscores, 1 to 48 characters, unique in the plan. Source: rts/docs/specs/fire_faction.md F4.1.
+          "id": "fire_artillery_tech",
+          // Chance of being drawn = weight / sum of the plan's weights (the one per-match draw of AiVariety). Unit: weight. Range: 0 to 100. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "weight": 30,
+          // Build order for the whole game. Magma Crucible at 12 supply for the Magma Mortar (timings of water_leviathan_tech); fire.magma_mortar_plans is bought by rule RQ-1. Unit: structure ID, structures (1 to 20), supply (0 to 200). Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "build_order": [
+            { "structure": "fire.plasma_forge", "count": 1, "at_supply_used": 0 },
+            { "structure": "fire.vent_stack", "count": 1, "at_supply_used": 6 },
+            { "structure": "fire.magma_crucible", "count": 1, "at_supply_used": 12 },
+            { "structure": "fire.vent_stack", "count": 2, "at_supply_used": 16 }
+          ],
+          // Army mix until handover_seconds. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "composition": { "fire.slagfist": 40, "fire.skyburner": 25, "fire.magma_mortar": 20, "fire.ember_slinger": 15 },
+          // Clock time at which the opening gives way to the plan's mix. Unit: seconds. Range: 0 to 3600. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "handover_seconds": 480,
+          // Replaces expand_at_seconds until the handover. Unit: seconds. Range: 0 to 1800. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "expand_at_seconds": 240,
+          // Replaces early_expansion_seconds until the handover (no rare field for Fire to serve early). Unit: seconds. Range: 0 to 1800. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "early_expansion_seconds": 0,
+          // Replaces attack_army_supply until the handover. Unit: supply. Range: 1 to 200. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "attack_army_supply": 12,
+          // Replaces attack_min_supply until the handover (smallest army that may attack on a predicted win). Unit: supply. Range: 1 to 200. Source: rts/docs/specs/fire_faction.md F4.1; placeholder.
+          "attack_min_supply": 16
+        }
+      ],
+      // Planetary Cycle IDs, most wanted first (as the Earth plan). Unit: cycle IDs. Range: every cycle in rts/data/cycles exactly once. Source: PLACEHOLDER.
       "cycle_preference": ["core_surge", "quake", "windstorm"]
     }
   }

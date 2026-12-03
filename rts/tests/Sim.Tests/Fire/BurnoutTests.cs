@@ -359,13 +359,17 @@ namespace Rts.Sim.Tests.Fire
             Assert.That(s.Log.OfType<BurnoutEndedEvent>().Single().Tick, Is.EqualTo(t + Burst), "the end is reported on tick T + 120");
             // (b) A Water unit with a burning entry, as a hand-over would leave it.
             S.Scene w = S.NewScene(water: true);
-            EntityId runner = S.Spawn(w, ("water.reef_runner", S.Water, "10.5", "10.5")).Single();
+            List<EntityId> pair = S.Spawn(w, ("water.reef_runner", S.Water, "10.5", "10.5"), ("water.reef_runner", S.Water, "12.5", "10.5")).ToList();
+            EntityId runner = pair[0];
             int t2 = w.Sim.Clock.Tick;
             w.Mech.BurnoutEntries[runner] = new BurnoutState(t2 + Burst, t2 + Cooldown);
             Unit unit = S.U(w, runner);
             Assert.That(w.Mech.CanBurnout(w.Sim, unit), Is.False);
             Assert.That(w.Mech.OutgoingDamageMultiplier(w.Sim, unit), Is.EqualTo(S.F("1.5")), "keeps the damage factor");
             Assert.That(MovementSystem.StepLength(w.Sim, unit, w.Sim.Terrain.TileOf(unit.Position), unit.EffectiveLayer), Is.EqualTo(S.Folded(w.Sim, unit, S.F("1.3"))), "keeps the speed factor");
+            // Its shots do not scorch: the burning entry on a non-Fire unit adds no scorched tile.
+            S.HookShots(w, (runner, pair[1]));
+            Assert.That(w.Mech.ScorchedTileCount, Is.EqualTo(0), "a burning Water unit does not scorch");
             Assert.That(Reason(Cast(w, runner, S.Water)), Is.EqualTo("no_ability"), "cannot cast again");
         }
 
