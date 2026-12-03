@@ -138,7 +138,7 @@ namespace Rts.Sim.Tests.Harness
         {
             DataSet shipped = TestData_Load();
             Assert.That(ReportWriter.EvaluateMedianCap(InputWithGames(shipped)).Result, Is.EqualTo("DEFERRED"));
-            DataSet capped = HarnessTestSupport.Load(HarnessTestSupport.CopyData(new[] { new DataEdit("tuning/harness_batch.json", "\"earth_vs_water\"", "\"skai_vs_water\"") }));
+            DataSet capped = HarnessTestSupport.Load(HarnessTestSupport.CopyData(new[] { new DataEdit("tuning/harness_batch.json", "\"median_cap_matchup\": \"earth_vs_water\"", "\"median_cap_matchup\": \"skai_vs_water\"") }));
             // Cap 1500 s is 30000 ticks; a 40000-tick game is over it, a 20000-tick game under it.
             GameRecord slow = new GameRecord("greybox_1v1", "skai_vs_water", 0, 1, "skai", "water", "aggressive", "aggressive", GameRecord.Slot0, 39999, 1, 1, 1, new List<HqKill>());
             GameRecord fast = new GameRecord("greybox_1v1", "skai_vs_water", 0, 1, "skai", "water", "aggressive", "aggressive", GameRecord.Slot0, 19999, 1, 1, 1, new List<HqKill>());
