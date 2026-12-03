@@ -265,3 +265,134 @@ Interaction with `use_counter_mix`: before 8 supply of enemy army is known the o
 - **Attunement is passive** (`earth_faction.md` 2.2): it rides on every landed hit, so the AI uses it with no rule. Rule RC never recasts in a fight, so the loss of Attunement on recast (new ID) costs little: resistance fades 5 percent per 10 s out of combat anyway. The AI does not read `TryGetAttunement`.
 - **The worker line against air raids**, as far as abilities and built mechanisms reach: the Spires that rule SD puts at raided drop-offs now ground raiders (section 2), and a grounded flyer is hit by Quarriers (3 kinetic, G W), Bruisers and the Titan. Nothing else is added (Q-5, Q-8).
 - **No other active Earth command exists.** The Sim's Earth script kinds are `raise_ground` and `recast_unit` (`earth_faction.md` 2, `ScriptParsers`); the Spire uses the core `cast_grounding`; root and uproot of the Titan are core HQ commands the AI already issues.
+
+---
+
+## 7. Core changes and pins
+
+**Core changes: none.** Every read is an existing public member (section 0). No step, hash, codec, protocol (3) or replay format (2) change. If a builder finds a Sim change unavoidable it stops and reports; the coordinator then numbers it here (C-A1, ...) with its pin impact before anything is built.
+
+**Pins.** Unchanged in every package (test A1-8): the `aggressive_s5` Skai-versus-Water trace (`47bac1d5b3cba903`, end tick 10557; `AiEarthPlanTests.Ai1`, `FightSimTests`), the `aggressive_s3` self trace (end tick 14986, hash `c57fe2624e9285c9`, signature `4c225c548f969261`; `AiVarietyTests`), smoke, economy_smoke, earth_smoke and `tutorial_01` (no Sim, tuning or script change), and every `--fights` and `--hq-floor` record (no AI there). The guarantee is section 1.4. Moved on purpose: every game with an Earth AI player; A5-4 pins two of them afterwards. `HANDOFF_UNITY.md` needs no hash update; the PC session's skirmish AI simply plays Earth with abilities once the packages are merged.
+
+---
+
+## 8. Build packages
+
+Every package: Sonnet builder; only `rts/src/Ai`, `rts/data/ai` and (A1) `rts/tools/BalanceHarness` and their tests; no `rts/src/Sim` file. Each package then gets a `sim-reviewer` pass (AI determinism, fog, pre-checks), as every earlier AI package. Each package's data edit goes into the seven profiles of section 0 identically, with comment lines. Each package runs `dotnet test rts/RtsGame.sln` and A1-8. Default set-up for brain tests: a real `greybox_1v1` simulation (flat at height 1 for x 14 to 33, y 15 to 19), P0 `earth`, P1 `skai` unless stated, units spawned by script and `AiBrain.Decide` run on the built view, as `AiMechanicTests` does; profile `aggressive_s5` as shipped after the package, edited per test where stated. Test files: `rts/tests/Sim.Tests/Ai/AiAbilityPlanTests.cs` (A1), `AiEarthAbilityTests.cs` (A2 to A5).
+
+### A1: the path without behaviour (plumbing, parser, harness detectors)
+
+Files: `AiProfile.cs` (types, parse, `WithOrders`, forced copy), `AiWorldView.cs` (1.5), `AiIntent.cs` (1.6), `AiMemory.cs` (1.7), `AiBrain.cs` (support-entry list in `Produce`, `TrainSupport`, `SupportWanted`, `SupportNeedMet`, `ResearchForMix`; `CastGrounding` parameters; the `Abilities` call), `AiBrainAbilities.cs` and `.meta` (an empty `Abilities` that runs no rule yet), `AiAbilities.cs` header; `tools/BalanceHarness/MechanicDetectors.cs`: two detectors **appended at the end of `All`** (existing report rows keep their order): `raise_ground` ("GroundRaisedEvent (the owner)") and `recast` ("UnitRecastEvent (the owner)"), both applicable when the faction's `mechanic_id` equals `TailoringMechanic.MechanicId` (the pattern of the existing `momentum` detector; the harness is a tool and may name Sim faction types). No data change.
+
+- A1-1 Every shipped profile parses and every plan's `Abilities` is null; a plan built with the old constructor arguments has `Abilities` null.
+- A1-2 A test edit adding the full `abilities` block with the values of 1.3, 2, 3.2 and 4.4 to `aggressive_s5`'s `earth` plan parses, and every key reads back its value.
+- A1-3 Validation, one case per key: one step below the minimum and above the maximum are rejected with a message naming the file and the key; an unknown member of `abilities` or of any sub-object is rejected; `"abilities": {}` is rejected; a caster that is not a unit of the plan's faction, is a structure, a worker or an HQ, or is also a `support_units` key is rejected; `needs` with an unknown layer or a repeated layer is rejected; `stop_gap` above `start_gap` is rejected.
+- A1-4 `WithOrders` and the forced-opening copy keep the same `Abilities` object.
+- A1-5 View: a Guardian of P0 shows `RaiseReadyTick` 0; after a scripted `raise_ground` accepted on tick T, the view built at T+1 shows T+900 (equal to `TryGetRaiseReadyTick`); enemy units show 0; in a Skai-versus-Water simulation every unit shows 0. The view's tuning fields equal `earth.json`: `RaiseUnitIds` ["earth.guardian"], range 6, radius 1, duration 600 ticks at 20 ticks/s, stations ["earth.shaping_structure"], recast range 3, fraction 0.25, pays difference true.
+- A1-6 `AiIntent.RaiseGround(g, p)` becomes a `RaiseGroundCommand` with caster g and target p; `AiIntent.RecastUnit(u, s, "earth.lancer")` becomes a `RecastUnitCommand` with unit u, station s, into `earth.lancer`; through `AiCommandWriter` both take consecutive sequence numbers.
+- A1-7 The support-entry refactor is neutral: every existing P2 and P2b test (`AiMechanicTests` M2-5 to M2-8, SN-1 to SN-7) passes unchanged.
+- A1-8 Pins of section 7 unchanged (run in every package).
+- A1-9 Detectors: a scripted Earth game with one accepted raise and one accepted recast gives `mechanics` `raise_ground` 1 and `recast` 1 for the Earth slot; both are applicable to `earth` and not to `skai` or `water`; the detector list before them is unchanged.
+
+### A2: casters and Spire grounding
+
+Files: `AiBrainAbilities.cs` (rule `grounding`), data `abilities.casters` and `abilities.grounding` (values of 1.3 and 2).
+
+- A2-1 Forge Ring complete and idle, `earth.guardian_plans` granted, own army 16 complete Bruisers (32 supply), a Skai Talon seen (ground in the model): Decide emits one `Train(forge ring, earth.guardian)`. With 2 Guardians owned: no Guardian train. With 7 Bruisers (14 supply): none. With only Roc Riders in the model: none.
+- A2-2 As A2-1 without the research and with an idle complete Resonance Vault: RQ-1 emits `Train(vault, earth.guardian_plans)`; with no Vault: a `Build` of `earth.resonance_vault`.
+- A2-3 As A2-1 with `use_counter_mix` true and an enemy model of Talons only (Guardian mix weight 0): the Guardian is still trained, before rule P's first train.
+- A2-4 A complete Gravity Spire and a visible Skai Roc Rider (supply 3) 5 tiles away: one `CastGrounding` from the Spire at the Roc's position; submitted, it is accepted (a `GroundingCastEvent`). With `min_air_supply` 4: none. Spire with `GroundingReadyTick` beyond tick plus command delay: none. Spire under construction: none.
+- A2-5 With `use_casts` true by test edit and the plan entry present: exactly one cast per ready Spire per think.
+- A2-6 P0 `skai` with a spawned, ready Stormcaller and a visible P1 `skai` flyer clump of supply 3 or more in range, profile `aggressive_s5`: no `CastGrounding` (the Skai plan has no `abilities` and `use_casts` is false).
+- A2-7 Inventory: the `abilities` block is present and byte-identical in the seven profiles and absent from every other profile and every Skai or Water plan; the candidate line-diff tests (`EC9_*` and siblings) pass unchanged.
+- A2-8 Traced `earth_vs_skai` (the `AiEarthPlanTests.Ai2` set-up: seed 20261026, 2400 s): at least one Guardian trained; no `cast_grounding` by Earth rejected; AI-2's rejection bar holds.
+
+### A3: Raise Ground
+
+Files: `AiAbilities.cs` (`ChooseRaise`), `AiBrainAbilities.cs` (rule RG), data `abilities.raise_ground` (3.2). Brain tests edit `home_weight` to 1 unless stated.
+
+- A3-1 Guardian at (16.5, 17.5); Skai Talons A (20.5, 17.5), B (21.5, 17.5), C (21.5, 16.5) spawned in that order: one `RaiseGround` from the Guardian at (20.5, 17.5) (A, B and C each score 6; tie to A, the lowest ID). Submitted, it is accepted and `ground_raised` reports more than 0 tiles.
+- A3-2 Only A and B (score 4): a raise; only A (score 2): none; only A with `min_enemy_supply` 2: a raise.
+- A3-3 A group whose nearest candidate tile centre is 5.6 tiles away: none; 5.5: a raise. Three Roc Riders 4 tiles away: none. Talons on tiles the team does not see: none.
+- A3-4 After A3-1's raise is applied on tick T (ready T+900): no raise from that Guardian on any think with `T+900 > tick + delay`; on the first think with `T+900 <= tick + delay` it may raise again.
+- A3-5 Guardians g1 < g2, both in range of A, B, C, and g2 also in range of two more Talons D, E standing 4 tiles from A (outside A's patch): g1 raises at A, g2 at D (D, E score 4, tie to the lower ID); without D and E only g1 raises.
+- A3-6 After A3-1 a second ready Guardian on the next think, same Talons: no raise at that patch (they weigh 0 under `OwnRaises`); once the entry has expired (tick T+600 and later) they count again.
+- A3-7 Two groups of equal supply both in range, group P within 12 tiles of the own Titan, group Q outside with the lower candidate ID: `home_weight` 2 gives P; 1 gives Q.
+- A3-8 The same view and memory twice give the same intents.
+- A3-9 Traced `earth_vs_skai` and `earth_vs_water` (seed 20261026, 2400 s): Earth issues at least one `raise_ground` in each, and none is rejected.
+
+### A4: Recasting and the station
+
+Files: `AiAbilities.cs` (`RecastPrice`), `AiBrainAbilities.cs` (hysteresis, station step, rule RC), data `abilities.recast` (4.4). Brain set-up: P0 Earth with a Rooted Titan, 1000 c and 500 r, a complete Forge Ring; by test edit `use_counter_mix` false and the plan composition Bruiser 50, Lancer 50 (so `m_Air` = 0.5), and the openings removed so the plan composition is the mix.
+
+- A4-1 Own army 10 Bruisers and 2 Lancers (`a_Air` 2/12, gap 0.33), enemy model 4 Roc Riders and 6 Windrunners (`e_Air` 12/18): `RecastActive` becomes true with layer Air. With 1 Roc Rider and 27 supply of ground units (`e_Air` 0.1): stays false. Hysteresis: gap 0.10 while false stays false; gap 0.10 while true stays true; gap 0.04 while true becomes false.
+- A4-2 A4-1 active, army supply 24, no station: one `Build` of `earth.shaping_structure`. A station under construction or a pending build order of one: none. 100 c free after reservations: none, and no reservation is added (rule P's next purchase is the same as without rule RC). Stance Defend: none. Army supply 10: none.
+- A4-3 A complete station S: the eligible Bruiser nearest S gets `Move` to the stand point (the first unblocked neighbour of S's tile nearest the Bruiser) and gets no stance order this think; on the next think, unmoved: no second walk (5 s interval) and no repeated move (same goal).
+- A4-4 The walking Bruiser within range: `RecastUnit(bruiser, S, earth.lancer)`; an intent later in the same think sees 25 c and 31 r less in the ledger; submitted on tick T it is accepted (`unit_recast`) and a Lancer appears on T+299.
+- A4-5 A visible Skai army unit 9 tiles from S: no new walk, an existing walk is dropped and that unit gets stance orders; at 11 tiles the walk goes on. Stance Defend or Retreat: walks dropped, none started. A walk older than 30 s: dropped. A unit in the attack group: never chosen.
+- A4-6 With layer Air, Lancers and Sentinels are never sources; a Siege Beast (value 380 against 125) is never a source; with `abilities.casters` holding `earth.lancer` by test edit the Lancer is not a target and the Sentinel is chosen.
+- A4-7 24 c free: no walk; 30 r free: no walk; at the supply cap a Bruiser into a Lancer is still started (equal supply); a target of higher supply at the cap (test edit giving the Lancer supply 3): no walk; station queue at `max_queue_length`: none; 3 in flight: no fourth.
+- A4-8 A target whose requirement is unmet (test edit adding a research to the Lancer's `requires`): the Sentinel is chosen; with no eligible target: no walk.
+- A4-9 Traced `earth_vs_water` (seed 20261026, 2400 s): no `recast_unit` and no Shaping Structure. Traced `earth_vs_skai`: at least one Shaping Structure completed, at least one `recast_unit` accepted, none rejected.
+- A4-10 The same view and memory twice give the same intents.
+
+### A5: openings and Earth regression pins
+
+Files: data (section 5 openings); `AiOpeningTests` expectations.
+
+- A5-1 The three Earth openings load with the values of section 5; over 48 seeds each is drawn at least once.
+- A5-2 `earth_siege` forced (forced-opening copy): a traced 900 s `earth_vs_water` game completes `earth.resonance_vault` and queues `earth.siege_beast_plans`.
+- A5-3 `earth_guardian_line` forced: `earth.guardian_plans` is queued before 420 s.
+- A5-4 The builder records hash, end tick and play signature of the traced `earth_vs_skai` and `earth_vs_water` games (seed 20261026, 2400 s) after A5 and pins them in `AiEarthAbilityTests`, each with a comment naming this spec as the cause. A1-8 unchanged.
+
+### A-M: measurement (no code; report `rts/docs/reports/ai_earth_abilities/`)
+
+After A1 to A5 are merged. Release build, `RTS_CHUNK_GAMES=1`, `--jobs 4`, as `reports/earth_first/README.md`: `--data rts/data --balance --profile aggressive_s5 --maps prototype_1v1 --matchups earth_vs_skai --games 72`, the same for `earth_vs_water` (72) and `earth_vs_earth` (24), one base seed for all three cells.
+
+**Seed.** A fresh base seed chosen by the builder at run time: after `git fetch`, `git grep -q -w <seed> <branch>` finds it on none of the branches of `git branch -r` (and the same check finds a known spent seed, so the check works); never 20261128, 20261219 or 20261223, nor any seed spent before (20261205 and the list in `reports/earth_first/README.md`). It is written down only in the report, after the run, so this spec deliberately names none. Each cell runs once.
+
+**Reported per game and summed** (from `balance.jsonl` and the A1 detectors): opening drawn; Earth `raise_ground` casts; Earth `recast` count with from and into; Earth grounding casts (`downdraft` detector, the Spire's); Guardians and Siege Beasts trained; Shaping Structures, Resonance Vaults and Gravity Spires completed; Lancer and Sentinel share of combat units trained; then, as information, the result (wins with Wilson interval), median length, `worker_losses`, `worker_losses_pre_overrun`, army supply at 180, 300 and 450 s, and the same figures from `reports/earth_first` beside them.
+
+**Use checks, fixed now** (they test that the build works, not who wins; a failure is a fault to diagnose):
+
+| ID | Pass when |
+| --- | --- |
+| U-1 | Earth casts `raise_ground` at least once in at least 60 of 72 games of `earth_vs_skai` and of `earth_vs_water` |
+| U-2 | Earth trains at least one Guardian in at least 60 of 72 games of each cross cell |
+| U-3 | Earth recasts at least once in at least 36 of 72 `earth_vs_skai` games, and never in `earth_vs_water` or `earth_vs_earth` (no enemy flyers there) |
+| U-4 | Earth casts grounding in at least 75 percent of the `earth_vs_skai` games in which it completed a Gravity Spire |
+| U-5 | Earth trains at least one Siege Beast in at least half of the games in which `earth_siege` was drawn |
+
+**Standing rule.** No threshold, key or weight of this spec changes because of the results. One revision round is allowed for failed use checks (diagnosis, then one fix of a rule or a key, re-run on a new fresh seed); then the developer decides. Win rates are information, not a gate.
+
+---
+
+## 9. Questions for the developer
+
+The developer delegated these on 3 Dec. Every default below is **decided by coordinator, 3 Dec, open at playtest**; the build runs on it.
+
+| # | Question | Default |
+| --- | --- | --- |
+| Q-1 | What is recasting for in the AI: closing a layer gap between the army and the mix (air in practice), or converging the army on the mix in general? | Layer gap only (4.1). It acts against Skai's flyers and stays out of the Water and mirror matchups. |
+| Q-2 | Which tactical variety: how many Earth openings, which, and with what weights? | Three openings, 40 / 30 / 30: standard, Guardian line, siege (section 5). |
+| Q-3 | Should the plan-level composition give the Siege Beast or Guardian weight after the handover? | No. The Siege Beast comes only from `earth_siege`; Guardians after the handover come from `abilities.casters`. |
+| Q-4 | Apply Fire's anti-air floor (rule AI-1, package F4) to Earth once it is built? | No. Earth's anti-air share follows the counter-mix and rule RC; revisit after A-M. |
+| Q-5 | Turn on the raid response and raid workers (`ai_production_defence.md`) for the main AI? | Not here: they are top-level switches and would move the Skai-versus-Water pin; a separate decision. |
+| Q-6 | Should the raise style vary per match (a drawn home-first or front-first weight)? | No draw; one rule with `home_weight` 2. Variety comes from the openings. |
+| Q-7 | Several Guardians can keep a choke raised for good (Earth E5 note). Should the AI do that on purpose? | No. It raises only under visible enemies (3.2). |
+| Q-8 | Build a Gravity Spire at every drop-off once enemy flyers are seen, beyond rule SD's raid step? | No. Rule SD as built; the Spire now casts. |
+| Q-9 | How many Shaping Structures? | One (`station_max` 1). |
+| Q-10 | How many Guardians? | One per 16 army supply, at most 2, only once the enemy fields ground or water units. |
+| Q-11 | Should the AI use a station to save a dying unit (the escape of Earth Q-7)? | No. Rule RC never recasts near visible enemies. |
+| Q-12 | Is Burnout (Fire) an active ability? | For `fire_faction.md`. If it is, it joins rule AB as section 1.1 describes; if passive, no AI work. |
+
+---
+
+## 10. Out of scope
+
+- Any Sim, tuning, unit, map or combat number change; any Earth or Skai balance change.
+- Fire's rules (in `fire_faction.md`); Water and Skai casting (`use_casts` stays false in `aggressive_s5`).
+- Raid response, the threat map, the anti-air floor, walls and wall breach for Earth (Q-4, Q-5; walls: `use_walls` false in `aggressive_s5`).
+- Recasting for anything but a layer gap; recasting into or out of casters; the escape use.
+- Unity work: none is needed (the AI runs inside the existing skirmish controller); the PC session repeats no hash check for this spec.
+- Maps other than `prototype_1v1` in the measurement.
