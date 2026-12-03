@@ -42,6 +42,9 @@
 //     Id order (negative answers count as 0), then the Last Stand check, SetHealth and UnitDamagedEvent; then each hook's OnHitLanded runs once per
 //     UnitDamagedEvent (a 0-damage hit on an invulnerable target included), in event order. Applies to the primary hit and to each blast victim.
 //     A hit carries its weapon's damage type (PendingHit.DamageType, hashed).
+//   * Shot-fired hooks (fire_faction.md FC-1, IShotFiredHook): at fire time, after the dome block and before the hit lands or is queued, each registered hook's
+//     OnShotFired runs once per shot in ascending Id order. A shell a dome absorbs in full returns early and calls nothing; a partly absorbed shell, a melee hit,
+//     a 0-damage shot and a shot at an ownerless target call it once. A hook writes only its owner's own hashed buffer. No hook registered: no change.
 //   * Reach: a target is in range when centre distance minus both radii is at most the range, i.e. the centre
 //     distance is at most range + attackerRadius + targetRadius (compared squared). The range is the weapon's, changed by
 //     the active Planetary Cycle for surface ranged units (CycleSystem.EffectiveRangeTiles, Windstorm), for both fire and acquire reach.
@@ -486,6 +489,11 @@ namespace Rts.Sim.Combat
                     return;
                 }
                 damage = remaining;
+            }
+            foreach (IShotFiredHook shotHook in sim.ShotFiredHooks)
+            {
+                // Fire-time notification (fire_faction.md FC-1): once per shot that was not absorbed in full, before the hit lands or is queued.
+                shotHook.OnShotFired(sim, attacker, target, weapon);
             }
             // Attacker definition ID when the hit has a blast, else "". Range: a unit definition ID or "".
             string sourceId = hasBlast ? attacker.Definition.Id : string.Empty;

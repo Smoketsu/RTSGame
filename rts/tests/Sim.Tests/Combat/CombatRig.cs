@@ -132,10 +132,14 @@ namespace Rts.Sim.Tests.Combat
             /// <summary>The hooks to register, in the order given. Range: 0 or more hooks with distinct IDs.</summary>
             private readonly IReadOnlyList<IIncomingHitHook> _hooks;
 
+            /// <summary>The shot-fired hooks to register, in the order given (fire_faction.md FC-1 tests). Range: 0 or more hooks with distinct IDs.</summary>
+            private readonly IReadOnlyList<IShotFiredHook> _shotHooks;
+
             /// <summary>Stores the hooks.</summary>
-            public HookMechanic(IReadOnlyList<IIncomingHitHook> hooks)
+            public HookMechanic(IReadOnlyList<IIncomingHitHook> hooks, IReadOnlyList<IShotFiredHook> shotHooks)
             {
                 _hooks = hooks;
+                _shotHooks = shotHooks;
             }
 
             /// <summary>Stable mechanic ID.</summary>
@@ -147,6 +151,10 @@ namespace Rts.Sim.Tests.Combat
                 foreach (IIncomingHitHook hook in _hooks)
                 {
                     sim.RegisterIncomingHitHook(hook);
+                }
+                foreach (IShotFiredHook hook in _shotHooks)
+                {
+                    sim.RegisterShotFiredHook(hook);
                 }
             }
 
@@ -170,9 +178,10 @@ namespace Rts.Sim.Tests.Combat
         /// <param name="map">Map override, or null for the 24 x 24 flat map.</param>
         /// <param name="allyOfP1">True to add <see cref="P3"/> on team 1, an ally of P1 (walls_and_tech.md G-4).</param>
         /// <param name="hooks">Incoming-hit hooks the second player's faction registers at match start, or null for none. Range: distinct IDs.</param>
+        /// <param name="shotHooks">Shot-fired hooks the second player's faction registers at match start, or null for none (fire_faction.md FC-1). Range: distinct IDs.</param>
         /// <param name="victimMechanicId">Mechanic ID of the second player's faction when <paramref name="hooks"/> is null, such as "tailoring" (earth_faction.md E2 tests); null for none.</param>
         public CombatRig(ContentCatalog catalog, Fix64? modifierFactor = null, Tuning? tuning = null, MapDefinition? map = null, bool allyOfP1 = false, IReadOnlyList<IIncomingHitHook>? hooks = null,
-            string? victimMechanicId = null)
+            string? victimMechanicId = null, IReadOnlyList<IShotFiredHook>? shotHooks = null)
         {
             FactionMechanicRegistry registry = BuiltInMechanics.CreateRegistry();
             // Mechanic ID for the first player's faction: "none" or the test modifier.
@@ -186,9 +195,9 @@ namespace Rts.Sim.Tests.Combat
             catalog.AddFaction(new FactionDefinition("arena_a", "Arena A", mechanic, new List<string> { TestWorld.RunnerId }));
             // Mechanic ID for the second player's faction: "none" or the test hook registrar.
             string mechanicB = victimMechanicId ?? FactionDefinition.NoMechanic;
-            if (hooks != null)
+            if (hooks != null || shotHooks != null)
             {
-                registry.Register("test_hooks", () => new HookMechanic(hooks));
+                registry.Register("test_hooks", () => new HookMechanic(hooks ?? new List<IIncomingHitHook>(), shotHooks ?? new List<IShotFiredHook>()));
                 mechanicB = "test_hooks";
             }
             catalog.AddFaction(new FactionDefinition("arena_b", "Arena B", mechanicB, new List<string> { TestWorld.RunnerId }));
