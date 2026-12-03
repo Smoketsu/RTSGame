@@ -14,7 +14,7 @@
 //   6. combat (CombatSystem), in this order: 6a dome regen (units with a shield_dome, ascending ID; also collects the active domes);
 //      6b land due hits (PendingHits.TakeDue, in (land tick, sequence) order; a hit whose target is gone is dropped); 6c the unit loop
 //      (cooldown, target with armed-first acquisition, fire: damage fixed at fire time with the uphill multiplier, dome absorption,
-//      then land at once or queue for hit_delay_ticks; ascending ID order; a landing hit of a weapon with splash_radius_tiles also blasts the enemy units around its target, victims in ascending ID order; damage against a structure is also multiplied by the weapon's structure_damage_multiplier, and damage against a target whose effective layer is Air by its air_damage_multiplier (earth_faction.md C3); at landing the damage left after domes is multiplied by each incoming-hit hook in ascending Id order (IIncomingHitHook, C2) before the Last Stand check, and each hook then sees the landed hit; a weapon with can_target_air_on_water also targets flyers while its unit stands on a flooded tile, checked whenever a target is chosen or kept); 6d deaths (sorted by victim, then killer; a dead worker's
+//      then each shot-fired hook in ascending Id order (IShotFiredHook, fire_faction.md FC-1; after the dome block, so a shell absorbed in full calls none), then land at once or queue for hit_delay_ticks; ascending ID order; a landing hit of a weapon with splash_radius_tiles also blasts the enemy units around its target, victims in ascending ID order; damage against a structure is also multiplied by the weapon's structure_damage_multiplier, and damage against a target whose effective layer is Air by its air_damage_multiplier (earth_faction.md C3); at landing the damage left after domes is multiplied by each incoming-hit hook in ascending Id order (IIncomingHitHook, C2) before the Last Stand check, and each hook then sees the landed hit; a weapon with can_target_air_on_water also targets flyers while its unit stands on a flooded tile, checked whenever a target is chosen or kept); 6d deaths (sorted by victim, then killer; a dead worker's
 //      pending build order is cancelled through the RemoveUnit hook)
 //   7. economy (EconomySystem: 7a gather slots (AssignGatherSlots: waiting workers take free field slots in (queue tick, slot grants, ID) order), 7b the unit loop: worker gather loops, build orders (walk to the site, placement, structure spawn; a worker with queued tiles takes the next one when a structure is placed or its tile fails), production queues (a trained unit is sent to its producer's rally point; a finished research item sets its owner's research flag, ResearchCompletedEvent),
 //      construction, supply; units in ascending ID order)
@@ -159,6 +159,15 @@ namespace Rts.Sim
 
         /// <summary>Backing store for <see cref="IncomingHitHooks"/>, kept sorted by Id.</summary>
         private readonly List<IIncomingHitHook> _incomingHitHooks = new List<IIncomingHitHook>();
+
+        /// <summary>
+        /// Shot-fired hooks registered by mechanics at <see cref="IFactionMechanic.OnMatchStart"/>, in ascending
+        /// <see cref="IShotFiredHook.Id"/> (ordinal) order. <see cref="CombatSystem"/> calls each once per shot, in this order (fire_faction.md FC-1).
+        /// </summary>
+        public IReadOnlyList<IShotFiredHook> ShotFiredHooks => _shotFiredHooks;
+
+        /// <summary>Backing store for <see cref="ShotFiredHooks"/>, kept sorted by Id.</summary>
+        private readonly List<IShotFiredHook> _shotFiredHooks = new List<IShotFiredHook>();
 
         /// <summary>True only while mechanics run <see cref="IFactionMechanic.OnMatchStart"/>, the one time modifiers may be registered.</summary>
         private bool _modifierRegistrationOpen;
@@ -409,6 +418,45 @@ namespace Rts.Sim
             _incomingHitHooks.Insert(index, hook);
         }
 
+        /// <summary>
+        /// Adds a shot-fired hook (the attacker-side, fire-time twin of an incoming-hit hook, specs/fire_faction.md FC-1). Only allowed from
+        /// <see cref="IFactionMechanic.OnMatchStart"/>; the list is kept sorted by <see cref="IShotFiredHook.Id"/> (ordinal).
+        /// A second hook with the same Id throws.
+        /// </summary>
+        /// <param name="hook">The hook; its Id must be non-empty.</param>
+        public void RegisterShotFiredHook(IShotFiredHook hook)
+        {
+            if (hook == null)
+            {
+                throw new ArgumentNullException(nameof(hook));
+            }
+            if (!_modifierRegistrationOpen)
+            {
+                throw new InvalidOperationException("Shot-fired hooks can only be registered from IFactionMechanic.OnMatchStart.");
+            }
+            if (string.IsNullOrEmpty(hook.Id))
+            {
+                throw new ArgumentException("A shot-fired hook needs a non-empty Id.", nameof(hook));
+            }
+            // Insertion index keeping the list sorted by Id. Unit: list position. Range: 0 to Count.
+            int index = 0;
+            while (index < _shotFiredHooks.Count)
+            {
+                // Comparison of the existing Id with the new one: negative when the existing one sorts first.
+                int order = string.CompareOrdinal(_shotFiredHooks[index].Id, hook.Id);
+                if (order == 0)
+                {
+                    throw new InvalidOperationException("A shot-fired hook with id '" + hook.Id + "' is already registered.");
+                }
+                if (order > 0)
+                {
+                    break;
+                }
+                index++;
+            }
+            _shotFiredHooks.Insert(index, hook);
+        }
+
         /// <summary>Replaces the <see cref="HandOverPolicy"/>. Only allowed before <see cref="Start"/>, so one policy rules the whole match.</summary>
         /// <param name="policy">The policy for this match; not null.</param>
         public void SetHandOverPolicy(IHandOverPolicy policy)
@@ -546,7 +594,7 @@ namespace Rts.Sim
         /// <summary>
         /// Hashes the whole simulation state in a fixed order: content digest, clock, RNG, ID allocator, players, units,
         /// pending hits (count, next sequence, entries in landing order),
-        /// terrain, vision, resource fields, cycles and Core, mechanics, damage modifier IDs, speed modifier IDs, incoming-hit hook IDs, hand-over policy. Safe to call between steps; the result is never 0.
+        /// terrain, vision, resource fields, cycles and Core, mechanics, damage modifier IDs, speed modifier IDs, incoming-hit hook IDs, shot-fired hook count and IDs (only when one is registered), hand-over policy. Safe to call between steps; the result is never 0.
         /// </summary>
         public ulong ComputeStateHash()
         {
@@ -582,6 +630,15 @@ namespace Rts.Sim
             foreach (IIncomingHitHook hook in _incomingHitHooks)
             {
                 _hasher.Write(hook.Id);
+            }
+            if (_shotFiredHooks.Count > 0)
+            {
+                // Written only when a shot hook exists, so matches without one keep their hash (fire_faction.md FC-1).
+                _hasher.Write(_shotFiredHooks.Count);
+                foreach (IShotFiredHook hook in _shotFiredHooks)
+                {
+                    _hasher.Write(hook.Id);
+                }
             }
             _hasher.Write(HandOverPolicy.Id);
             HandOverPolicy.WriteHash(_hasher);
