@@ -37,7 +37,7 @@ The Game Design Proposal (26 Oct, updated 16 Nov) is outside the repository. Sea
 
 ### 1.2 How Fire plays (proposal on FD1 to FD5; Q-10)
 
-- **Hits hard, up close; wears the ground down.** Fire's melee splash frame is the backbone (it walks through domes, as Earth's Bruiser does), with ranged frames for air and reach. Mobile frames move 1.8 to 2.6 tiles/s: faster than Earth, slower than Skai.
+- **Hits hard, up close; wears the ground down.** Fire's melee splash unit, the Slagfist, is the backbone (it walks through domes, as Earth's Bruiser does), with ranged units for air and reach (Ember Slinger, Skyburner, Magma Mortar) and the Pyroclast on top. Mobile units move 1.8 to 2.6 tiles/s: faster than Earth, slower than Skai.
 - **Scorching (FD2, FD3, FD4).** Ground hit by Fire's scorching weapons burns for a while: enemies standing on it are slowed and take a small burn, and shallow water on it boils away. It is passive, so the skirmish AI uses it without any AI code (lesson 2).
 - **Burnout (FD1; P-008).** An active unit ability: a Fire combat unit pays a quarter of its maximum health to run hot for 6 s (faster, harder hitting, and its shots scorch), then waits 30 s. It is Fire's button to press, and the AI presses it (rule BU, F4).
 - **Matchups (four new: Fire against Skai, Water, Earth, and the mirror).** Against Water: scorch boils the flood Water stands on. Against Earth: two ground armies; Earth's Attunement does not see burn (it is not a combat hit, 2.4). Against Skai: flyers ignore scorched ground, so Fire must answer air with guns (lesson 3).
@@ -598,34 +598,38 @@ Standing decision: no art generation without the developer. Fire is "not yet dra
 
 ## Out of scope
 
-Burnout (Q-3); any unit, building or ability the design doc does not name; a Fire damage type (Q-17); writing `SurfaceState.Scorched` to the terrain (2); scorch from abilities or trails (Q-4); the AI avoiding enemy scorch or placing it on purpose (the AI treats burn as environment damage, like a quake: `SkirmishAiController` skips hits with attacker `None`, so burn starts no defence or retreat); `FightSim` and `FightPredictor` modelling Scorching; maps other than `prototype_1v1` for AI evaluation (standing decision); a water flyer (standing decision); art.
+Any Fire unit, building or ability beyond P-008; a Burnout trail (scorch on tiles walked; P-008 2.2) and any self-debuff after the burst; a faster attack rate as a core hook (P-008 2.2); a Fire damage type (Q-17); writing `SurfaceState.Scorched` to the terrain (2); scorch from abilities other than Burnout (Q-4); the AI avoiding enemy scorch or placing it on purpose (the AI treats burn and the Burnout cost as environment damage, like a quake: `SkirmishAiController` skips hits with attacker `None`, so neither starts a defence or retreat); the AI casting Burnout against workers or structures only (rule BU counts enemy army); `FightSim`, `FightPredictor` and `--fights` modelling Scorching's burn on splash victims or Burnout; Earth's AI ability use (`specs/ai_earth_abilities.md`); maps other than `prototype_1v1` for AI evaluation (standing decision); a water flyer (standing decision); Unity work (the PC session, F-U); art (Q-16).
 
 ---
 
-## 7. Questions for the developer (defaults in force until you reply)
+## 7. Questions: decided by the coordinator (3 Dec), and the one left for the developer
 
-"Blocks" names the packages that cannot start until the question is answered. Every other question has a default the builder uses without waiting.
+On 3 Dec 2026 the developer delegated these decisions to the coordinator (header). Each row below is **decided by coordinator, 3 Dec**, except Q-16 (art), which stays with the developer. The developer reviews every decision at the playtest; each is a data edit or a small revision, never a blocker for the build.
 
-| # | Question | Default | Blocks |
+| # | Question | Decision | Blocks |
 | --- | --- | --- | --- |
-| Q-1 | The design doc's Fire section is not in the repository (1.1: two mechanic names and one rule). Paste it into `rts/docs` (Scorching, Burnout, roster, HQ, buildings, faction name)? | Build F0 now; F2 runs on section 2's proposal; this spec gets a revision when the text arrives. | F1 (with Q-2) |
-| Q-2 | The roster: which units does the doc name (names, roles, count)? If it names none, approve a roster through a separate proposal (the frames of section 3 are its measured starting point). | **None: no unit is invented.** F1 waits. The cheapest route is a short proposal that names one unit per frame; the frames' numbers carry over. | F1, and through it F2, F4, F-M, F-U |
-| Q-3 | Burnout: what is it? Is it active (a command) or passive? Per unit, per player or per tile? What resets it if a unit is replaced (lesson 4)? Readings the name allows, for orientation only, not proposals: units that grow stronger the longer they fight and then cool down weaker; a sacrifice that ends a unit's life for a burst; a resource that heat spends. | **Not built.** Fire ships with Scorching only. When it is built, its keys move the digest again (a second re-pin that F1 cannot absorb, because the keys are unknown). | F3 |
-| Q-4 | How does ground get scorched: by hits of listed units (2.2), by an ability, or by units leaving burning trails? | Hits of `scorch_units` (brawler, artillery, capstone frames). Passive, so the AI and `--fights` use it with no AI code (lesson 2). | none |
-| Q-5 | Can burn kill? | No: it stops at 1 health point (quake pattern, no core change, no kill credit). Yes would need a core rule for non-combat kills and their credit. | none |
-| Q-6 | Burn and slow numbers and targets: who burns (structures, HQs, workers, flyers), how much, how long, how wide? | Enemy mobile ground and water units including workers; never structures, HQs or airborne flyers; 1 health point per second, speed x0.8, 8 s, the struck tile only. | none |
-| Q-7 | Boiling: once per scorch, or for as long as the tile stays scorched? How deep is "deep to shallow"? Does a scorched tile refuse new water? | Once per scorch that touches the tile; deep water left at 0.25 depth; scorched tiles still take water (ADR-006). | none |
-| Q-8 | Scorch is kept in mechanic state, not in `TerrainTile.Surface` (2: a surface change rebuilds every flow field). Amend ADR-006 to say so? | Yes: the coordinator adds a one-line amendment when F2 merges; `SurfaceState.Scorched` and `ground_scorched_speed_multiplier` stay, unused. | none |
-| Q-9 | Two teams scorch one tile on one tick (mirror or team games): who owns it? | The later shot in the tick, i.e. the attacker with the higher ID. Across ticks, the latest scorch. | none |
-| Q-10 | Fire's identity: is "hits hard, up close, wears the ground down" right? The doc gives only "damages and slows" and a look. | As measured (1.2, 3): a melee splash backbone with ranged anti-air, faster than Earth, slower than Skai. | none |
-| Q-11 | Rule AI-1 (anti-air floor) is general. Turn it on for Earth too? Earth lost 72 of 72 to Skai with an air signature. | Fire plan only (0.35). Earth unchanged until you say; turning it on for Earth moves no pin and needs its own measurement. | none |
-| Q-12 | Fire HQ: 1600 health at 1.2 tiles/s (between the Great Aerie and the Grand Shell), hits air? | As measured (3.1, 4.3). | none |
-| Q-13 | Supply: from the supply building and the production building (8 each, as Earth), or producers only? | Both give 8. | none |
-| Q-14 | Which units does research gate? | Artillery (25 c, 125 r, 30 s) and capstone (25 c, 175 r, 45 s, plus the tech building standing). | none |
-| Q-15 | Make the AI-game bars FB-7 to FB-10 gates (Earth's AI cells were information only)? | Gates, one revision round, then you decide. | none |
-| Q-16 | Art: Fire is not drawn. When and with what brief? | Nothing generated (standing decision); cubes in Unity. | F-A |
-| Q-17 | A Fire damage type (for example "heat") in the damage table? | No: kinetic and blast only. A new type changes every counter table and Earth's Attunement. | none |
+| Q-1 | The design doc's Fire section is not in the repository (1.1). | **Decided by coordinator, 3 Dec:** not in the developer's Drive either; build on the fragments of 1.1 and P-008. If the text surfaces, this spec gets a revision. | none |
+| Q-2 | The roster. | **Decided by coordinator, 3 Dec:** P-008's fourteen named units on the measured frames (section 3). | none |
+| Q-3 | Burnout. | **Decided by coordinator, 3 Dec:** an active unit ability (P-008 2.1; section 2b; built in F3; its keys in F1). | none |
+| Q-4 | How does ground get scorched? | **Decided by coordinator, 3 Dec:** hits of `scorch_units` (Slagfist, Magma Mortar, Pyroclast) and of any burning unit (2b.3). | none |
+| Q-5 | Can burn kill? | **Decided by coordinator, 3 Dec:** no; it stops at 1 health point (quake pattern). The Burnout cost cannot kill either (2b.2). | none |
+| Q-6 | Burn and slow numbers and targets. | **Decided by coordinator, 3 Dec:** enemy mobile ground and water units including workers; never structures, HQs or airborne flyers; 1 health point per second, speed x0.8, 8 s, the struck tile only. | none |
+| Q-7 | Boiling. | **Decided by coordinator, 3 Dec:** once per scorch that touches the tile; deep water left at 0.25 depth; scorched tiles still take water (ADR-006). | none |
+| Q-8 | Amend ADR-006 (scorch kept in mechanic state)? | **Decided by coordinator, 3 Dec:** yes, a one-line amendment when F2 merges; `SurfaceState.Scorched` and `ground_scorched_speed_multiplier` stay, unused. | none |
+| Q-9 | Two teams scorch one tile on one tick. | **Decided by coordinator, 3 Dec:** the later shot in the tick (the attacker with the higher ID); across ticks, the latest scorch. | none |
+| Q-10 | Fire's identity. | **Decided by coordinator, 3 Dec:** as measured (1.2, 3): a melee splash backbone with ranged anti-air, faster than Earth, slower than Skai; Burnout as the burst. | none |
+| Q-11 | Rule AI-1 for Earth too? | **Decided by coordinator, 3 Dec:** Fire plan only (0.35). Earth unchanged here; `ai_earth_abilities.md` or a later measurement may turn it on (it moves no pin). | none |
+| Q-12 | The Caldera: 1600 health, 1.2 tiles/s, hits air? | **Decided by coordinator, 3 Dec:** as measured (3.1, 4.3). | none |
+| Q-13 | Supply sources. | **Decided by coordinator, 3 Dec:** Vent Stack and Plasma Forge give 8 each. | none |
+| Q-14 | Which units does research gate? | **Decided by coordinator, 3 Dec:** Magma Mortar (25 c, 125 r, 30 s) and Pyroclast (25 c, 175 r, 45 s, plus the Magma Crucible standing). | none |
+| Q-15 | AI-game bars as gates? | **Decided by coordinator, 3 Dec:** FB-7 to FB-11 gate calling Fire balanced, with one revision round; they do not gate the playable build (section 6). | none |
+| Q-16 | Art: Fire is not drawn. When and with what brief? | **Open, for the developer.** Recommended until you reply: nothing generated; cubes in Unity; P-008's names and identities as the input to your brief. | F-A |
+| Q-17 | A Fire damage type? | **Decided by coordinator, 3 Dec:** no; kinetic and blast only. | none |
+| Q-18 | Is Burnout's AI use switched by `use_casts` or by the faction plan? | **Decided by coordinator, 3 Dec:** by the plan's `abilities` block (F4.3), so `aggressive_s5` plays Burnout without changing Skai or Water. | none |
+| Q-19 | Burnout's numbers (cost 0.25 of maximum health, 6 s, 30 s, speed x1.3, damage x1.5) and its unit list. | **Decided by coordinator, 3 Dec:** as 2b.7, all placeholders; F-M's lever order applies. | none |
+
+**For the developer at the playtest:** the roster names (P-008 section 1), Burnout's design and feel (P-008 section 2; price, length, cooldown), whether the AI's Burnout use looks sensible, and Q-16 (art).
 
 ---
 
-Not done here: any run with Scorching (unbuilt; 4.5 is a proxy); Burnout (no rule); kiting (no variant in `--fights`); Fire mirror fights; terrain cases; army values other than 750 and 1500; the static defence and buildings in fights (mobile units only); any AI game (no Fire plan exists yet); a check that the Fire HQ's 1600 health holds in AI games. The frames were measured with `mechanic_id` "none", so a number in section 3 can still move once Scorching is on; F-M decides.
+Not done here: any run with Scorching or Burnout (unbuilt; 4.5 is a proxy for Scorching, and Burnout is invisible to `--fights`); no re-measurement in revision 2 (no number from revision 1 changed); kiting (no variant in `--fights`); Fire mirror fights; terrain cases; army values other than 750 and 1500; the Brazier and buildings in fights (mobile units only); any AI game (F4 and F-P run the first); a check that the Caldera's 1600 health holds in AI games. The frames were measured with `mechanic_id` "none", so a number in section 3 can still move once Scorching is on; F-M decides.
