@@ -153,7 +153,7 @@ namespace Rts.Sim.Tests.Ai
             }
         }
 
-        /// <summary>K1 3: factor 1.5, factor -0.1, predictor_model sim, use_predictor_mix false and use_unit_control false each fail to load with a message naming the key.</summary>
+        /// <summary>K1 3: factor 1.5, factor -0.1, use_predictor_mix false and use_unit_control false each fail to load with a message naming the key.</summary>
         [Test]
         public void K1_LoaderErrors()
         {
@@ -162,7 +162,6 @@ namespace Rts.Sim.Tests.Ai
             {
                 ("\"predictor_kite_factor\": 0.4", "\"predictor_kite_factor\": 1.5"),
                 ("\"predictor_kite_factor\": 0.4", "\"predictor_kite_factor\": -0.1"),
-                ("\"predictor_model\": \"formula\"", "\"predictor_model\": \"sim\""),
                 ("\"use_predictor_mix\": true", "\"use_predictor_mix\": false"),
                 ("\"use_unit_control\": true", "\"use_unit_control\": false"),
             };
@@ -173,6 +172,33 @@ namespace Rts.Sim.Tests.Ai
                 DataValidationException error = Expect.Throws<DataValidationException>(() => Edited(oldText, newText));
                 Assert.That(error.Message, Does.Contain("predictor_kite_factor"), newText);
             }
+        }
+
+        /// <summary>P-009: predictor_model sim accepts predictor_kite_factor (range still checked), and the key then changes nothing: the predictor mix on the traced view is identical with the key at 0.4 and at 1.</summary>
+        [Test]
+        public void K1_SimModelAcceptsAndIgnoresTheKey()
+        {
+            // Sim-model text edit of the candidate. Unit: text. Range: the model line of the candidate.
+            const string formulaLine = "\"predictor_model\": \"formula\"";
+            // The candidate under the sim model with its key at 0.4, and with the key at 1 (as absent). Unit: none (objects).
+            AiProfile simOn = Edited(formulaLine, "\"predictor_model\": \"sim\"");
+            AiProfile simOff = AiProfile.Parse(CandidateText.Replace(formulaLine, "\"predictor_model\": \"sim\"").Replace("\"predictor_kite_factor\": 0.4", "\"predictor_kite_factor\": 1"), "ai/" + Candidate + ".json", Data.Content);
+            Assert.That(simOn.PredictorModel, Is.EqualTo(PredictorModel.Sim));
+            Assert.That(simOn.Factions[Water].PredictorKiteFactor, Is.EqualTo(Fix64.Parse("0.4")));
+            // The range check still applies under sim.
+            DataValidationException range = Expect.Throws<DataValidationException>(() => AiProfile.Parse(CandidateText.Replace(formulaLine, "\"predictor_model\": \"sim\"").Replace("\"predictor_kite_factor\": 0.4", "\"predictor_kite_factor\": 1.5"), "ai/" + Candidate + ".json", Data.Content));
+            Assert.That(range.Message, Does.Contain("predictor_kite_factor"));
+            // Traced view and the believed enemy model, with the sim rules the sim predictor needs. Unit: none (objects).
+            (AiWorldView view, AiMemory memory) = TracedSituation();
+            memory.FightSimRules = FightSimRules.Build(Data.Content, Data.Tuning);
+            // Advantages by pool unit with the key at 0.4 and at 1. Unit: ratio. Range: 0 to predictor_max_advantage.
+            SortedDictionary<string, Fix64> advOn = new SortedDictionary<string, Fix64>(StringComparer.Ordinal);
+            SortedDictionary<string, Fix64> advOff = new SortedDictionary<string, Fix64>(StringComparer.Ordinal);
+            SortedDictionary<string, int> mixOn = AiCounter.PredictorMix(view, simOn, simOn.Factions[Water], memory, advOn);
+            SortedDictionary<string, int> mixOff = AiCounter.PredictorMix(view, simOff, simOff.Factions[Water], memory, advOff);
+            Assert.That(advOn.Count, Is.GreaterThan(0));
+            Assert.That(new List<KeyValuePair<string, Fix64>>(advOn), Is.EqualTo(new List<KeyValuePair<string, Fix64>>(advOff)));
+            Assert.That(new List<KeyValuePair<string, int>>(mixOn), Is.EqualTo(new List<KeyValuePair<string, int>>(mixOff)));
         }
 
         /// <summary>K1 4: WithOrders and the opening and main plans of AiVariety (each of the four openings forced) carry Water's factor.</summary>

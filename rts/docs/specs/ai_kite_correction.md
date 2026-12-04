@@ -61,7 +61,7 @@ Why a faction-plan key and not a root key:
 The faction plan is the place that `scout_unit`, `drop_off_building` and `support_units` already use for optional per-faction behaviour.
 
 The loader rejects the key, with an error naming `predictor_kite_factor`, when any of these holds:
-- `predictor_model` is `sim` (the correction exists only in the formula);
+- (Changed by P-009, 4 Dec 2026: `predictor_model` `sim` no longer rejects the key. It is accepted and ignored under the sim model, which plays the fight out, so one faction plan block can be shared between formula and sim profiles. The range 0 to 1 is checked under both models.)
 - `use_predictor_mix` is false (nothing would read it);
 - `use_unit_control` is false (the AI does not kite, so there is no rule to believe).
 

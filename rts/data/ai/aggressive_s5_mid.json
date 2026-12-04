@@ -874,7 +874,7 @@
       ],
       // Planetary Cycle IDs, most wanted first (the AI never casts with use_casts false; the order is the water plan's). Unit: cycle IDs. Range: every cycle in rts/data/cycles exactly once. Source: PLACEHOLDER.
       "cycle_preference": ["core_surge", "quake", "windstorm"],
-      // Predictor mix only: share of damage per second a unit deals to an enemy that kites it under rule D.6.2 (kite_min_range_gap_tiles, kite_speed_ratio_min). Unit: fraction. Range: 0 to 1 (absent or 1 = off). Source: P-009 option A (approved 4 Dec 2026; value from rts/docs/specs/ai_kite_correction.md 2.5); placeholder.
+      // Predictor mix only: share of damage per second a unit deals to an enemy that kites it under rule D.6.2 (kite_min_range_gap_tiles, kite_speed_ratio_min). Unit: fraction. Range: 0 to 1 (absent or 1 = off). Ignored when predictor_model is sim; accepted so one faction plan block can be shared between formula and sim profiles. Source: P-009 option A (approved 4 Dec 2026; value from rts/docs/specs/ai_kite_correction.md 2.5); placeholder.
       "predictor_kite_factor": 0.4
     },
     "fire": {
@@ -1011,7 +1011,7 @@
       ],
       // Planetary Cycle IDs, most wanted first (as the Earth plan). Unit: cycle IDs. Range: every cycle in rts/data/cycles exactly once. Source: PLACEHOLDER.
       "cycle_preference": ["core_surge", "quake", "windstorm"],
-      // Predictor mix only: share of damage per second a unit deals to an enemy that kites it under rule D.6.2 (kite_min_range_gap_tiles, kite_speed_ratio_min). Unit: fraction. Range: 0 to 1 (absent or 1 = off). Source: P-009 option A (approved 4 Dec 2026; value from rts/docs/specs/ai_kite_correction.md 2.5); placeholder.
+      // Predictor mix only: share of damage per second a unit deals to an enemy that kites it under rule D.6.2 (kite_min_range_gap_tiles, kite_speed_ratio_min). Unit: fraction. Range: 0 to 1 (absent or 1 = off). Ignored when predictor_model is sim; accepted so one faction plan block can be shared between formula and sim profiles. Source: P-009 option A (approved 4 Dec 2026; value from rts/docs/specs/ai_kite_correction.md 2.5); placeholder.
       "predictor_kite_factor": 0.4
     }
   }

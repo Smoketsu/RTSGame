@@ -411,7 +411,7 @@ namespace Rts.Ai
         /// <summary>Rule SU's need (ai_mechanic_use.md M2.1b): per support unit ID, the enemy movement layers of which at least one sighted army type must be on before the unit is wanted; ordinal ID order. Unit: unit ID to layers. Range: keys a subset of <see cref="SupportUnits"/>; each list 0 to 3 distinct layers; a missing key or an empty list = always needed.</summary>
         public SortedDictionary<string, IReadOnlyList<MovementLayer>> SupportNeeds { get; }
 
-        /// <summary>Predictor mix only (ai_kite_correction.md): share of damage per second a unit deals to an enemy that kites it under rule D.6.2. Unit: fraction. Range: 0 to 1; 1 = off (key absent).</summary>
+        /// <summary>Predictor mix only (ai_kite_correction.md): share of damage per second a unit deals to an enemy that kites it under rule D.6.2. Unit: fraction. Range: 0 to 1; 1 = off (key absent). Ignored when predictor_model is sim; accepted so one faction plan block can be shared between formula and sim profiles, P-009.</summary>
         public Fix64 PredictorKiteFactor { get; }
 
         /// <summary>Ability rules of this plan (ai_earth_abilities.md 1.2). Range: null (the plan uses no ability rule) or an object with at least one member.</summary>
@@ -1597,10 +1597,7 @@ namespace Rts.Ai
                 {
                     // The key's node, for the error position.
                     JsonValue kiteNode = pair.Value.Require("predictor_kite_factor");
-                    if (root.Require("predictor_model").AsString() == "sim")
-                    {
-                        throw kiteNode.Fail("predictor_kite_factor needs predictor_model formula");
-                    }
+                    // predictor_model sim is not rejected (P-009): the key is ignored under sim and accepted so one plan block can be shared between formula and sim profiles.
                     if (!root.RequireBool("use_predictor_mix"))
                     {
                         throw kiteNode.Fail("predictor_kite_factor needs use_predictor_mix");
