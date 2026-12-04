@@ -1,0 +1,31 @@
+chunk 1/24 prototype_1v1 fire_vs_fire 1/24
+chunk 2/24 prototype_1v1 fire_vs_fire 3/24
+chunk 3/24 prototype_1v1 fire_vs_fire 2/24
+chunk 4/24 prototype_1v1 fire_vs_fire 4/24
+chunk 5/24 prototype_1v1 fire_vs_fire 5/24
+chunk 6/24 prototype_1v1 fire_vs_fire 6/24
+chunk 7/24 prototype_1v1 fire_vs_fire 7/24
+chunk 8/24 prototype_1v1 fire_vs_fire 8/24
+chunk 9/24 prototype_1v1 fire_vs_fire 11/24
+chunk 10/24 prototype_1v1 fire_vs_fire 9/24
+chunk 11/24 prototype_1v1 fire_vs_fire 10/24
+chunk 12/24 prototype_1v1 fire_vs_fire 12/24
+chunk 13/24 prototype_1v1 fire_vs_fire 16/24
+chunk 14/24 prototype_1v1 fire_vs_fire 14/24
+chunk 15/24 prototype_1v1 fire_vs_fire 15/24
+chunk 16/24 prototype_1v1 fire_vs_fire 13/24
+chunk 17/24 prototype_1v1 fire_vs_fire 17/24
+chunk 18/24 prototype_1v1 fire_vs_fire 18/24
+chunk 19/24 prototype_1v1 fire_vs_fire 19/24
+chunk 20/24 prototype_1v1 fire_vs_fire 23/24
+chunk 21/24 prototype_1v1 fire_vs_fire 20/24
+chunk 22/24 prototype_1v1 fire_vs_fire 21/24
+chunk 23/24 prototype_1v1 fire_vs_fire 22/24
+chunk 24/24 prototype_1v1 fire_vs_fire 24/24
+elapsed 0.1 s
+CHECK balance_use FAIL 7 of 26 items below 0.100: fire/fire.obsidian_gate 0.000, fire/fire.obsidian_wall 0.000, fire/fire.pyroclast 0.000, fire/fire.pyroclast_plans 0.000, fire/wall 0.000, fire/gate 0.000, fire/hq_last_stand 0.000
+CHECK balance_predictor FAIL accuracy=0.693 correct=531 decided=766 bar=0.850
+CHECK balance_unspent FAIL over bars common=400 rare=150: fire@300s common=355 rare=180, fire@600s common=35 rare=200, fire@900s common=45 rare=540
+CHECK balance_openings PASS openings judged=3 all within 0.100 to 0.900 of distinct mirror games (at least 10)
+BALANCE profile=aggressive_s5 games=24 decided=24 distinct=24 checks_passed=1 of=4
+elapsed 317.3 s

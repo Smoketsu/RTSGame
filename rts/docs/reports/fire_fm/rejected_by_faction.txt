@@ -1,0 +1,4 @@
+fire_vs_skai {'skai': {'tile_blocked': 3, 'tile_occupied': 1, 'field_depleted': 29}, 'fire': {'field_depleted': 6, 'tile_occupied': 1, 'tile_blocked': 1}}
+fire_vs_water {'water': {'tile_blocked': 3, 'tile_occupied': 3}, 'fire': {'tile_occupied': 2, 'tile_blocked': 1}}
+earth_vs_fire {'fire': {'tile_blocked': 7, 'tile_occupied': 1}, 'earth': {'tile_blocked': 3}}
+fire_vs_fire {'fire': {'field_depleted': 141, 'tile_blocked': 6}}
