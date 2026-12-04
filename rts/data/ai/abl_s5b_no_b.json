@@ -434,6 +434,8 @@
         { "structure": "skai.roost", "count": 1, "at_supply_used": 0 },
         { "structure": "skai.roost", "count": 2, "at_supply_used": 6 },
         { "structure": "skai.windspire", "count": 1, "at_supply_used": 10 },
+        // P-009 E-lite plus F (approved 4 Dec 2026): one tower, kept once supply used reaches 12, before the first step above 12. Unit: structure ID, structures (1), supply (12). Source: P-009 section 6.3 and 6.6; placeholder.
+        { "structure": "skai.perch_tower", "count": 1, "at_supply_used": 12 },
         { "structure": "skai.roost", "count": 3, "at_supply_used": 14 }
       ],
       // Army mix as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: Factions / Skai Riders / Unit concepts; placeholder (the Roc Rider costs rare: rule P buys it only while rare is in the bank, skirmish_ai_v2.md Q4).
@@ -461,6 +463,8 @@
             { "structure": "skai.roost", "count": 1, "at_supply_used": 0 },
             { "structure": "skai.roost", "count": 2, "at_supply_used": 6 },
             { "structure": "skai.windspire", "count": 1, "at_supply_used": 10 },
+            // P-009 E-lite plus F (approved 4 Dec 2026): one tower, kept once supply used reaches 12, before the first step above 12. Unit: structure ID, structures (1), supply (12). Source: P-009 section 6.3 and 6.6; placeholder.
+            { "structure": "skai.perch_tower", "count": 1, "at_supply_used": 12 },
             { "structure": "skai.roost", "count": 3, "at_supply_used": 14 }
           ],
           // Army mix until handover_seconds, as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: skirmish_ai_v4_rl.md L.5; placeholder.
@@ -487,6 +491,8 @@
             { "structure": "skai.roost", "count": 1, "at_supply_used": 0 },
             { "structure": "skai.roost", "count": 2, "at_supply_used": 5 },
             { "structure": "skai.roost", "count": 3, "at_supply_used": 8 },
+            // P-009 E-lite plus F (approved 4 Dec 2026): one tower, kept once supply used reaches 12, before the first step above 12. Unit: structure ID, structures (1), supply (12). Source: P-009 section 6.3 and 6.6; placeholder.
+            { "structure": "skai.perch_tower", "count": 1, "at_supply_used": 12 },
             { "structure": "skai.windspire", "count": 1, "at_supply_used": 16 }
           ],
           // Army mix until handover_seconds, as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: skirmish_ai_v4_rl.md L-R; placeholder.
@@ -512,7 +518,9 @@
           "build_order": [
             { "structure": "skai.roost", "count": 1, "at_supply_used": 0 },
             { "structure": "skai.windspire", "count": 1, "at_supply_used": 10 },
-            { "structure": "skai.roost", "count": 2, "at_supply_used": 12 }
+            { "structure": "skai.roost", "count": 2, "at_supply_used": 12 },
+            // P-009 E-lite plus F (approved 4 Dec 2026): one tower, kept once supply used reaches 12, before the first step above 12. Unit: structure ID, structures (1), supply (12). Source: P-009 section 6.3 and 6.6; placeholder.
+            { "structure": "skai.perch_tower", "count": 1, "at_supply_used": 12 }
           ],
           // Army mix until handover_seconds, as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: skirmish_ai_v4_rl.md L.5; placeholder.
           "composition": { "skai.talon_archer": 30, "skai.windrunner": 20, "skai.roc_rider": 10 },
@@ -538,6 +546,8 @@
             { "structure": "skai.roost", "count": 1, "at_supply_used": 0 },
             { "structure": "skai.roost", "count": 2, "at_supply_used": 6 },
             { "structure": "skai.storm_spire", "count": 1, "at_supply_used": 12 },
+            // P-009 E-lite plus F (approved 4 Dec 2026): one tower, kept once supply used reaches 12, before the first step above 12. Unit: structure ID, structures (1), supply (12). Source: P-009 section 6.3 and 6.6; placeholder.
+            { "structure": "skai.perch_tower", "count": 1, "at_supply_used": 12 },
             { "structure": "skai.windspire", "count": 1, "at_supply_used": 14 }
           ],
           // Army mix until handover_seconds, as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: skirmish_ai_v4_rl.md L.5; placeholder.
@@ -571,6 +581,8 @@
         { "structure": "water.tidepool", "count": 1, "at_supply_used": 0 },
         { "structure": "water.tidepool", "count": 2, "at_supply_used": 6 },
         { "structure": "water.shell_forge", "count": 1, "at_supply_used": 10 },
+        // P-009 E-lite plus F (approved 4 Dec 2026): one tower, kept once supply used reaches 12, before the first step above 12. Unit: structure ID, structures (1), supply (12). Source: P-009 section 6.3 and 6.6; placeholder.
+        { "structure": "water.coral_turret", "count": 1, "at_supply_used": 12 },
         { "structure": "water.tidepool", "count": 3, "at_supply_used": 14 }
       ],
       // Army mix as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: Factions / Water faction / Unit concepts; water.reef_runner 30 from rts/docs/specs/ai_reef_runner_defence.md section 3 (equal to the Pummeler's weight in the standard mix); placeholder (the Ink Lobber costs rare: rule P buys it only while rare is in the bank, skirmish_ai_v2.md Q4).
@@ -598,6 +610,8 @@
             { "structure": "water.tidepool", "count": 1, "at_supply_used": 0 },
             { "structure": "water.tidepool", "count": 2, "at_supply_used": 6 },
             { "structure": "water.shell_forge", "count": 1, "at_supply_used": 10 },
+            // P-009 E-lite plus F (approved 4 Dec 2026): one tower, kept once supply used reaches 12, before the first step above 12. Unit: structure ID, structures (1), supply (12). Source: P-009 section 6.3 and 6.6; placeholder.
+            { "structure": "water.coral_turret", "count": 1, "at_supply_used": 12 },
             { "structure": "water.tidepool", "count": 3, "at_supply_used": 14 }
           ],
           // Army mix until handover_seconds, as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: skirmish_ai_v4_rl.md L.5; water.reef_runner 30 from rts/docs/specs/ai_reef_runner_defence.md section 3 (equal to the Pummeler's weight in the standard mix); placeholder.
@@ -624,6 +638,8 @@
             { "structure": "water.tidepool", "count": 1, "at_supply_used": 0 },
             { "structure": "water.tidepool", "count": 2, "at_supply_used": 5 },
             { "structure": "water.tidepool", "count": 3, "at_supply_used": 8 },
+            // P-009 E-lite plus F (approved 4 Dec 2026): one tower, kept once supply used reaches 12, before the first step above 12. Unit: structure ID, structures (1), supply (12). Source: P-009 section 6.3 and 6.6; placeholder.
+            { "structure": "water.coral_turret", "count": 1, "at_supply_used": 12 },
             { "structure": "water.shell_forge", "count": 1, "at_supply_used": 16 }
           ],
           // Army mix until handover_seconds, as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: skirmish_ai_v4_rl.md L-R; water.reef_runner 30 from rts/docs/specs/ai_reef_runner_defence.md section 3 (equal to the Pummeler's weight in the standard mix); placeholder.
@@ -649,7 +665,9 @@
           "build_order": [
             { "structure": "water.tidepool", "count": 1, "at_supply_used": 0 },
             { "structure": "water.shell_forge", "count": 1, "at_supply_used": 10 },
-            { "structure": "water.tidepool", "count": 2, "at_supply_used": 12 }
+            { "structure": "water.tidepool", "count": 2, "at_supply_used": 12 },
+            // P-009 E-lite plus F (approved 4 Dec 2026): one tower, kept once supply used reaches 12, before the first step above 12. Unit: structure ID, structures (1), supply (12). Source: P-009 section 6.3 and 6.6; placeholder.
+            { "structure": "water.coral_turret", "count": 1, "at_supply_used": 12 }
           ],
           // Army mix until handover_seconds, as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: skirmish_ai_v4_rl.md L.5; water.reef_runner 30 from rts/docs/specs/ai_reef_runner_defence.md section 3 (equal to the Pummeler's weight in the standard mix); placeholder.
           "composition": { "water.grasper": 20, "water.shellback": 20, "water.ink_lobber": 10, "water.spoutling": 10, "water.reef_runner": 30 },
@@ -675,6 +693,8 @@
             { "structure": "water.tidepool", "count": 1, "at_supply_used": 0 },
             { "structure": "water.shell_forge", "count": 1, "at_supply_used": 6 },
             { "structure": "water.reef_workshop", "count": 1, "at_supply_used": 12 },
+            // P-009 E-lite plus F (approved 4 Dec 2026): one tower, kept once supply used reaches 12, before the first step above 12. Unit: structure ID, structures (1), supply (12). Source: P-009 section 6.3 and 6.6; placeholder.
+            { "structure": "water.coral_turret", "count": 1, "at_supply_used": 12 },
             { "structure": "water.tidepool", "count": 2, "at_supply_used": 16 }
           ],
           // Army mix until handover_seconds, as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: skirmish_ai_v4_rl.md L.5; water.reef_runner 30 from rts/docs/specs/ai_reef_runner_defence.md section 3 (equal to the Pummeler's weight in the standard mix); placeholder.
@@ -692,7 +712,9 @@
         }
       ],
       // Planetary Cycle IDs, most wanted first; the AI picks the first one that may start next when its team holds the Core. Unit: cycle IDs. Range: every cycle in rts/data/cycles exactly once. Source: Win condition and twists / Planetary Cycles; PLACEHOLDER.
-      "cycle_preference": ["core_surge", "quake", "windstorm"]
+      "cycle_preference": ["core_surge", "quake", "windstorm"],
+      // Predictor mix only: share of damage per second a unit deals to an enemy that kites it under rule D.6.2 (kite_min_range_gap_tiles, kite_speed_ratio_min). Unit: fraction. Range: 0 to 1 (absent or 1 = off). Source: P-009 option A (approved 4 Dec 2026; value from rts/docs/specs/ai_kite_correction.md 2.5); placeholder.
+      "predictor_kite_factor": 0.4
     }
   }
 }

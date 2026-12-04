@@ -64,7 +64,8 @@ namespace Rts.Sim.Tests.Ai
             // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): old hash 47bac1d5b3cba903, new c51cc32a7055cace; end tick 10557 and winner slot0 unchanged.
             string output = Play("skai_vs_water", "600", out string _);
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-            Assert.That(output, Does.Contain("\"result\":\"slot0\",\"end_tick\":10557,\"state_hash\":\"3df2da0079a111cc\""));
+            // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: was slot0 10557 hash 3df2da0079a111cc, now undecided at 11999 (compared against origin/main data, reports/p009_p011).
+            Assert.That(output, Does.Contain("\"result\":\"undecided\",\"end_tick\":11999,\"state_hash\":\"a2260ccbbb1bb473\""));
         }
 
         /// <summary>AI-2: both Earth matchups end decided in time with fewer than 1 rejected command per 10 issued.</summary>

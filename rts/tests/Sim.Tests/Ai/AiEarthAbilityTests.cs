@@ -303,8 +303,8 @@ namespace Rts.Sim.Tests.Ai
             }
             AiAbilityPlan abilities = Shipped.RequireFaction("earth").Abilities!;
             Assert.That(abilities.Casters.Keys, Is.EqualTo(new[] { "earth.guardian" }));
-            Assert.That(abilities.Casters["earth.guardian"].PerArmySupply, Is.EqualTo(16));
-            Assert.That(abilities.Casters["earth.guardian"].Max, Is.EqualTo(2));
+            Assert.That(abilities.Casters["earth.guardian"].PerArmySupply, Is.EqualTo(32));
+            Assert.That(abilities.Casters["earth.guardian"].Max, Is.EqualTo(1));
             Assert.That(abilities.Casters["earth.guardian"].Needs, Is.EqualTo(new[] { MovementLayer.Ground, MovementLayer.Water }));
             Assert.That(abilities.Grounding!.MinAirSupply, Is.EqualTo(3));
             Assert.That(abilities.Grounding.MaxCommandsPerThink, Is.EqualTo(4));
@@ -654,9 +654,11 @@ namespace Rts.Sim.Tests.Ai
                 "\"use_tech_on_demand\": true", "\"use_tech_on_demand\": false",
                 "\"use_rare_priority\": true", "\"use_rare_priority\": false",
                 "\"use_predictor_mix\": true", "\"use_predictor_mix\": false",
+                // The kite factor (P-009) needs the predictor mix, so it goes off with it (1 = off).
+                "\"predictor_kite_factor\": 0.4", "\"predictor_kite_factor\": 1",
                 "\n      \"composition\": { \"earth.bruiser\": 55, \"earth.sentinel\": 5, \"earth.lancer\": 5, \"earth.guardian\": 0, \"earth.siege_beast\": 0 },",
                 "\n      \"composition\": { \"earth.bruiser\": 50, \"earth.sentinel\": 0, \"earth.lancer\": 50, \"earth.guardian\": 0, \"earth.siege_beast\": 0 },",
-                "\"max\": 2,", "\"max\": 0,",
+                "\"max\": 1,", "\"max\": 0,",
             };
             pairs.AddRange(oldNewPairs);
             // Index of the old text of the pair being applied. Range: even numbers from 0.
@@ -1058,7 +1060,7 @@ namespace Rts.Sim.Tests.Ai
         public void A5_1_OpeningsLoadAndAreDrawn()
         {
             AiFactionPlan plan = Shipped.RequireFaction("earth");
-            Assert.That(plan.Openings.Select(o => o.Id + "=" + o.Weight), Is.EqualTo(new[] { "earth_standard=40", "earth_guardian_line=30", "earth_siege=30" }));
+            Assert.That(plan.Openings.Select(o => o.Id + "=" + o.Weight), Is.EqualTo(new[] { "earth_standard=70", "earth_guardian_line=0", "earth_siege=30" }));
             // Expected rows: composition (Bruiser, Sentinel, Lancer, Guardian, Siege Beast), handover, expand, early, attack army, attack minimum.
             int[][] rows = { new[] { 55, 5, 5, 0, 0, 300, 240, 0, 8, 14 }, new[] { 50, 5, 10, 10, 0, 420, 240, 0, 12, 18 }, new[] { 45, 5, 10, 0, 10, 480, 240, 0, 16, 24 } };
             string[] units = { "earth.bruiser", "earth.sentinel", "earth.lancer", "earth.guardian", "earth.siege_beast" };
@@ -1077,9 +1079,9 @@ namespace Rts.Sim.Tests.Ai
             }
             // Build orders as (structure, count, supply) text.
             Func<AiOpening, string> order = o => string.Join(";", o.BuildOrder.Select(s => s.StructureId + "," + s.Count + "," + s.AtSupplyUsed));
-            Assert.That(order(plan.Openings[0]), Is.EqualTo("earth.forge_ring,1,0;earth.column_cluster,1,6;earth.forge_ring,2,12;earth.column_cluster,2,16"));
+            Assert.That(order(plan.Openings[0]), Is.EqualTo("earth.forge_ring,1,0;earth.column_cluster,1,6;earth.forge_ring,2,12;earth.gravity_spire,1,12;earth.column_cluster,2,16"));
             Assert.That(order(plan.Openings[1]), Is.EqualTo(order(plan.Openings[0])));
-            Assert.That(order(plan.Openings[2]), Is.EqualTo("earth.forge_ring,1,0;earth.column_cluster,1,6;earth.forge_ring,2,12;earth.resonance_vault,1,16;earth.column_cluster,2,18"));
+            Assert.That(order(plan.Openings[2]), Is.EqualTo("earth.forge_ring,1,0;earth.column_cluster,1,6;earth.forge_ring,2,12;earth.gravity_spire,1,12;earth.resonance_vault,1,16;earth.column_cluster,2,18"));
             // Openings drawn over seeds 1 to 48.
             SortedSet<string> drawn = new SortedSet<string>(StringComparer.Ordinal);
             // Seed. Range: 1 to 48.
@@ -1087,7 +1089,7 @@ namespace Rts.Sim.Tests.Ai
             {
                 drawn.Add(AiVariety.Create(Shipped, plan, seed, 20).OpeningId);
             }
-            Assert.That(drawn, Is.EqualTo(new[] { "earth_guardian_line", "earth_siege", "earth_standard" }));
+            Assert.That(drawn, Is.EqualTo(new[] { "earth_siege", "earth_standard" }), "earth_guardian_line has weight 0 (P-011) and is never drawn");
         }
 
         /// <summary>Plays an earth_vs_water game (seed 20261026, both sides aggressive_s5, the Earth side with <paramref name="opening"/> forced) with a summary observer, for <paramref name="seconds"/> seconds.</summary>
@@ -1125,9 +1127,11 @@ namespace Rts.Sim.Tests.Ai
         private static readonly string[][] EarthPins =
         {
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-            new[] { "earth_vs_skai", "f148a20c145db52a", "10834", "509253faa4c144e6" },
+            // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: old hash f148a20c145db52a, end tick 10834, signature 509253faa4c144e6, winner slot 1; new end tick 8745, winner slot 1 (compared against origin/main data, reports/p009_p011).
+            new[] { "earth_vs_skai", "a44f96a1a0ddb9a0", "8745", "af4d8754d77f1ded" },
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-            new[] { "earth_vs_water", "8433f5d4c0a4f268", "12934", "f295310adc06d55e" },
+            // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: old hash 8433f5d4c0a4f268, end tick 12934, signature f295310adc06d55e, winner slot 1; new end tick 10599, winner slot 1 (compared against origin/main data, reports/p009_p011).
+            new[] { "earth_vs_water", "a317eeb2a5bca676", "10599", "14d911ca277b4c7e" },
         };
 
         /// <summary>A5-4: the traced earth_vs_skai and earth_vs_water games (seed 20261026, 2400 s) keep the hash, end tick and play signature recorded after A5. These games moved on purpose with ai_earth_abilities.md (Raise Ground, recasting, casters, openings).</summary>

@@ -117,6 +117,10 @@ namespace Rts.Sim.Tests.Ai
             AiProfile candidate = Profile(Candidate);
             Assert.That(candidate.Factions[Water].PredictorKiteFactor, Is.EqualTo(Fix64.Parse("0.4")));
             Assert.That(candidate.Factions["skai"].PredictorKiteFactor, Is.EqualTo(Fix64.One));
+            // P-009 moved the kite factor into the shipped profile, so the candidate is now a duplicate of aggressive_s5 (apart from id and $doc) kept for its recorded history: Earth and Fire carry 0.4 in both.
+            Assert.That(candidate.Factions["earth"].PredictorKiteFactor, Is.EqualTo(Fix64.Parse("0.4")));
+            Assert.That(candidate.Factions["fire"].PredictorKiteFactor, Is.EqualTo(Fix64.Parse("0.4")));
+            Assert.That(Profile(Baseline).Factions[Water].PredictorKiteFactor, Is.EqualTo(Fix64.Parse("0.4")));
             // Leaves of both trees by path.
             // Leaves of the baseline profile: path to text. Unit: none. Range: one entry per leaf.
             SortedDictionary<string, string> a = new SortedDictionary<string, string>(StringComparer.Ordinal);
@@ -134,45 +138,52 @@ namespace Rts.Sim.Tests.Ai
             }
         }
 
-        /// <summary>K1 2: every shipped profile but the candidate holds the factor 1 in every plan.</summary>
+        /// <summary>K1 2: every shipped profile holds the factor 1 in every plan, except aggressive_s5 and the six candidates that equal it apart from their named lines (P-009: Earth, Fire and Water 0.4, Skai 1).</summary>
         [Test]
         public void K1_OldProfilesAreOff()
         {
+            // Profiles that carry the P-009 factor: aggressive_s5 and the candidates built from it. Range: shipped profile IDs.
+            HashSet<string> carrying = new HashSet<string> { Baseline, Candidate, "aggressive_s5_e", "aggressive_s5_mid", "aggressive_s5_s", "aggressive_s5_fp2", "aggressive_s5_rr" };
             // A shipped profile: its ID and parsed JSON tree. Unit: none. Range: each shipped profile once.
             foreach (KeyValuePair<string, JsonValue> pair in Data.AiProfiles)
             {
-                if (pair.Key == Candidate)
-                {
-                    continue;
-                }
                 // One faction plan of the profile: its faction ID and plan. Unit: none. Range: each faction of the profile once.
                 foreach (KeyValuePair<string, AiFactionPlan> plan in Profile(pair.Key).Factions)
                 {
-                    Assert.That(plan.Value.PredictorKiteFactor, Is.EqualTo(Fix64.One), pair.Key + "/" + plan.Key);
+                    // The factor the plan must hold. Unit: fraction. Range: 0.4 or 1 (1 = off).
+                    // abl_s5b_no_b follows aggressive_s5 in its Skai and Water plans only (Bq1_OffIsIdentical), so only its Water plan carries the factor.
+                    bool holds = pair.Key == "abl_s5b_no_b" ? plan.Key == "water" : carrying.Contains(pair.Key) && plan.Key != "skai";
+                    Fix64 expected = holds ? Fix64.Parse("0.4") : Fix64.One;
+                    Assert.That(plan.Value.PredictorKiteFactor, Is.EqualTo(expected), pair.Key + "/" + plan.Key);
                 }
             }
         }
 
-        /// <summary>K1 3: factor 1.5, factor -0.1, predictor_model sim, use_predictor_mix false and use_unit_control false each fail to load with a message naming the key.</summary>
+        /// <summary>P-009: predictor_model sim accepts predictor_kite_factor (range still checked), and the key then changes nothing: the predictor mix on the traced view is identical with the key at 0.4 and at 1.</summary>
         [Test]
-        public void K1_LoaderErrors()
+        public void K1_SimModelAcceptsAndIgnoresTheKey()
         {
-            // Each edit as old text and new text.
-            (string Old, string New)[] edits =
-            {
-                ("\"predictor_kite_factor\": 0.4", "\"predictor_kite_factor\": 1.5"),
-                ("\"predictor_kite_factor\": 0.4", "\"predictor_kite_factor\": -0.1"),
-                ("\"predictor_model\": \"formula\"", "\"predictor_model\": \"sim\""),
-                ("\"use_predictor_mix\": true", "\"use_predictor_mix\": false"),
-                ("\"use_unit_control\": true", "\"use_unit_control\": false"),
-            };
-            // The text to find in the candidate file (oldText) and its replacement (newText). Unit: text. Range: an entry of edits.
-            foreach ((string oldText, string newText) in edits)
-            {
-                // The loader error raised for this edit. Unit: none (object). Range: a DataValidationException.
-                DataValidationException error = Expect.Throws<DataValidationException>(() => Edited(oldText, newText));
-                Assert.That(error.Message, Does.Contain("predictor_kite_factor"), newText);
-            }
+            // Sim-model text edit of the candidate. Unit: text. Range: the model line of the candidate.
+            const string formulaLine = "\"predictor_model\": \"formula\"";
+            // The candidate under the sim model with its key at 0.4, and with the key at 1 (as absent). Unit: none (objects).
+            AiProfile simOn = Edited(formulaLine, "\"predictor_model\": \"sim\"");
+            AiProfile simOff = AiProfile.Parse(CandidateText.Replace(formulaLine, "\"predictor_model\": \"sim\"").Replace("\"predictor_kite_factor\": 0.4", "\"predictor_kite_factor\": 1"), "ai/" + Candidate + ".json", Data.Content);
+            Assert.That(simOn.PredictorModel, Is.EqualTo(PredictorModel.Sim));
+            Assert.That(simOn.Factions[Water].PredictorKiteFactor, Is.EqualTo(Fix64.Parse("0.4")));
+            // The range check still applies under sim.
+            DataValidationException range = Expect.Throws<DataValidationException>(() => AiProfile.Parse(CandidateText.Replace(formulaLine, "\"predictor_model\": \"sim\"").Replace("\"predictor_kite_factor\": 0.4", "\"predictor_kite_factor\": 1.5"), "ai/" + Candidate + ".json", Data.Content));
+            Assert.That(range.Message, Does.Contain("predictor_kite_factor"));
+            // Traced view and the believed enemy model, with the sim rules the sim predictor needs. Unit: none (objects).
+            (AiWorldView view, AiMemory memory) = TracedSituation();
+            memory.FightSimRules = FightSimRules.Build(Data.Content, Data.Tuning);
+            // Advantages by pool unit with the key at 0.4 and at 1. Unit: ratio. Range: 0 to predictor_max_advantage.
+            SortedDictionary<string, Fix64> advOn = new SortedDictionary<string, Fix64>(StringComparer.Ordinal);
+            SortedDictionary<string, Fix64> advOff = new SortedDictionary<string, Fix64>(StringComparer.Ordinal);
+            SortedDictionary<string, int> mixOn = AiCounter.PredictorMix(view, simOn, simOn.Factions[Water], memory, advOn);
+            SortedDictionary<string, int> mixOff = AiCounter.PredictorMix(view, simOff, simOff.Factions[Water], memory, advOff);
+            Assert.That(advOn.Count, Is.GreaterThan(0));
+            Assert.That(new List<KeyValuePair<string, Fix64>>(advOn), Is.EqualTo(new List<KeyValuePair<string, Fix64>>(advOff)));
+            Assert.That(new List<KeyValuePair<string, int>>(mixOn), Is.EqualTo(new List<KeyValuePair<string, int>>(mixOff)));
         }
 
         /// <summary>K1 4: WithOrders and the opening and main plans of AiVariety (each of the four openings forced) carry Water's factor.</summary>
@@ -408,7 +419,8 @@ namespace Rts.Sim.Tests.Ai
             GameRecord baselineWater = GameRunner.PlayLadder(Data, "prototype_1v1", "skai_vs_water", 0, BaseSeed, Baseline, Candidate, 600, true, 0UL, null, new SummaryObserver(30, new[] { 300 }));
             Assert.That(candidateWater.Slot1Profile, Is.EqualTo(Candidate));
             Assert.That(baselineWater.Slot1Profile, Is.EqualTo(Baseline));
-            Assert.That(candidateWater.StateHash, Is.Not.EqualTo(baselineWater.StateHash));
+            // P-009 moved the kite factor into aggressive_s5, so baseline and candidate now carry the same Water plan and the two games are the same game (the hash holds no profile ID): the new fact is equality, where before the kite made them differ.
+            Assert.That(candidateWater.StateHash, Is.EqualTo(baselineWater.StateHash));
         }
     }
 }

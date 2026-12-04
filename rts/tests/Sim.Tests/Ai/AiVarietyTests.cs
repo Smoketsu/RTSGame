@@ -29,17 +29,18 @@ namespace Rts.Sim.Tests.Ai
         /// Re-pinned for field saturation (specs/field_saturation.md): gather slot keys in the tuning digest, `GatherQueuedTick` in the unit hash. Old end tick 15462, hash e5c323f688131dd0 and signature fde24604c8dc84e6; new end tick 18387, hash d80614bed80cb693 and signature 7e3f96d9dc4ee256; the winner is slot 0 (decided). Re-pinned again for the slot queue tie-break (`GatherSlotGrants` hashed after `GatherQueuedTick`): old end tick 18387, hash d80614bed80cb693, signature 7e3f96d9dc4ee256; new end tick 16970, hash bafa3116842bfd89, signature 0295b11cf769ce58; winner still slot 0.
         /// Re-pinned for research and unlocks (specs/research_and_unlocks.md R1.9): the Skai mix names the Stormcaller, which now needs research the AI never does. Old end tick 16970, hash bafa3116842bfd89, signature 0295b11cf769ce58; new end tick 14986, hash 114f8276fd673c83, signature 4c225c548f969261; the winner is still slot 0.
         /// </summary>
-        private const int S3SelfTraceEndTick = 14986;
+        private const int S3SelfTraceEndTick = 15972;
 
         /// <summary>The state hash that goes with <see cref="S3SelfTraceEndTick"/>, as 16 lower-case hex digits. Re-pinned for the rally state, now always hashed per unit (specs/interface_support.md I5.4, determinism review of I1 to I5): hash only, the game is otherwise identical. Old value 114f8276fd673c83; the end tick and the play signature are unchanged. Re-pinned for roster_numbers_1 (Reef Runner max_health 60 to 66 changes the content digest): old hash 4d71b4da89d3db91; end tick 14986 and signature unchanged.</summary>
         // Re-pinned for roster_numbers_2 (Shellback build 28 to 20 s, Spoutling damage 5 to 10 and health 70 to 90): old hash f441e8708886d80c; the end tick (14986), the play signature and the winner (slot 0) are unchanged.
         // Re-pinned for Earth E1 (Earth data and earth.json change the content digest, air_damage_multiplier is in the weapon digest, the incoming-hook count is in the state hash): old hash d878ce3acddac59a; the end tick (14986), the play signature and the winner (slot 0) are unchanged.
         // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): old hash c57fe2624e9285c9; the end tick (14986), the play signature and the winner (slot 0) are unchanged.
         // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-        private const string S3SelfTraceHash = "569522ed885cf304";
+        // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): aggressive_s3 (not edited, only towers changed): was end tick 14986 hash 569522ed885cf304 signature 4c225c548f969261, now end tick 15972 (winner slot 0 unchanged) hash 58bec521e0fc27c8 signature 732312b2e8ad5d86 (compared against origin/main data, reports/p009_p011).
+        private const string S3SelfTraceHash = "58bec521e0fc27c8";
 
         /// <summary>The play signature (hash of every AI command) of the same game, as 16 lower-case hex digits.</summary>
-        private const string S3SelfTraceSignature = "4c225c548f969261";
+        private const string S3SelfTraceSignature = "732312b2e8ad5d86";
 
         /// <summary>Player slot 0 (Skai in the greybox scenarios).</summary>
         private static readonly PlayerId P0 = new PlayerId(0);

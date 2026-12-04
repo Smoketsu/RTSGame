@@ -884,7 +884,8 @@ namespace Rts.Sim.Tests.Ai
         // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): old hash 0x293ee3d4fbaaab81; OUTCOME winner=1 tick=5850 does not move.
         // Re-pinned for Earth E1: old hash 0x94a98279b5b8d5c6 (same reasons as the other Earth E1 pins); OUTCOME winner=1 tick=5850 does not move.
         // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-        private const ulong V2ReferenceHash = 0xe1bd6c464d92d206UL;
+        // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): hash only; OUTCOME winner=1 tick=5850 unchanged, old value 0xe1bd6c464d92d206 (compared against origin/main data, reports/p009_p011).
+        private const ulong V2ReferenceHash = 0xe9743f633aed49b5UL;
 
         /// <summary>A-11 (skirmish_ai_v3.md A.5): the harness run of the exit script still prints the pinned v2 reference hash, so profile switches added later cannot change today's behaviour.</summary>
         [Test]
@@ -925,7 +926,8 @@ namespace Rts.Sim.Tests.Ai
         // Re-pinned for Earth E1 (Earth data and earth.json change the content digest, air_damage_multiplier is in the weapon digest, the incoming-hit hook count is in the state hash): old hash f2176c63a13a133e; the end tick (20401) and the winner (slot 1) do not move.
         // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): old hash a4faa226994138a9; the end tick (20401), the play signature and the winner (slot 1) are unchanged.
         // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-        private const string BlindTraceHash = "2c37be8daede3a2e";
+        // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): hash only; end tick 20401, winner slot 1 and play signature f22e5d60d0327a5e unchanged, old value 2c37be8daede3a2e (compared against origin/main data, reports/p009_p011).
+        private const string BlindTraceHash = "9ff4cac7701551a1";
 
         /// <summary>C2-11: abl_s2_blind plays exactly as before package C2: the traced game still ends on the same tick with the same state hash.</summary>
         [Test]

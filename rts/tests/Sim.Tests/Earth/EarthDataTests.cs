@@ -262,7 +262,8 @@ namespace Rts.Sim.Tests.Earth
             // First pinned for Earth E1 (earth_faction.md E1): Skai against Earth on greybox_1v1, 2400 ticks, seed 4322. Re-pinned once in E2 (cf7aeb5ef06276a0 to this): the Tailoring hook Id joins the hash and the mechanic writes its Attunement layout. Re-pinned once in E5 (1b85193f94a7d805 to 1616e3515b950326): the Tailoring mechanic now registers an ISpeedModifier, so the speed-modifier Id "tailoring" joins the hash (earth_faction.md 2.1); the raised-tile and cooldown counts are still written as 0 here.
             // Re-pinned once in Fire F1 (1616e3515b950326 to c61e64bdfb128da5): Fire data and the fire.json keys change the content digest; outcome unchanged (undecided, tick 2399).
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-            Assert.That(first, Does.Contain("STATE_HASH=c63fae59d1631c21\n"));
+            // Re-pinned for P-009 and P-011 (tower values, AI profiles and their comment lines change the content digest; old value c63fae59d1631c21): hash only; end tick and winner unchanged (compared against origin/main data, reports/p009_p011).
+            Assert.That(first, Does.Contain("STATE_HASH=60991fa32d2ed032\n"));
         }
 
         /// <summary>E1-8: the Earth smoke script plays as written: Quarriers, a Forge Ring, two Sentinels and a Bruiser appear, no command is rejected.</summary>

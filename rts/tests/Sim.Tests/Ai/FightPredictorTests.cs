@@ -97,10 +97,11 @@ namespace Rts.Sim.Tests.Ai
         public void C5_WindrunnersAgainstTurret()
         {
             FightPrediction r = Fight(Entry("skai.windrunner", 4), Entry("water.coral_turret", 1));
-            Near(r.TimeAKillsB, "21.3333", "A kills B");
-            Near(r.TimeBKillsA, "39.1429", "B kills A");
-            Assert.That(r.AWins, Is.True);
-            Near(r.Advantage, "1.8348", "advantage");
+            Near(r.TimeAKillsB, "32", "A kills B");
+            Near(r.TimeBKillsA, "25.5238", "B kills A");
+            // P-009 E-lite plus F (tower damage 6 to 9, health 320 to 450, structure multiplier 0.25): the turret now kills the four Windrunners first (was: A killed it in 21.3 s, B needed 39.1 s, advantage 1.8348).
+            Assert.That(r.AWins, Is.False);
+            Near(r.Advantage, "0.7976", "advantage");
         }
 
         /// <summary>C-6: an empty side.</summary>
