@@ -181,6 +181,24 @@ namespace Rts.Tools.BalanceHarness
         /// <summary>Loss of value of either seat that triggers the snapshot, in parts per 10 000 of its start value. Unit: parts per 10 000. Range: 500 to 9500; 0 when the key is absent.</summary>
         public int SnapshotLossPt { get; private set; }
 
+        /// <summary>Unit IDs whose units kite (the AI's rule D.6.2, in either seat) in the fight control; empty (the default) means plain attack-move for everyone. Unit: unit IDs. Range: 0 to 64 combat units of the data set.</summary>
+        public IReadOnlyList<string> KiteUnits { get; private set; } = Array.Empty<string>();
+
+        /// <summary>Kite pass interval. Unit: seconds (fixed-point). Range: 0.1 to 5; 0 when kiting is off.</summary>
+        public Fix64 KiteIntervalSeconds { get; private set; }
+
+        /// <summary>Distance within which an enemy triggers a kite step. Unit: tiles (fixed-point). Range: 0.5 to 20; 0 when kiting is off.</summary>
+        public Fix64 KiteTriggerTiles { get; private set; }
+
+        /// <summary>Length of one kite step directly away from the nearest enemy. Unit: tiles (fixed-point). Range: 0.5 to 20; 0 when kiting is off.</summary>
+        public Fix64 KiteStepTiles { get; private set; }
+
+        /// <summary>Weapon range the kiter must exceed the enemy's by. Unit: tiles (fixed-point). Range: 0 to 20; 0 when kiting is off.</summary>
+        public Fix64 KiteMinRangeGapTiles { get; private set; }
+
+        /// <summary>Least kiter speed as a multiple of the enemy's speed. Unit: ratio (fixed-point). Range: 0 to 5; 0 when kiting is off.</summary>
+        public Fix64 KiteSpeedRatioMin { get; private set; }
+
         /// <summary>Threat armies of rule 5. Range: 0 to 16 entries.</summary>
         public IReadOnlyList<FightThreat> Threats { get; private set; } = Array.Empty<FightThreat>();
 
@@ -289,7 +307,8 @@ namespace Rts.Tools.BalanceHarness
                 "flood_warmup_seconds", "flood_min_lane_fraction", "reissue_seconds", "stalemate_confirm_seconds", "stalemate_idle_seconds", "max_fight_seconds",
                 "max_value_mismatch_fraction", "verify_fights", "chunk_fights", "rule_case", "rule_army_value", "threats", "rule1_min_mobile_answers",
                 "rule1_min_static_answers", "rule2_min_multiplier", "rule2_max_multiplier", "rule2_max_ratio_within_type", "rule3_min_value_left",
-                "rule3_max_exchange_ratio", "rule5_min_unit_answers", "rule5_min_terrain_answers", "extended_records", "snapshot_loss_fraction");
+                "rule3_max_exchange_ratio", "rule5_min_unit_answers", "rule5_min_terrain_answers", "extended_records", "snapshot_loss_fraction",
+                "kite_units", "kite_interval_seconds", "kite_trigger_tiles", "kite_step_tiles", "kite_min_range_gap_tiles", "kite_speed_ratio_min");
             FightSettings s = new FightSettings();
             s.BaseSeed = (ulong)root.RequireInt("base_seed", 0, int.MaxValue);
             s.Units = ReadUnits(root.Require("units"), data);
@@ -354,6 +373,16 @@ namespace Rts.Tools.BalanceHarness
             if (s.ExtendedRecords || root.TryGetMember("snapshot_loss_fraction", out JsonValue? _))
             {
                 s.SnapshotLossPt = PredictSettings.ReadPt(root, "snapshot_loss_fraction", "0.05", "0.95");
+            }
+            // Optional kite control (default off): the five values are required only when kite_units lists a unit; they mirror the ai/ profile's kite_* values.
+            if (root.TryGetMember("kite_units", out JsonValue? kiteNode) && kiteNode.Items.Count > 0)
+            {
+                s.KiteUnits = ReadUnits(kiteNode, data);
+                s.KiteIntervalSeconds = root.RequireFix64("kite_interval_seconds", "0.1", "5");
+                s.KiteTriggerTiles = root.RequireFix64("kite_trigger_tiles", "0.5", "20");
+                s.KiteStepTiles = root.RequireFix64("kite_step_tiles", "0.5", "20");
+                s.KiteMinRangeGapTiles = root.RequireFix64("kite_min_range_gap_tiles", "0", "20");
+                s.KiteSpeedRatioMin = root.RequireFix64("kite_speed_ratio_min", "0", "5");
             }
             return s;
         }
