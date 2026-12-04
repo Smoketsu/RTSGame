@@ -7,6 +7,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Proposal P-009 (`rts/docs/proposals/P-009-skai-dominance.md`): why Skai wins every AI cell (decided at 180 to 300 s by kiting Windrunners and Talons, not by Rocs, raids or economy); recommends kite-aware unit choice for the Earth, Fire and Water AI plans and a kite control in the fight tool, no Skai number change before the playtest. Awaiting decision.
+- Proposal P-010 (`rts/docs/proposals/P-010-scorching-strength.md`): FB-6's -0.012 is one fight with two possible outcomes; across the sweep Scorching helps by +0.017; recommends `scorch_burn_damage` 1 to 2 and replacing FB-6 with a 228-fight mean. Awaiting decision.
 - Measured Earth AI abilities (A-M, seed 20261207, report `rts/docs/reports/ai_abilities_am/`): use checks U-3, U-4, U-5 pass; U-1 and U-2 fail in the Skai cell (50 of 72; every failing game ends before Earth's first Guardian). Earth wins 0 of 72 against Skai, 38 of 72 against Water (66 in E-M); mirror 12 of 24. No number was changed.
 - Measured Fire (F-M, seed 20261211, report `rts/docs/reports/fire_fm/`): bars FB-1 to FB-5, FB-7, FB-10 and FB-11 pass; FB-6 (Scorching effect -0.012, needs +0.02), FB-8 (median workers lost 24, limit 16) and FB-9 (Fire 5 of 72 against Skai, 71 of 72 against Water; band 12 to 60) fail. Fire is playable but not balanced. No number was changed.
 - Fight settings `rts/data/scripts/fights/fire_faction.json` for the Fire sweeps.
