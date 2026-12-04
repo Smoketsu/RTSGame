@@ -2,7 +2,7 @@
 <!-- Report of the Earth AI ablation (4 Dec 2026): why the Earth AI got worse after it learned its abilities (specs/ai_earth_abilities.md). Profile variants of aggressive_s5 in scratch copies of rts/data, earth_vs_water (and earth_vs_skai) on the A-M seed, paired per game. Evidence for proposals/P-011-earth-ai-ability-use.md. Summaries and the small scripts only; raw per-game output stayed in scratch. -->
 # Earth AI ablation
 
-Branch `main` at `a6ecc31`, Release build (one build, then `--no-build` binaries copied to scratch so a parallel build could not change them mid-run). Nothing under `rts/src`, `rts/data` or `rts/tests` changed; every variant is a scratch copy of `rts/data` with only the `earth` plan of `ai/aggressive_s5.json` edited.
+Branch `main` at `a6ecc31`, Release build, built once; the harness binaries were copied to scratch and run from there, so a parallel build by another agent could not change them mid-run. Nothing under `rts/src`, `rts/data` or `rts/tests` changed; every variant is a scratch copy of `rts/data` with only the `earth` plan of `ai/aggressive_s5.json` edited.
 
 ## First finding: the two cells played the same 72 games
 
@@ -23,6 +23,8 @@ Made by `make_variants.py` from `rts/data`:
 | F | `abilities` holds only `casters` (Guardians still trained by rule SU and its tech; no raise, grounding or recast); openings kept |
 | G | F with weights 40 / 0 / 0 |
 | H | shipped, but Guardian caster `per_army_supply` 32 (was 16) and `max` 1 (was 2) |
+| I | H with opening weights 70 / 0 / 30 (P-011 options O-1 and O-2) |
+| J | C with Guardian caster `per_army_supply` 60 and `max` 1 |
 
 In `earth_vs_water` recast and grounding never fire in A (0 of 72 games, by design: no flyers), so F isolates the value of Raise Ground there, and "recast only" or "grounding only" variants would equal B in this cell. Every variant also sets `ladder_verify_games` 0 in its scratch `scripts/ai_eval/ai_eval.json` (the in-process re-play of two games; tool-side, outside the content digest). Determinism was checked instead: a 4-game run of A reproduced games 0 to 3 of the A-M records byte for byte (summaries and state hashes).
 
@@ -33,7 +35,7 @@ From the repository root, `S=<scratch>/ablate`:
 ```
 dotnet build rts/RtsGame.sln -c Release -v q                       # once
 cp -r rts/build/bin/Rts.Tools.BalanceHarness/Release/net8.0/. $S/bin/
-python3 rts/docs/reports/earth_ai_ablation/make_variants.py rts/data $S A B C D F G H
+python3 rts/docs/reports/earth_ai_ablation/make_variants.py rts/data $S A B C D F G H I J
 RTS_CHUNK_GAMES=1 RTS_WORKER_CACHE=$S/cache dotnet $S/bin/Rts.Tools.BalanceHarness.dll --data $S/<V>/data --balance --profile aggressive_s5 \
     --maps prototype_1v1 --matchups earth_vs_water --games <24|72> --seed 20261207 --jobs 4 --out $S/out/<V>_earth_vs_water_<n>
 python3 rts/docs/reports/earth_ai_ablation/extend_cache.py $S/cache $S/<V>/data earth_vs_water 24 72   # before a 72 run of a variant run at 24
@@ -41,7 +43,7 @@ python3 rts/docs/reports/earth_ai_ablation/summarize.py [--first 24] <label>=<ba
 python3 rts/docs/reports/earth_ai_ablation/paired.py [--xor2] <before.jsonl> <after.jsonl> [games]
 ```
 
-The same harness arguments as `reports/ai_abilities_am/README.md` (`--balance`, `aggressive_s5`, `prototype_1v1`, seed 20261207, `--jobs 4`), only `--data` points at the variant. `extend_cache.py` copies the 24 finished games under the cache keys of the 72-game run (the key includes `--games`; the records do not depend on it), so a 72 run plays only games 24 to 71. Two traced games (`--trace --game 13` and `--game 44`, variants A and D) were read for timelines. Wall time about 75 minutes for the batches on 4 cores shared with another agent.
+The same harness arguments as `reports/ai_abilities_am/README.md` (`--balance`, `aggressive_s5`, `prototype_1v1`, seed 20261207, `--jobs 4`), only `--data` points at the variant. `extend_cache.py` copies the 24 finished games under the cache keys of the 72-game run (the key includes `--games`; the records do not depend on it), so a 72 run plays only games 24 to 71. Two traced games (`--trace --game 13` and `--game 44`, variants A and D) were read for timelines. Wall time about 2 hours for all batches on 4 cores shared with another agent.
 
 ## Results, `earth_vs_water` (Earth slot; same seed for every variant, so every row is paired with every other)
 
@@ -54,14 +56,14 @@ The same harness arguments as `reports/ai_abilities_am/README.md` (`--balance`, 
 | F (Guardians, no casts) | 24 | 11 (28 to 65); A on the same 24: 11 | 12 / 28 / 46.5 | 4.17 | 4.92 | 0 | 13.5 |
 | G (Guardians, no casts, standard only) | 24 | 18 (55 to 88); C on the same 24: 20 | 12 / 30 / 50 | 4.50 | 4.92 | 0 | 11.5 |
 | H (Guardian per 32 supply, max 1) | 72 | **43** (48 to 70) | 12 / 30 / 53 | 4.53 | 1.96 | 2.06 | 14.0 |
-| I (H, openings 70 / 0 / 30) | 24 | I_ROW |
-| J (C, Guardian per 60 supply, max 1) | 24 | J_ROW |
+| I (H, openings 70 / 0 / 30) | 72 | **52** (61 to 81) | 12 / 31 / 55 | 5.00 | 1.88 | 1.78 (raise in 64 games) | 12.0 |
+| J (C, Guardian per 60 supply, max 1) | 24 | 21 (69 to 96); D on the same 24: 22, C: 20 | 12 / 33 / 65 | 5.38 | 0.88 | 0.29 (raise in 5 games) | 8.0 |
 
-Reference rows on the same first 24 games: D 22, B 15, C 20, A 11, H 18. H shows why 24-game cuts are only a direction: 18 against A's 11 on games 0 to 23, but 25 against 27 on games 24 to 71.
+Reference rows on the same first 24 games: D 22, B 15, C 20, A 11, H 18, I 20. H shows why 24-game cuts are only a direction: 18 against A's 11 on games 0 to 23, but 25 against 27 on games 24 to 71.
 
-**Paired** (`paired.py`; won-to-lost, lost-to-won): 72 games: D to B 21 and 2; D to C 18 and 1; D to A (E-M to A-M) 30 and 2; A to B 2 and 11. A to H 8 and 13 (24-game cut: 0 and 7). 24 games: A to F 1 and 1; C to G 3 and 1.
+**Paired** (`paired.py`; won-to-lost, lost-to-won): 72 games: D to B 21 and 2; D to C 18 and 1; D to A (E-M to A-M) 30 and 2; A to B 2 and 11. A to H 8 and 13 (24-game cut: 0 and 7); A to I 7 and 21; H to I 0 and 9; D to I 17 and 3. 24 games: A to F 1 and 1; C to G 3 and 1; D to J 1 and 0; C to J 2 and 3.
 
-**By opening drawn** (wins / games; the draw is identical in A, B, F and H, game by game):
+**By opening drawn** (wins / games; the draw is identical in A, B, F and H, game by game; I draws with other weights: `earth_standard` 43 / 53, `earth_siege` 9 / 19):
 
 | Opening | D (E-M, standard always) on these games | B | A | H |
 | --- | --- | --- | --- | --- |
@@ -93,10 +95,10 @@ Earth loses every Skai game in every arm, so the abilities neither cause nor can
 
 ## Not checked
 
-- The value of one raise inside a fight (no fight-tool support for raises; F against A is the only measure: no difference in 24 paired games, which cannot detect an effect below about 4 games in 24).
+- The value of one raise inside a fight (no fight-tool support for raises; F against A and G against C are the only measures: 1 and 1, 3 and 1 flips in 24 paired games each, which cannot detect a small effect).
 - Where raises land (no raise position in records or traces; the mechanic cannot block own units: `TailoringMechanic.SpeedMultiplier` slows only units of another team, and enemies do not path around a patch).
 - Recast and grounding effects in `earth_vs_skai` beyond the 24-game rows above (Earth loses every Skai game in every variant, so wins cannot move).
-- Variants H and G at 72 games; single-ability variants in `earth_vs_skai`; the mirror cell.
+- F, G and J at 72 games; any variant on a fresh seed; single-ability variants in `earth_vs_skai`; H and I in `earth_vs_skai`; the mirror cell; option O-3 (needs code).
 - Short army-queue stalls (needs a counter of thinks ended by `TrainSupport`).
 - The seed rule: the A-M report's freshness check greps for the seed number, which misses seeds that differ from a spent one only in the low bits (base XOR game index). Proposed as an open question in P-011.
 
