@@ -1,0 +1,72 @@
+== earth_vs_skai 72 games, 72 Earth slots
+openings {'earth_standard': 29, 'earth_guardian_line': 21, 'earth_siege': 22}
+  raise_   mean/game   2.40  games>0 50
+  recast   mean/game   2.33  games>0 47
+  ground   mean/game   3.50  games>0 67
+  guard    mean/game   2.35  games>0 50
+  siege    mean/game   0.12  games>0 9
+  shaping  mean/game   0.97  games>0 70
+  vault    mean/game   0.99  games>0 70
+  spire    mean/game   2.60  games>0 72
+  wl       mean/game  27.25  games>0 72
+  wlp      mean/game   7.21  games>0 71
+  lancer share 0.283 sentinel share 0.138 guardian share 0.040
+  median end tick 10296.0
+  median wl 26.5 wlp 6.0 army 180/300/450 [10.0, 12.0, 17]
+  Earth wins 0 of 72 Wilson (0.0, 5.1)
+  opening earth_guardian_line  n=21 wins= 0 raise>0=14 guardian>0=14 siege>0= 0 recast>0=13 grounding>0=20 wl mean 26.2
+  opening earth_siege          n=22 wins= 0 raise>0=12 guardian>0=12 siege>0= 9 recast>0=13 grounding>0=20 wl mean 27.2
+  opening earth_standard       n=29 wins= 0 raise>0=24 guardian>0=24 siege>0= 0 recast>0=21 grounding>0=27 wl mean 28.0
+== earth_vs_water 72 games, 72 Earth slots
+openings {'earth_siege': 19, 'earth_standard': 31, 'earth_guardian_line': 22}
+  raise_   mean/game   5.19  games>0 72
+  recast   mean/game   0.00  games>0 0
+  ground   mean/game   0.00  games>0 0
+  guard    mean/game   4.86  games>0 72
+  siege    mean/game   0.22  games>0 15
+  shaping  mean/game   0.00  games>0 0
+  vault    mean/game   1.00  games>0 72
+  spire    mean/game   4.62  games>0 72
+  wl       mean/game  16.31  games>0 72
+  wlp      mean/game   6.12  games>0 71
+  lancer share 0.412 sentinel share 0.047 guardian share 0.054
+  median end tick 11843.0
+  median wl 14.5 wlp 5.0 army 180/300/450 [12.0, 28.0, 50.5]
+  Earth wins 38 of 72 Wilson (41.4, 63.9)
+  opening earth_guardian_line  n=22 wins= 9 raise>0=22 guardian>0=22 siege>0= 0 recast>0= 0 grounding>0= 0 wl mean 16.0
+  opening earth_siege          n=19 wins= 8 raise>0=19 guardian>0=19 siege>0=15 recast>0= 0 grounding>0= 0 wl mean 18.5
+  opening earth_standard       n=31 wins=21 raise>0=31 guardian>0=31 siege>0= 0 recast>0= 0 grounding>0= 0 wl mean 15.2
+== earth_vs_earth 24 games, 48 Earth slots
+openings {'earth_guardian_line': 10, 'earth_standard': 23, 'earth_siege': 15}
+  raise_   mean/game   4.52  games>0 48
+  recast   mean/game   0.00  games>0 0
+  ground   mean/game   0.00  games>0 0
+  guard    mean/game   4.98  games>0 48
+  siege    mean/game   0.23  games>0 10
+  shaping  mean/game   0.00  games>0 0
+  vault    mean/game   1.00  games>0 48
+  spire    mean/game   5.79  games>0 48
+  wl       mean/game  17.33  games>0 48
+  wlp      mean/game   6.23  games>0 48
+  lancer share 0.468 sentinel share 0.103 guardian share 0.053
+  median end tick 12216.5
+  median wl 16.0 wlp 5.0 army 180/300/450 [12.0, 32.0, 56.5]
+  slot0 wins 12 of 24 Wilson (31.4, 68.6)
+  opening earth_guardian_line  n=10 wins= 9 raise>0=10 guardian>0=10 siege>0= 0 recast>0= 0 grounding>0= 0 wl mean 9.8
+  opening earth_siege          n=15 wins= 7 raise>0=15 guardian>0=15 siege>0=10 recast>0= 0 grounding>0= 0 wl mean 17.1
+  opening earth_standard       n=23 wins= 8 raise>0=23 guardian>0=23 siege>0= 0 recast>0= 0 grounding>0= 0 wl mean 20.8
+== USE CHECKS
+U-1 earth_vs_skai 50 of 72 (need 60) FAIL
+U-1 earth_vs_water 72 of 72 (need 60) PASS
+U-2 earth_vs_skai 50 of 72 (need 60) FAIL
+U-2 earth_vs_water 72 of 72 (need 60) PASS
+U-3 skai recast games 47 (need 36); water recasts 0 earth recasts 0 PASS
+U-4 spire games 72 with grounding 67 share 0.931 PASS
+U-5 earth_siege drawn (all cells) 56 with siege beast 34 PASS
+   U-5 by cell earth_vs_skai 22 9
+   U-5 by cell earth_vs_water 19 15
+   U-5 by cell earth_vs_earth 15 10
+== REJECTED COMMANDS (from rej.py traces; Earth slots only; mirror counts both slots)
+earth_vs_skai games traced 72 games with an Earth rejection 0 by reason {} per Earth slot-game 0.000
+earth_vs_water games traced 72 games with an Earth rejection 7 by reason {'tile_blocked': 3, 'tile_occupied': 4, 'field_depleted': 156} per Earth slot-game 2.264
+earth_vs_earth games traced 24 games with an Earth rejection 5 by reason {'tile_blocked': 2, 'tile_occupied': 7} per Earth slot-game 0.188

@@ -1,0 +1,65 @@
+== fire_vs_skai 72 games, 72 Fire slots
+openings (Fire slots) {'fire_standard': 29, 'fire_artillery_tech': 19, 'fire_pressure': 24}
+Fire wins 5 of 72 Wilson (3.0, 15.2)
+median end tick 10741.5 distinct play signatures 72 of 72
+anti-air share summed 0.781 ; games with share >= 0.25: 72 of 72
+trained share by unit {'fire.ember_slinger': 0.327, 'fire.slagfist': 0.214, 'fire.skyburner': 0.454, 'fire.magma_mortar': 0.006, 'fire.pyroclast': 0.0} mean per slot-game {'ember_slinger': 25.6, 'slagfist': 16.7, 'skyburner': 35.5, 'magma_mortar': 0.4, 'pyroclast': 0}
+burnout casts per slot-game: mean 60.96 median 60.0 min 23 max 120; slot-games with >=1: 72 of 72 (1.000)
+slot-games with >= 3 casts 72
+Fire worker_losses median 24.0 mean 25.7 pre_overrun median 9.5 mean 10.4
+Fire army_supply 180/300/450 medians [10.0, 18.0, 29]
+  opening fire_artillery_tech    n=19 wins= 1 aa_share 0.807 burnout mean 58.8 wl mean 28.1
+  opening fire_pressure          n=24 wins= 1 aa_share 0.770 burnout mean 51.7 wl mean 23.1
+  opening fire_standard          n=29 wins= 3 aa_share 0.773 burnout mean 70.0 wl mean 26.3
+rejected commands by (slot, reason) over 72 traced games: {(1, 'tile_blocked'): 3, (1, 'field_depleted'): 35, (1, 'tile_occupied'): 2, (0, 'tile_blocked'): 1}
+== fire_vs_water 72 games, 72 Fire slots
+openings (Fire slots) {'fire_artillery_tech': 24, 'fire_standard': 31, 'fire_pressure': 17}
+Fire wins 71 of 72 Wilson (92.5, 99.8)
+median end tick 11225.5 distinct play signatures 72 of 72
+anti-air share summed 0.652 ; games with share >= 0.25: 72 of 72
+trained share by unit {'fire.ember_slinger': 0.227, 'fire.slagfist': 0.336, 'fire.skyburner': 0.426, 'fire.magma_mortar': 0.012, 'fire.pyroclast': 0.0} mean per slot-game {'ember_slinger': 21.3, 'slagfist': 31.6, 'skyburner': 40.0, 'magma_mortar': 1.1, 'pyroclast': 0.0}
+burnout casts per slot-game: mean 74.81 median 71.0 min 48 max 125; slot-games with >=1: 72 of 72 (1.000)
+slot-games with >= 3 casts 72
+Fire worker_losses median 8.5 mean 9.2 pre_overrun median 5.0 mean 6.1
+Fire army_supply 180/300/450 medians [14.0, 38.0, 67.5]
+  opening fire_artillery_tech    n=24 wins=23 aa_share 0.661 burnout mean 73.3 wl mean 11.8
+  opening fire_pressure          n=17 wins=17 aa_share 0.641 burnout mean 77.7 wl mean 7.5
+  opening fire_standard          n=31 wins=31 aa_share 0.652 burnout mean 74.4 wl mean 8.2
+rejected commands by (slot, reason) over 72 traced games: {(1, 'tile_blocked'): 2, (0, 'tile_occupied'): 4, (1, 'tile_occupied'): 1, (0, 'tile_blocked'): 2}
+== earth_vs_fire 72 games, 72 Fire slots
+openings (Fire slots) {'fire_pressure': 22, 'fire_artillery_tech': 23, 'fire_standard': 27}
+Fire wins 56 of 72 Wilson (66.9, 85.8)
+median end tick 11669.0 distinct play signatures 72 of 72
+anti-air share summed 0.749 ; games with share >= 0.25: 72 of 72
+trained share by unit {'fire.ember_slinger': 0.292, 'fire.slagfist': 0.242, 'fire.skyburner': 0.457, 'fire.magma_mortar': 0.009, 'fire.pyroclast': 0.0} mean per slot-game {'ember_slinger': 29.4, 'slagfist': 24.4, 'skyburner': 46.1, 'magma_mortar': 0.9, 'pyroclast': 0}
+burnout casts per slot-game: mean 78.82 median 78.0 min 43 max 120; slot-games with >=1: 72 of 72 (1.000)
+slot-games with >= 3 casts 72
+Fire worker_losses median 7.0 mean 9.7 pre_overrun median 4.0 mean 4.9
+Fire army_supply 180/300/450 medians [14.0, 38.0, 65.0]
+  opening fire_artillery_tech    n=23 wins=10 aa_share 0.774 burnout mean 78.1 wl mean 14.5
+  opening fire_pressure          n=22 wins=22 aa_share 0.726 burnout mean 73.5 wl mean 4.6
+  opening fire_standard          n=27 wins=24 aa_share 0.746 burnout mean 83.7 wl mean 9.7
+rejected commands by (slot, reason) over 72 traced games: {(1, 'tile_blocked'): 8, (0, 'tile_blocked'): 2, (0, 'tile_occupied'): 1}
+== fire_vs_fire 24 games, 48 Fire slots
+openings (Fire slots) {'fire_pressure': 11, 'fire_standard': 23, 'fire_artillery_tech': 14}
+slot0 wins 13 of 24 Wilson (35.1, 72.1)
+median end tick 11241.0 distinct play signatures 24 of 24
+anti-air share summed 0.795 ; games with share >= 0.25: 48 of 48
+trained share by unit {'fire.ember_slinger': 0.331, 'fire.slagfist': 0.198, 'fire.skyburner': 0.464, 'fire.magma_mortar': 0.007, 'fire.pyroclast': 0.0} mean per slot-game {'ember_slinger': 32.9, 'slagfist': 19.7, 'skyburner': 46.1, 'magma_mortar': 0.6, 'pyroclast': 0}
+burnout casts per slot-game: mean 75.44 median 74.0 min 45 max 124; slot-games with >=1: 48 of 48 (1.000)
+slot-games with >= 3 casts 48
+Fire worker_losses median 17.0 mean 18.8 pre_overrun median 6.0 mean 7.5
+Fire army_supply 180/300/450 medians [14.0, 31.0, 49.5]
+  opening fire_artillery_tech    n=14 wins= 5 aa_share 0.824 burnout mean 75.5 wl mean 22.4
+  opening fire_pressure          n=11 wins= 7 aa_share 0.792 burnout mean 73.5 wl mean 12.5
+  opening fire_standard          n=23 wins=12 aa_share 0.781 burnout mean 76.3 wl mean 19.5
+rejected commands by (slot, reason) over 24 traced games: {(1, 'field_depleted'): 69, (1, 'tile_blocked'): 4, (0, 'tile_blocked'): 2, (0, 'field_depleted'): 72}
+== BARS
+FB-7 share 0.781 (>=0.35) and games>=0.25: 72 (>=60) PASS
+FB-8 median worker_losses 24.0 (<=16) pre_overrun 9.5 (<=4) FAIL
+FB-9 fire_vs_skai Fire wins 5 (12..60) FAIL
+FB-10 fire_vs_skai {'fire_standard': 29, 'fire_artillery_tech': 19, 'fire_pressure': 24} (each >=10) signature share 1.000 (>=0.9) PASS
+FB-11 fire_vs_skai use share 1.000 (>=0.9) median casts 60.0 (>=3) (insufficient_health rejection: see rejected line above)
+FB-9 fire_vs_water Fire wins 71 (12..60) FAIL
+FB-10 fire_vs_water {'fire_artillery_tech': 24, 'fire_standard': 31, 'fire_pressure': 17} (each >=10) signature share 1.000 (>=0.9) PASS
+FB-11 fire_vs_water use share 1.000 (>=0.9) median casts 71.0 (>=3) (insufficient_health rejection: see rejected line above)

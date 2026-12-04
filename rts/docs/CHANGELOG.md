@@ -7,6 +7,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Measured Earth AI abilities (A-M, seed 20261207, report `rts/docs/reports/ai_abilities_am/`): use checks U-3, U-4, U-5 pass; U-1 and U-2 fail in the Skai cell (50 of 72; every failing game ends before Earth's first Guardian). Earth wins 0 of 72 against Skai, 38 of 72 against Water (66 in E-M); mirror 12 of 24. No number was changed.
+- Measured Fire (F-M, seed 20261211, report `rts/docs/reports/fire_fm/`): bars FB-1 to FB-5, FB-7, FB-10 and FB-11 pass; FB-6 (Scorching effect -0.012, needs +0.02), FB-8 (median workers lost 24, limit 16) and FB-9 (Fire 5 of 72 against Skai, 71 of 72 against Water; band 12 to 60) fail. Fire is playable but not balanced. No number was changed.
+- Fight settings `rts/data/scripts/fights/fire_faction.json` for the Fire sweeps.
 - Fire F-P headless playable check (report `rts/docs/reports/fire_fp`): script hashes match; all ten AI matchups of the four factions on `prototype_1v1` (seed 20261026, `aggressive_s5`) end decided with only two fogged-site placements refused; Fire casts Burnout and scorches in every Fire game; two games repeat exactly; a Fire vs Water game records and verifies in `ReplayCheck`.
 - Fire AI (F4): the `fire` plan with three openings (fire_standard, fire_pressure, fire_artillery_tech) in `aggressive_s5` and six candidate profiles; rule AI-1 anti-air floor (`min_anti_air_share`, `anti_air_trigger_supply`, `rts/src/Ai/AiAirFloor.cs`); rule BU, the AI casts Burnout through rule AB (`abilities.burnout`). No simulation change; all pins unchanged.
 - Harness: `scorching` and `burnout` mechanic detectors; `earth_vs_fire`, `fire_vs_fire`, `fire_vs_skai` and `fire_vs_water` matchups.
