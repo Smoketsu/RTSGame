@@ -151,7 +151,9 @@ namespace Rts.Sim.Tests.Ai
                 foreach (KeyValuePair<string, AiFactionPlan> plan in Profile(pair.Key).Factions)
                 {
                     // The factor the plan must hold. Unit: fraction. Range: 0.4 or 1 (1 = off).
-                    Fix64 expected = carrying.Contains(pair.Key) && plan.Key != "skai" ? Fix64.Parse("0.4") : Fix64.One;
+                    // abl_s5b_no_b follows aggressive_s5 in its Skai and Water plans only (Bq1_OffIsIdentical), so only its Water plan carries the factor.
+                    bool holds = pair.Key == "abl_s5b_no_b" ? plan.Key == "water" : carrying.Contains(pair.Key) && plan.Key != "skai";
+                    Fix64 expected = holds ? Fix64.Parse("0.4") : Fix64.One;
                     Assert.That(plan.Value.PredictorKiteFactor, Is.EqualTo(expected), pair.Key + "/" + plan.Key);
                 }
             }
