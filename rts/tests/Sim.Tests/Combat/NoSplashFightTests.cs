@@ -98,7 +98,8 @@ namespace Rts.Sim.Tests.Combat
             // Re-pinned for the rally state, now always hashed per unit (specs/interface_support.md I5.4, determinism review of I1 to I5): hash only, the game is otherwise identical. Old value 6503954997832632446, new 13985676956117752642.
             // Re-pinned for Earth E1 (earth_faction.md C2: the incoming-hit hook count is written in the state hash, and earth.json text is in the tuning digest): hash only. Old value 13985676956117752642, new 4514408334221372326.
             // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): hash only. Old value 4514408334221372326, new 5671758511433450875.
-            Assert.That(first, Is.EqualTo(5671758511433450875UL), "pin");
+            // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
+            Assert.That(first, Is.EqualTo(8126462976992256998UL), "pin");
         }
     }
 }

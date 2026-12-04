@@ -480,7 +480,7 @@ namespace Rts.Sim.Tests.Fire
             Unit[] all = { light, worker, structure, rooted, uprooted, invulnerable, building, own, flyer };
             foreach (Unit unit in all)
             {
-                unit.SetHealth(unit == structure || unit == rooted || unit == uprooted || unit == invulnerable ? unit.Health : F("5"));
+                unit.SetHealth(unit == structure || unit == rooted || unit == uprooted || unit == invulnerable ? unit.Health : F("6"));
                 Scorch(s, s.Sim.Terrain.TileOf(unit.Position), 0);
             }
             s.StepTo(120);
@@ -488,9 +488,11 @@ namespace Rts.Sim.Tests.Fire
             Assert.That(worker.Health, Is.EqualTo(Fix64.One), "an enemy worker is burned");
             // Ticks of the attacker-less damage events of the first unit, and every damage event's attacker.
             List<UnitDamagedEvent> burns = s.Log.OfType<UnitDamagedEvent>().Where(e => e.Target == light.Id).ToList();
-            Assert.That(burns.Select(e => e.Tick), Is.EqualTo(new[] { 20, 40, 60, 80 }));
-            Assert.That(burns.All(e => e.Attacker == EntityId.None && e.Damage == Fix64.One), Is.True);
-            Assert.That(burns.Select(e => e.RemainingHealth), Is.EqualTo(new[] { F("4"), F("3"), F("2"), F("1") }));
+            Assert.That(burns.Select(e => e.Tick), Is.EqualTo(new[] { 20, 40, 60 }));
+            Assert.That(burns.All(e => e.Attacker == EntityId.None), Is.True);
+            // Burn damage is 2 per application (P-010; data/tuning/fire.json): 6 to 4 to 2, then the floor of 1 holds, so the third event removes only 1.
+            Assert.That(burns.Select(e => e.Damage), Is.EqualTo(new[] { F("2"), F("2"), F("1") }));
+            Assert.That(burns.Select(e => e.RemainingHealth), Is.EqualTo(new[] { F("4"), F("2"), F("1") }));
             foreach (Unit untouched in new[] { structure, rooted, uprooted, invulnerable, building, own, flyer })
             {
                 // A unit under construction gains health as it is built, so "untouched" is read from the events: nothing damaged it.

@@ -20,10 +20,12 @@ The developer decided on 21 Nov: **get every feature usable by a player first, t
 
 | Check | New value |
 | --- | --- |
-| Harness, default script `rts/data/scripts/smoke.json` | `STATE_HASH=e91629021ebc2502` |
-| Harness, `--script rts/data/scripts/economy_smoke.json` (the script `SimulationHost` plays by default) | `STATE_HASH=40b4d352b3931f29` |
-| Harness, `--script rts/data/scripts/earth_smoke.json` (Skai against Earth; new in Earth E1, re-pinned in E2, E5 and Fire F1, not played by Unity) | `STATE_HASH=c61e64bdfb128da5` |
-| Harness, `--script rts/data/scripts/fire_smoke.json` (Fire against Water; new in Fire F1, re-pinned in F2 and F3, not played by Unity) | `STATE_HASH=a74f57dcf9e98b72` |
+| Harness, default script `rts/data/scripts/smoke.json` | `STATE_HASH=64841a3e4b66a196` |
+| Harness, `--script rts/data/scripts/economy_smoke.json` (the script `SimulationHost` plays by default) | `STATE_HASH=27e0a3f9f318c6ed` |
+| Harness, `--script rts/data/scripts/earth_smoke.json` (Skai against Earth; new in Earth E1, re-pinned in E2, E5, Fire F1 and P-010, not played by Unity) | `STATE_HASH=c63fae59d1631c21` |
+| Harness, `--script rts/data/scripts/fire_smoke.json` (Fire against Water; new in Fire F1, re-pinned in F2, F3 and P-010 (burn 1 to 2), not played by Unity) | `STATE_HASH=06777f6668e9e46e` |
+
+- **P-010 (4 Dec 2026): every hash above moved, play did not.** `scorch_burn_damage` went from 1 to 2 in `tuning/fire.json` and its comment line changed; the data bytes are in the content digest, which is in every state hash. Outcomes, end ticks and traces of the non-Fire scripts are identical to before. The PC session must repeat the Unity hash check for all scripts (smoke, economy_smoke and any other script it plays) against the values in this table.
 
 - **Fire F1 (Dec 2026, `rts/docs/specs/fire_faction.md`): smoke, economy_smoke and earth_smoke moved once more.** Why: the Fire data files and `tuning/fire.json` changed the content digest (and the terrain tuning comment text). Skai, Water and Earth play exactly as before (end ticks and winners unchanged; see `rts/docs/reports/fire_f1/README.md`). Old values: smoke `b1ce6a7bd9467f9d`, economy_smoke `fcc1c3c1ff6b32fe`, earth_smoke `1616e3515b950326`.
 
@@ -36,7 +38,7 @@ The developer decided on 21 Nov: **get every feature usable by a player first, t
 
 ### Earth for the PC session (E-U, 3 Dec 2026)
 
-Packages E1 to E5 are merged on main; current hashes smoke `e91629021ebc2502`, economy_smoke `40b4d352b3931f29`, earth_smoke `c61e64bdfb128da5` (all moved once by Fire F1); new command kinds `recast_unit` and `raise_ground` (23 kinds, `ProtocolVersion` 3, replay format 2 unchanged).
+Packages E1 to E5 are merged on main; current hashes smoke `64841a3e4b66a196`, economy_smoke `27e0a3f9f318c6ed`, earth_smoke `c63fae59d1631c21` (all moved by Fire F1 and again by P-010); new command kinds `recast_unit` and `raise_ground` (23 kinds, `ProtocolVersion` 3, replay format 2 unchanged).
 
 1. Earth in the skirmish faction list; cubes until models exist.
 2. Command card:
@@ -75,13 +77,13 @@ Fire F0 to F3 are merged on main (`rts/docs/specs/fire_faction.md`, revision 2).
    - `insufficient_health`: no row, so it is shown raw. Add "Not enough health to burn out".
    - `not_owner` and `no_ability`: null, so they are not shown. The Burnout button should be greyed out instead of relying on these.
 6. Boiling: no dedicated event. Boiled tiles arrive as `terrain_changed` (`TerrainChangedEvent`), which covers every terrain write, so Unity cannot tell boiling from flooding. Steam is optional (spec F-U item 6).
-7. The comparison script: `rts/data/scripts/fire_smoke.json`, harness hash `a74f57dcf9e98b72` (listed in the table of section 3; left as it is). Unity's `SimulationHost` plays `economy_smoke.json` by default; whether it can load `fire_smoke.json` was not checked. The Unity-against-harness check of section 4 covers the pins that Unity plays.
+7. The comparison script: `rts/data/scripts/fire_smoke.json`, harness hash `06777f6668e9e46e` (listed in the table of section 3; left as it is). Unity's `SimulationHost` plays `economy_smoke.json` by default; whether it can load `fire_smoke.json` was not checked. The Unity-against-harness check of section 4 covers the pins that Unity plays.
 8. Unit panel: for units in `scorch_units`, show `scorch_display_name` and `scorch_description` from `fire.json`. For the Skyburner, show the air value when it differs from 1, read from `WeaponDefinition.AirDamageMultiplier` (no Unity script shows weapon damage yet).
 9. Playtest note: the developer can watch an AI Fire player cast Burnout and scorch now that F4 is on main.
 
 ## 4. The hash check (run first, and after every package)
 
-1. Headless: `dotnet run --project rts/tools/BalanceHarness -- --data rts/data --script rts/data/scripts/economy_smoke.json`. Note the `STATE_HASH=` line; with Fire F1 it is `40b4d352b3931f29` (it was `fcc1c3c1ff6b32fe` before Fire F1, `98b2e00d9babe167` before roster_numbers_1, `3c51166b41f970cb` before Earth E1).
+1. Headless: `dotnet run --project rts/tools/BalanceHarness -- --data rts/data --script rts/data/scripts/economy_smoke.json`. Note the `STATE_HASH=` line; with P-010 it is `27e0a3f9f318c6ed` (it was `40b4d352b3931f29` after Fire F1, `fcc1c3c1ff6b32fe` before Fire F1, `98b2e00d9babe167` before roster_numbers_1, `3c51166b41f970cb` before Earth E1).
 2. Unity: enter Play Mode with the default script and no input. The final hash it logs must be the same.
 3. If they differ, stop and report it in `STATUS.md` before building anything. A mismatch means Unity and the headless run have diverged, and every later check would be meaningless.
 

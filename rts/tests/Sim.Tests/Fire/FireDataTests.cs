@@ -64,7 +64,7 @@ namespace Rts.Sim.Tests.Fire
             FireTuning t = data.Tuning.Fire;
             Assert.That(t.ScorchUnits, Is.EqualTo(new[] { "fire.magma_mortar", "fire.pyroclast", "fire.slagfist" }));
             Assert.That((t.ScorchRadiusTiles, t.ScorchDurationSeconds, t.ScorchEnemySpeedMultiplier, t.ScorchBurnDamage, t.ScorchBurnIntervalSeconds, t.ScorchBurnMinHealth),
-                Is.EqualTo((0, F("8"), F("0.8"), F("1"), F("1"), F("1"))));
+                Is.EqualTo((0, F("8"), F("0.8"), F("2"), F("1"), F("1"))));
             Assert.That((t.ScorchBoilsWater, t.ScorchBoilDeepRemainingDepth), Is.EqualTo((true, F("0.25"))));
             Assert.That((t.ScorchDisplayName, t.BurnoutDisplayName), Is.EqualTo(("Scorching", "Burnout")));
             Assert.That(t.ScorchDescription, Is.EqualTo("Ground hit by heavy fire weapons burns for a while: enemies on it are slowed and singed, and shallow water on it boils away."));
@@ -155,7 +155,7 @@ namespace Rts.Sim.Tests.Fire
                 ("scorch_radius_tiles", "0", new[] { "-1", "3" }),
                 ("scorch_duration_seconds", "8", new[] { "0.5", "61" }),
                 ("scorch_enemy_speed_multiplier", "0.8", new[] { "0.09", "1.01" }),
-                ("scorch_burn_damage", "1", new[] { "-1", "51" }),
+                ("scorch_burn_damage", "2", new[] { "-1", "51" }),
                 ("scorch_burn_interval_seconds", "1", new[] { "0.04", "11" }),
                 ("scorch_burn_min_health", "1", new[] { "0.9", "1001" }),
                 ("scorch_boil_deep_remaining_depth", "0.25", new[] { "0", "11" }),
@@ -188,7 +188,7 @@ namespace Rts.Sim.Tests.Fire
             DataValidationException tooLong = FireEditError("\"scorch_units\": [\"fire.magma_mortar\", \"fire.pyroclast\", \"fire.slagfist\"]",
                 "\"scorch_units\": [\"a.1\", \"a.2\", \"a.3\", \"a.4\", \"a.5\", \"a.6\", \"a.7\", \"a.8\", \"a.9\"]");
             Assert.That(tooLong.Message, Does.Contain("scorch_units"));
-            DataValidationException unknown = FireEditError("\"scorch_burn_damage\": 1,", "\"scorch_burn_damage\": 1,\n  \"scorch_burn_dmage\": 1,");
+            DataValidationException unknown = FireEditError("\"scorch_burn_damage\": 2,", "\"scorch_burn_damage\": 2,\n  \"scorch_burn_dmage\": 1,");
             Assert.That(unknown.Message, Does.Contain("scorch_burn_dmage"));
         }
 
@@ -329,8 +329,8 @@ namespace Rts.Sim.Tests.Fire
             Assert.That(HarnessTestSupport.Run(new[] { "--data", folder, "--script", SmokePath() }, out string second, out _), Is.EqualTo(0));
             Assert.That(second, Is.EqualTo(first));
             Assert.That(first, Does.Contain("OUTCOME undecided tick=2399"));
-            // First pinned for Fire F1 (fire_faction.md F1): Fire against Water on greybox_1v1, 2400 ticks, seed 6150241. Re-pinned in F2 (51ee17d9f1a4384a to 1a7152f1dd9d293f: the shot hook and speed modifier are registered and the mechanic hash holds scorched tiles) and in F3 (to this value: the damage modifier Id is in the hash, and the script has a burnout line on tick 1300).
-            Assert.That(first, Does.Contain("STATE_HASH=a74f57dcf9e98b72\n"));
+            // First pinned for Fire F1 (fire_faction.md F1): Fire against Water on greybox_1v1, 2400 ticks, seed 6150241. Re-pinned in F2 (51ee17d9f1a4384a to 1a7152f1dd9d293f: the shot hook and speed modifier are registered and the mechanic hash holds scorched tiles) and in F3 (to this value: the damage modifier Id is in the hash, and the script has a burnout line on tick 1300). Re-pinned in P-010 (a74f57dcf9e98b72 to this value: scorch_burn_damage 1 to 2 and its edited comment line, both inside the data content digest).
+            Assert.That(first, Does.Contain("STATE_HASH=06777f6668e9e46e\n"));
         }
 
         /// <summary>F1-6: the Fire smoke script plays as written: no command is rejected, the Fire units appear in order, a Slagfist blow lands on the Water unit and kills it.</summary>

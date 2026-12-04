@@ -71,12 +71,15 @@ namespace Rts.Sim.Tests.Ai
         [Test]
         public void Ai1_PinsAreUnchanged()
         {
-            Assert.That(Play("skai_vs_water", "600", out string _), Does.Contain("\"result\":\"slot0\",\"end_tick\":10557,\"state_hash\":\"c51cc32a7055cace\""));
+            // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
+            Assert.That(Play("skai_vs_water", "600", out string _), Does.Contain("\"result\":\"slot0\",\"end_tick\":10557,\"state_hash\":\"3df2da0079a111cc\""));
             // The Earth pins are those of A5-4 (GameRunner with the raw seed 20261026, not the harness command line's derived game seed).
             GameRecord skai = GameRunner.Play(Data, "prototype_1v1", "earth_vs_skai", 0, 20261026UL, "aggressive_s5", "aggressive_s5", 2400);
-            Assert.That(skai.StateHash.ToString("x16") + "/" + skai.EndTick, Is.EqualTo("c7730373cc2139f8/10834"));
+            // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
+            Assert.That(skai.StateHash.ToString("x16") + "/" + skai.EndTick, Is.EqualTo("f148a20c145db52a/10834"));
             GameRecord water = GameRunner.Play(Data, "prototype_1v1", "earth_vs_water", 0, 20261026UL, "aggressive_s5", "aggressive_s5", 2400);
-            Assert.That(water.StateHash.ToString("x16") + "/" + water.EndTick, Is.EqualTo("8116f98ef958746e/12934"));
+            // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
+            Assert.That(water.StateHash.ToString("x16") + "/" + water.EndTick, Is.EqualTo("8433f5d4c0a4f268/12934"));
         }
 
         /// <summary>Rejected commands by reason in the trace's rejected= columns, summed over both players. Unit: commands. Range: 0 upward each.</summary>

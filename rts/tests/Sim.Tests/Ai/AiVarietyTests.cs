@@ -35,7 +35,8 @@ namespace Rts.Sim.Tests.Ai
         // Re-pinned for roster_numbers_2 (Shellback build 28 to 20 s, Spoutling damage 5 to 10 and health 70 to 90): old hash f441e8708886d80c; the end tick (14986), the play signature and the winner (slot 0) are unchanged.
         // Re-pinned for Earth E1 (Earth data and earth.json change the content digest, air_damage_multiplier is in the weapon digest, the incoming-hook count is in the state hash): old hash d878ce3acddac59a; the end tick (14986), the play signature and the winner (slot 0) are unchanged.
         // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): old hash c57fe2624e9285c9; the end tick (14986), the play signature and the winner (slot 0) are unchanged.
-        private const string S3SelfTraceHash = "11fd147024eb8106";
+        // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
+        private const string S3SelfTraceHash = "569522ed885cf304";
 
         /// <summary>The play signature (hash of every AI command) of the same game, as 16 lower-case hex digits.</summary>
         private const string S3SelfTraceSignature = "4c225c548f969261";

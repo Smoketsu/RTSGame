@@ -1124,8 +1124,10 @@ namespace Rts.Sim.Tests.Ai
         /// <summary>Pinned traced games (A5-4): matchup, state hash, end tick, play signature. Set once at the end of package A5 from the rules as built, after Fire F1 re-pinned the content digest (before F1 the hashes were 753b0d9a9d531b49 and 7cd0a1bf3154ff09 with the same end ticks and signatures).</summary>
         private static readonly string[][] EarthPins =
         {
-            new[] { "earth_vs_skai", "c7730373cc2139f8", "10834", "509253faa4c144e6" },
-            new[] { "earth_vs_water", "8116f98ef958746e", "12934", "f295310adc06d55e" },
+            // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
+            new[] { "earth_vs_skai", "f148a20c145db52a", "10834", "509253faa4c144e6" },
+            // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
+            new[] { "earth_vs_water", "8433f5d4c0a4f268", "12934", "f295310adc06d55e" },
         };
 
         /// <summary>A5-4: the traced earth_vs_skai and earth_vs_water games (seed 20261026, 2400 s) keep the hash, end tick and play signature recorded after A5. These games moved on purpose with ai_earth_abilities.md (Raise Ground, recasting, casters, openings).</summary>
