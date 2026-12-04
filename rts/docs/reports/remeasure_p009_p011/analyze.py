@@ -12,6 +12,8 @@ PREV = {  # cell -> (label, balance.jsonl of the previous measurement of the sam
     'fire_vs_water': ('fire_fm', R + '/fire_fm/fire_vs_water/balance.jsonl'),
     'earth_vs_fire': ('fire_fm', R + '/fire_fm/earth_vs_fire/balance.jsonl'),
     'fire_vs_fire': ('fire_fm', R + '/fire_fm/fire_vs_fire/balance.jsonl'),
+    'skai_vs_skai': ('roster_numbers_2/mirrors_after', R + '/roster_numbers_2/mirrors_after/balance.jsonl'),
+    'water_vs_water': ('roster_numbers_2/mirrors_after', R + '/roster_numbers_2/mirrors_after/balance.jsonl'),
     'skai_vs_water': ('ai_water_fixes/self_s5', R + '/ai_water_fixes/self_s5/balance.jsonl'),
 }
 CELLS = ['earth_vs_skai', 'fire_vs_skai', 'skai_vs_water', 'earth_vs_water', 'fire_vs_water', 'earth_vs_fire', 'earth_vs_earth', 'fire_vs_fire', 'skai_vs_skai', 'water_vs_water']
@@ -34,8 +36,8 @@ def mean(xs):
     xs = [x for x in xs if x is not None]
     return round(st.mean(xs), 2) if xs else None
 
-def load(path):
-    return [g for g in (json.loads(l) for l in open(path)) if 'matchup' in g]
+def load(path, cell=None):
+    return [g for g in (json.loads(l) for l in open(path)) if 'matchup' in g and (cell is None or g['matchup'] == cell)]
 
 def load_rej(cell, folder='.'):
     p = '%s/rejected_%s.jsonl' % (folder, cell)
@@ -134,7 +136,7 @@ def main():
         print('=' * 8, cell)
         show(m, 'NOW (seed 7701042219)')
         if cell in PREV and os.path.exists(PREV[cell][1]):
-            pm = metrics(cell, load(PREV[cell][1]), load_rej(cell, os.path.dirname(os.path.dirname(PREV[cell][1])) if PREV[cell][0] in ('ai_abilities_am', 'fire_fm') else '/nonexistent'))
+            pm = metrics(cell, load(PREV[cell][1], cell), load_rej(cell, os.path.dirname(os.path.dirname(PREV[cell][1])) if PREV[cell][0] in ('ai_abilities_am', 'fire_fm') else '/nonexistent'))
             prev[cell] = pm
             show(pm, 'PREVIOUS (%s)' % PREV[cell][0])
     # ---------------- bars

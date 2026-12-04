@@ -1,0 +1,31 @@
+chunk 1/24 prototype_1v1 water_vs_water 4/24
+chunk 2/24 prototype_1v1 water_vs_water 1/24
+chunk 3/24 prototype_1v1 water_vs_water 3/24
+chunk 4/24 prototype_1v1 water_vs_water 2/24
+chunk 5/24 prototype_1v1 water_vs_water 5/24
+chunk 6/24 prototype_1v1 water_vs_water 6/24
+chunk 7/24 prototype_1v1 water_vs_water 8/24
+chunk 8/24 prototype_1v1 water_vs_water 7/24
+chunk 9/24 prototype_1v1 water_vs_water 10/24
+chunk 10/24 prototype_1v1 water_vs_water 9/24
+chunk 11/24 prototype_1v1 water_vs_water 12/24
+chunk 12/24 prototype_1v1 water_vs_water 11/24
+chunk 13/24 prototype_1v1 water_vs_water 13/24
+chunk 14/24 prototype_1v1 water_vs_water 14/24
+chunk 15/24 prototype_1v1 water_vs_water 15/24
+chunk 16/24 prototype_1v1 water_vs_water 16/24
+chunk 17/24 prototype_1v1 water_vs_water 18/24
+chunk 18/24 prototype_1v1 water_vs_water 17/24
+chunk 19/24 prototype_1v1 water_vs_water 19/24
+chunk 20/24 prototype_1v1 water_vs_water 20/24
+chunk 21/24 prototype_1v1 water_vs_water 21/24
+chunk 22/24 prototype_1v1 water_vs_water 22/24
+chunk 23/24 prototype_1v1 water_vs_water 24/24
+chunk 24/24 prototype_1v1 water_vs_water 23/24
+elapsed 0.1 s
+CHECK balance_use FAIL 9 of 31 items below 0.100: water/water.coral_gate 0.000, water/water.coral_wall 0.000, water/water.tidecaller 0.000, water/wave 0.000, water/drench 0.000, water/anti_air_on_water 0.000, water/wall 0.000, water/gate 0.000, water/hq_last_stand 0.000
+CHECK balance_predictor FAIL accuracy=0.693 correct=531 decided=766 bar=0.850
+CHECK balance_unspent FAIL over bars common=400 rare=150: water@300s common=275 rare=210, water@600s common=85 rare=280, water@900s common=50 rare=545
+CHECK balance_openings PASS openings judged=3 all within 0.100 to 0.900 of distinct mirror games (at least 10)
+BALANCE profile=aggressive_s5 games=24 decided=24 distinct=24 checks_passed=1 of=4
+elapsed 447.3 s

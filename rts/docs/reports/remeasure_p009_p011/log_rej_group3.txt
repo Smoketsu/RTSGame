@@ -1,0 +1,4 @@
+earth_vs_earth done
+fire_vs_fire done
+skai_vs_skai done
+water_vs_water done

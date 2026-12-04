@@ -1,0 +1,16 @@
+using System; using System.Collections.Generic; using System.Linq;
+class P { static void Main() {
+ ulong nb = 7701042219UL;
+ ulong[] spent = {5551,20261117,20261127,20261201,20261203,20261205,20261207,20261209,20261211,20261213,31337,8086,6150241,20261026,20261118};
+ var cells = new (string,int)[]{("earth_vs_skai",72),("fire_vs_skai",72),("skai_vs_water",72),("earth_vs_water",72),("fire_vs_water",72),("earth_vs_fire",72),("earth_vs_earth",24),("fire_vs_fire",24),("skai_vs_skai",24),("water_vs_water",24)};
+ int bad=0;
+ foreach (var (c,n) in cells) {
+  var fresh = new HashSet<ulong>(); for(int g=0;g<n;g++) fresh.Add(Rts.Tools.BalanceHarness.SeedDerivation.GameSeed(nb,"prototype_1v1",c,g));
+  int ov=0;
+  foreach (var s in spent) for(int g=0;g<256;g++) if (fresh.Contains(Rts.Tools.BalanceHarness.SeedDerivation.GameSeed(s,"prototype_1v1",c,g))) ov++;
+  Console.WriteLine($"{c}: games={n} distinct={fresh.Count} overlaps_with_spent(game idx 0..255)={ov}"); bad+=ov; }
+ // positive control: spent 20261207 vs 20261205 (XOR 10 -> overlap expected) 
+ var a=new HashSet<ulong>(); for(int g=0;g<72;g++) a.Add(Rts.Tools.BalanceHarness.SeedDerivation.GameSeed(20261207,"prototype_1v1","earth_vs_skai",g));
+ int ctl=0; for(int g=0;g<256;g++) if(a.Contains(Rts.Tools.BalanceHarness.SeedDerivation.GameSeed(20261205,"prototype_1v1","earth_vs_skai",g))) ctl++;
+ Console.WriteLine($"positive control 20261207 vs 20261205 earth_vs_skai overlaps={ctl}");
+ Console.WriteLine(bad==0?"FRESH":"OVERLAP"); } }
