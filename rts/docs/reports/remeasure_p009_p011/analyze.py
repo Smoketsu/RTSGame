@@ -83,9 +83,10 @@ def metrics(cell, games, rej):
                            roc=tr.get('skai.roc_rider', 0), guard=tr.get('earth.guardian', 0), raise_=mech.get('raise_ground', 0), recast=mech.get('recast', 0),
                            ground=mech.get('downdraft', 0), spire=comp.get('earth.gravity_spire', 0), burnout=mech.get('burnout', 0),
                            air=sum(tr.get(u, 0) for u in AIR), fcombat=combat, siege=tr.get('earth.siege_beast', 0), end=g['end_tick'])
-                if r:
+                if r and 'towers_standing_300' in r:
                     row['towers300'] = r['towers_standing_300'][s] + r['towers_lost_by_300'][s] if r['towers_standing_300'][s] is not None else None
                     row['roc_lost'] = r['lost_units'][s].get('skai.roc_rider', 0)
+                if r:
                     row['rej'] = reasons(r['rejected'][s]) if len(r['rejected']) > s else Counter()
                 rows.append(row)
         sides[k] = rows
@@ -206,4 +207,20 @@ def main():
             if any(x is not None for x in t):
                 print('    %-16s %-8s median %s mean %s' % (c, k, med(t), mean(t)))
 
+def replay_check():
+    # The traced re-play must give the batch winner (slot) in every game.
+    print('\nREPLAY CHECK (winner of the --trace re-play against the balance record)')
+    for cell in CELLS:
+        rj = load_rej(cell)
+        if not rj or not os.path.exists(cell + '/balance.jsonl'):
+            continue
+        bad = 0
+        for g in load(cell + '/balance.jsonl'):
+            o = rj[g['game']]['outcome'] or ''
+            want = {'slot0': 'player slot 0', 'slot1': 'player slot 1'}.get(g['result'])
+            if want is None or want not in o:
+                bad += 1
+        print('  %-16s games %d mismatches %d' % (cell, len(rj), bad))
+
 main()
+replay_check()

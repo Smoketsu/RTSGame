@@ -38,3 +38,42 @@ chunk 37/72 prototype_1v1 fire_vs_skai 37/72
 chunk 38/72 prototype_1v1 fire_vs_skai 40/72
 chunk 39/72 prototype_1v1 fire_vs_skai 38/72
 chunk 40/72 prototype_1v1 fire_vs_skai 39/72
+chunk 41/72 prototype_1v1 fire_vs_skai 42/72
+chunk 42/72 prototype_1v1 fire_vs_skai 41/72
+chunk 43/72 prototype_1v1 fire_vs_skai 45/72
+chunk 44/72 prototype_1v1 fire_vs_skai 43/72
+chunk 45/72 prototype_1v1 fire_vs_skai 44/72
+chunk 46/72 prototype_1v1 fire_vs_skai 46/72
+chunk 47/72 prototype_1v1 fire_vs_skai 47/72
+chunk 48/72 prototype_1v1 fire_vs_skai 48/72
+chunk 49/72 prototype_1v1 fire_vs_skai 49/72
+chunk 50/72 prototype_1v1 fire_vs_skai 50/72
+chunk 51/72 prototype_1v1 fire_vs_skai 51/72
+chunk 52/72 prototype_1v1 fire_vs_skai 52/72
+chunk 53/72 prototype_1v1 fire_vs_skai 53/72
+chunk 54/72 prototype_1v1 fire_vs_skai 55/72
+chunk 55/72 prototype_1v1 fire_vs_skai 54/72
+chunk 56/72 prototype_1v1 fire_vs_skai 56/72
+chunk 57/72 prototype_1v1 fire_vs_skai 58/72
+chunk 58/72 prototype_1v1 fire_vs_skai 60/72
+chunk 59/72 prototype_1v1 fire_vs_skai 57/72
+chunk 60/72 prototype_1v1 fire_vs_skai 59/72
+chunk 61/72 prototype_1v1 fire_vs_skai 61/72
+chunk 62/72 prototype_1v1 fire_vs_skai 62/72
+chunk 63/72 prototype_1v1 fire_vs_skai 64/72
+chunk 64/72 prototype_1v1 fire_vs_skai 63/72
+chunk 65/72 prototype_1v1 fire_vs_skai 67/72
+chunk 66/72 prototype_1v1 fire_vs_skai 65/72
+chunk 67/72 prototype_1v1 fire_vs_skai 66/72
+chunk 68/72 prototype_1v1 fire_vs_skai 69/72
+chunk 69/72 prototype_1v1 fire_vs_skai 70/72
+chunk 70/72 prototype_1v1 fire_vs_skai 68/72
+chunk 71/72 prototype_1v1 fire_vs_skai 71/72
+chunk 72/72 prototype_1v1 fire_vs_skai 72/72
+elapsed 0.1 s
+CHECK balance_use FAIL 12 of 51 items below 0.100: fire/fire.obsidian_gate 0.000, fire/fire.obsidian_wall 0.000, fire/fire.pyroclast 0.000, fire/fire.pyroclast_plans 0.014, skai/skai.wind_baffle 0.000, skai/skai.wind_gate 0.000, fire/wall 0.000, skai/wall 0.000, fire/gate 0.000, skai/gate 0.000, fire/hq_last_stand 0.000, skai/hq_last_stand 0.000
+CHECK balance_predictor FAIL accuracy=0.693 correct=531 decided=766 bar=0.850
+CHECK balance_unspent FAIL over bars common=400 rare=150: fire@300s common=190 rare=185, fire@600s common=65 rare=230, fire@900s common=60 rare=180, skai@300s common=225 rare=160, skai@600s common=120 rare=360, skai@900s common=0 rare=355
+CHECK balance_openings PASS openings judged=0 all within 0.100 to 0.900 of distinct mirror games (at least 10)
+BALANCE profile=aggressive_s5 games=72 decided=72 distinct=72 checks_passed=1 of=4
+elapsed 353.4 s

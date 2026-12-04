@@ -1,0 +1,91 @@
+======== earth_vs_skai
+---- earth_vs_skai: NOW (seed 7701042219) (72 games)
+  earth wins 0 of 72 (Wilson 0.0 to 5.1); undecided 0; median end tick 11188.5
+  [earth] slot-games 72 | army 300 s / 450 s median 17.0 / 18.0 | workers lost median 35.0 (pre-overrun 9.0 )
+  [earth] towers built by 300 s: mean 1.17 median 1.0 games with 0: 0 of 72
+  [earth] Guardians trained mean 0.65 games>0 28 | raise_ground mean 0.58 games>0 27 | recast mean 1.15 games>0 43 | grounding mean 2.86 games>0 62 | Forge Rings 300 s mean 3.9
+  [earth] openings drawn (wins): earth_siege 22 (0), earth_standard 50 (0)
+  [earth] rejected by reason {'tile_occupied': 2} games with any 2
+  [skai] slot-games 72 | army 300 s / 450 s median 30.0 / 60.0 | workers lost median 3.0 (pre-overrun 2.0 )
+  [skai] towers built by 300 s: mean 1.9 median 2.0 games with 0: 0 of 72
+  [skai] Roc Riders trained mean 17.42 total 1254 | lost mean 5.29 total 381
+  [skai] rejected by reason {} games with any 0
+---- earth_vs_skai: PREVIOUS (ai_abilities_am) (72 games)
+  earth wins 0 of 72 (Wilson 0.0 to 5.1); undecided 0; median end tick 10296.0
+  [earth] slot-games 72 | army 300 s / 450 s median 12.0 / 17 | workers lost median 26.5 (pre-overrun 6.0 )
+  [earth] Guardians trained mean 2.35 games>0 50 | raise_ground mean 2.4 games>0 50 | recast mean 2.33 games>0 47 | grounding mean 3.5 games>0 67 | Forge Rings 300 s mean 3.54
+  [earth] openings drawn (wins): earth_guardian_line 21 (0), earth_siege 22 (0), earth_standard 29 (0)
+  [earth] rejected by reason {} games with any 0
+  [skai] slot-games 72 | army 300 s / 450 s median 33.0 / 64 | workers lost median 1.0 (pre-overrun 1.0 )
+  [skai] Roc Riders trained mean 15.11 total 1088 | lost mean None total -
+  [skai] rejected by reason {'tile_blocked': 2} games with any 2
+======== fire_vs_skai
+---- fire_vs_skai: NOW (seed 7701042219) (72 games)
+  fire wins 9 of 72 (Wilson 6.7 to 22.1); undecided 0; median end tick 11506.5
+  [fire] slot-games 72 | army 300 s / 450 s median 22.0 / 32 | workers lost median 27.0 (pre-overrun 9.0 )
+  [fire] towers built by 300 s: mean 1.21 median 1.0 games with 0: 0 of 72
+  [fire] Burnout casts mean 64.92 median 68.5 min 23 | anti-air share (Slinger+Skyburner) 0.789
+  [fire] openings drawn (wins): fire_artillery_tech 23 (4), fire_pressure 13 (2), fire_standard 36 (3)
+  [fire] rejected by reason {'tile_blocked': 3, 'tile_occupied': 2} games with any 5
+  [skai] slot-games 72 | army 300 s / 450 s median 29.0 / 52 | workers lost median 2.0 (pre-overrun 2.0 )
+  [skai] towers built by 300 s: mean 1.97 median 2.0 games with 0: 0 of 72
+  [skai] Roc Riders trained mean 20.32 total 1463 | lost mean 10.33 total 744
+  [skai] rejected by reason {'tile_blocked': 3, 'field_depleted': 70} games with any 5
+---- fire_vs_skai: PREVIOUS (fire_fm) (72 games)
+  fire wins 5 of 72 (Wilson 3.0 to 15.2); undecided 0; median end tick 10741.5
+  [fire] slot-games 72 | army 300 s / 450 s median 18.0 / 29 | workers lost median 24.0 (pre-overrun 9.5 )
+  [fire] Burnout casts mean 60.96 median 60.0 min 23 | anti-air share (Slinger+Skyburner) 0.781
+  [fire] openings drawn (wins): fire_artillery_tech 19 (1), fire_pressure 24 (1), fire_standard 29 (3)
+  [fire] rejected by reason {'field_depleted': 6, 'tile_occupied': 1, 'tile_blocked': 1} games with any 3
+  [skai] slot-games 72 | army 300 s / 450 s median 29.5 / 56 | workers lost median 3.5 (pre-overrun 2.0 )
+  [skai] Roc Riders trained mean 16.9 total 1217 | lost mean None total -
+  [skai] rejected by reason {'tile_blocked': 3, 'tile_occupied': 1, 'field_depleted': 29} games with any 4
+======== skai_vs_water
+---- skai_vs_water: NOW (seed 7701042219) (72 games)
+  skai wins 68 of 72 (Wilson 86.6 to 97.8); undecided 0; median end tick 12070.5
+  [skai] slot-games 72 | army 300 s / 450 s median 32.0 / 60.0 | workers lost median 3.0 (pre-overrun 3.0 )
+  [skai] towers built by 300 s: mean 1.57 median 1.0 games with 0: 0 of 72
+  [skai] Roc Riders trained mean 26 total 1872 | lost mean 15.36 total 1106
+  [skai] rejected by reason {'tile_blocked': 9, 'field_depleted': 40, 'tile_occupied': 1} games with any 9
+  [water] slot-games 72 | army 300 s / 450 s median 21.5 / 14.0 | workers lost median 31.0 (pre-overrun 4.0 )
+  [water] towers built by 300 s: mean 1.83 median 2.0 games with 0: 0 of 72
+  [water] rejected by reason {'tile_blocked': 3, 'tile_occupied': 1, 'field_depleted': 1741} games with any 7
+---- skai_vs_water: PREVIOUS (ai_water_fixes/self_s5) (72 games)
+  skai wins 72 of 72 (Wilson 94.9 to 100.0); undecided 0; median end tick 10346.0
+  [skai] slot-games 72 | army 300 s / 450 s median 33.0 / 67 | workers lost median 2.0 (pre-overrun 2.0 )
+  [skai] Roc Riders trained mean 14.32 total 1031 | lost mean None total -
+  [water] slot-games 72 | army 300 s / 450 s median 28.0 / 12 | workers lost median 34.0 (pre-overrun 5.0 )
+== earth_vs_water: not run
+== fire_vs_water: not run
+== earth_vs_fire: not run
+== earth_vs_earth: not run
+== fire_vs_fire: not run
+== skai_vs_skai: not run
+== water_vs_water: not run
+
+======== BARS
+R-5 Earth army supply 300 s median vs Skai 17.0 (>=12) PASS
+R-7/U-3 recast games vs Skai 43 (>=36); recasts vs Water None and in mirror None (both 0)
+R-7/U-4 Spire completed games 72 grounding in 62 share 0.861 (>=0.75) PASS
+FB-7 anti-air share summed 0.789 (>=0.35); games with share >=0.25: 72 of 72 (>=60) PASS
+FB-8 Fire workers lost median 27.0 (<=16), pre-overrun median 9.0 (<=4) FAIL
+FB-9 Fire wins {'fire_vs_skai': 9} (each 12 to 60) FAIL
+FB-10 fire_vs_skai openings {'fire_standard': 36, 'fire_artillery_tech': 23, 'fire_pressure': 13} (each >=10) distinct signatures share 1.0 (>=0.9) PASS
+FB-11 fire_vs_skai burnout use share 1.0 (>=0.9) median casts 68.5 (>=3) games with insufficient_health rejection 0 (0)
+
+P-009 section 9 (unpaired against the previous reports; paired sign tests not run)
+  earth_vs_skai non-Skai side=earth army 300 s median NOW 17.0 PREV 12.0 | median end tick NOW 11188.5 PREV 10296.0 | non-Skai wins NOW 0 PREV 0
+  fire_vs_skai non-Skai side=fire army 300 s median NOW 22.0 PREV 18.0 | median end tick NOW 11506.5 PREV 10741.5 | non-Skai wins NOW 9 PREV 5
+  skai_vs_water non-Skai side=water army 300 s median NOW 21.5 PREV 28.0 | median end tick NOW 12070.5 PREV 10346.0 | non-Skai wins NOW 4 PREV 0
+  towers per slot-game at 300 s (median, mean), every cell with a trace:
+    earth_vs_skai    earth    median 1.0 mean 1.17
+    earth_vs_skai    skai     median 2.0 mean 1.9
+    fire_vs_skai     fire     median 1.0 mean 1.21
+    fire_vs_skai     skai     median 2.0 mean 1.97
+    skai_vs_water    skai     median 1.0 mean 1.57
+    skai_vs_water    water    median 2.0 mean 1.83
+
+REPLAY CHECK (winner of the --trace re-play against the balance record)
+  earth_vs_skai    games 72 mismatches 0
+  fire_vs_skai     games 72 mismatches 0
+  skai_vs_water    games 72 mismatches 0
