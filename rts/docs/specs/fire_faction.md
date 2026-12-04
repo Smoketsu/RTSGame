@@ -121,7 +121,7 @@ All keys of this table and of 2b.7 are added in F1, so neither F2 nor F3 moves t
 | `scorch_radius_tiles` | tiles, Chebyshev | 0 to 2 | 0 (the target's tile only) | placeholder (Q-6) |
 | `scorch_duration_seconds` | seconds | 1 to 60 | 8 | placeholder (Q-6) |
 | `scorch_enemy_speed_multiplier` | multiplier of speed | 0.1 to 1 | 0.8 | FD2 ("slows"); placeholder |
-| `scorch_burn_damage` | health points per application | 0 to 50 | 1 | FD2 ("damages"); placeholder |
+| `scorch_burn_damage` | health points per application | 0 to 50 | 2 | FD2 ("damages"); raised from 1 by P-010 option A (4 Dec 2026); placeholder |
 | `scorch_burn_interval_seconds` | seconds | 0.05 to 10 | 1 | placeholder |
 | `scorch_burn_min_health` | health points | 1 to 1000 | 1 | placeholder (Q-5) |
 | `scorch_boils_water` | boolean | true, false | true | FD4 |
@@ -566,7 +566,7 @@ Settings `rts/data/scripts/fights/fire_faction.json` (outside the digest; **the 
 | FB-3 | Skyburner against Roc Rider at 1500: mean +0.10 to +0.40 and Fire wins at least one seat | +0.30 |
 | FB-4 | rule 4 holds for all five Fire combat units at 1500 | holds |
 | FB-5 | no Fire attacker kills a Rooted HQ in under 15 s; the Rooted Caldera fails only against attackers that also fail against the Great Aerie | holds (lowest 17.4 s) |
-| FB-6 | Scorching is felt: the mean of the three FB-1 margins with shipped `fire.json` minus the same with `scorch_units` emptied (a scratch copy, not shipped) is at least +0.02 | not measurable before F2 |
+| FB-6 | **amended 4 Dec 2026, P-010:** Scorching is felt: over every non-mismatched fight at 1500 between a Fire side (each Fire combat unit and `fire_ai_mix`) and a non-Fire side, both seats (228 fights), the mean of (Fire's margin with shipped `fire.json`) minus (the same fight with `scorch_units` emptied in a scratch copy) is at least +0.02, and the `fire_ai_mix` subset of those fights has a mean of at least 0 (original text: the mean of the three FB-1 margins with and without Scorching, at least +0.02; it read -0.012 on six fights, which cannot resolve +0.02) | not measurable before F2 |
 | FB-7 | **anti-air in the AI mix:** in `fire_vs_skai` (72 games), the share of Fire combat units trained that can target air, summed over all games, is at least 0.35, and at least 0.25 in at least 60 of the 72 games | not measurable before F4 |
 | FB-8 | **worker-line defence:** in `fire_vs_skai`, the median of Fire's `worker_losses` is at most 16 and the median of `worker_losses_pre_overrun` at most 4 (Earth E-M: median 32.5 workers lost, 6 before the overrun) | not measurable before F4 |
 | FB-9 | **not one-sided:** Fire wins between 12 and 60 of 72 games in `fire_vs_skai` and in `fire_vs_water` (Earth: 0 of 72 and 66 of 72) | not measurable before F4 |

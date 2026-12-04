@@ -10,8 +10,8 @@
   "scorch_duration_seconds": 8,
   // Speed multiplier for enemy ground and water units standing on a tile this team scorched. Unit: multiplier of base speed. Range: 0.1 to 1. Source: fire_faction.md 2.7 (design: Scorching "damages and slows", FD2); placeholder.
   "scorch_enemy_speed_multiplier": 0.8,
-  // Health an enemy ground or water unit on a scorched tile loses at each burn application, ignoring armour. Unit: health points per application. Range: 0 to 50. Source: fire_faction.md 2.7 (design: Scorching "damages and slows", FD2); placeholder.
-  "scorch_burn_damage": 1,
+  // Health an enemy ground or water unit on a scorched tile loses at each burn application, ignoring armour. Unit: health points per application. Range: 0 to 50. Source: fire_faction.md 2.7 (design: Scorching "damages and slows", FD2); raised from 1 to 2 by P-010 option A (4 Dec 2026); placeholder.
+  "scorch_burn_damage": 2,
   // Time between two burn applications; the burn runs on ticks where the match tick is a multiple of this interval. Unit: seconds. Range: 0.05 to 10. Source: fire_faction.md 2.7; placeholder.
   "scorch_burn_interval_seconds": 1,
   // Health below which burn never takes a unit: burn stops here and cannot kill. Unit: health points. Range: 1 to 1000. Source: fire_faction.md 2.7 (Q-5); placeholder.

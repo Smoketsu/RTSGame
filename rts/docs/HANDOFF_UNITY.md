@@ -23,7 +23,7 @@ The developer decided on 21 Nov: **get every feature usable by a player first, t
 | Harness, default script `rts/data/scripts/smoke.json` | `STATE_HASH=e91629021ebc2502` |
 | Harness, `--script rts/data/scripts/economy_smoke.json` (the script `SimulationHost` plays by default) | `STATE_HASH=40b4d352b3931f29` |
 | Harness, `--script rts/data/scripts/earth_smoke.json` (Skai against Earth; new in Earth E1, re-pinned in E2, E5 and Fire F1, not played by Unity) | `STATE_HASH=c61e64bdfb128da5` |
-| Harness, `--script rts/data/scripts/fire_smoke.json` (Fire against Water; new in Fire F1, re-pinned in F2 and F3, not played by Unity) | `STATE_HASH=a74f57dcf9e98b72` |
+| Harness, `--script rts/data/scripts/fire_smoke.json` (Fire against Water; new in Fire F1, re-pinned in F2, F3 and P-010 (burn 1 to 2), not played by Unity) | `STATE_HASH=06777f6668e9e46e` |
 
 - **Fire F1 (Dec 2026, `rts/docs/specs/fire_faction.md`): smoke, economy_smoke and earth_smoke moved once more.** Why: the Fire data files and `tuning/fire.json` changed the content digest (and the terrain tuning comment text). Skai, Water and Earth play exactly as before (end ticks and winners unchanged; see `rts/docs/reports/fire_f1/README.md`). Old values: smoke `b1ce6a7bd9467f9d`, economy_smoke `fcc1c3c1ff6b32fe`, earth_smoke `1616e3515b950326`.
 
@@ -75,7 +75,7 @@ Fire F0 to F3 are merged on main (`rts/docs/specs/fire_faction.md`, revision 2).
    - `insufficient_health`: no row, so it is shown raw. Add "Not enough health to burn out".
    - `not_owner` and `no_ability`: null, so they are not shown. The Burnout button should be greyed out instead of relying on these.
 6. Boiling: no dedicated event. Boiled tiles arrive as `terrain_changed` (`TerrainChangedEvent`), which covers every terrain write, so Unity cannot tell boiling from flooding. Steam is optional (spec F-U item 6).
-7. The comparison script: `rts/data/scripts/fire_smoke.json`, harness hash `a74f57dcf9e98b72` (listed in the table of section 3; left as it is). Unity's `SimulationHost` plays `economy_smoke.json` by default; whether it can load `fire_smoke.json` was not checked. The Unity-against-harness check of section 4 covers the pins that Unity plays.
+7. The comparison script: `rts/data/scripts/fire_smoke.json`, harness hash `06777f6668e9e46e` (listed in the table of section 3; left as it is). Unity's `SimulationHost` plays `economy_smoke.json` by default; whether it can load `fire_smoke.json` was not checked. The Unity-against-harness check of section 4 covers the pins that Unity plays.
 8. Unit panel: for units in `scorch_units`, show `scorch_display_name` and `scorch_description` from `fire.json`. For the Skyburner, show the air value when it differs from 1, read from `WeaponDefinition.AirDamageMultiplier` (no Unity script shows weapon damage yet).
 9. Playtest note: the developer can watch an AI Fire player cast Burnout and scorch now that F4 is on main.
 

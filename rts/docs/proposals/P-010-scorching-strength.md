@@ -1,7 +1,7 @@
 <!-- rts/docs/proposals/P-010-scorching-strength.md: proposal (4 Dec 2026) on why Scorching fails bar FB-6 of specs/fire_faction.md (measured -0.012, wanted +0.02): diagnosis from the code and the committed F-M sweeps, a decomposition of Scorching into its slow and its burn by scratch fight sweeps on the spent sweep seed, four options with measured or paper effects on FB-6 and on Fire against Water, a recommendation, a replacement for FB-6, open questions. No code, data, test or bar is changed by this file. Index: rts/docs/proposals/README.md. -->
 # P-010: Scorching's strength and bar FB-6
 
-Written 4 Dec 2026 against `main` at `a6ecc31`. **Status: awaiting decision.** Every number is a placeholder; nothing here is built until the developer or the coordinator decides.
+Written 4 Dec 2026 against `main` at `a6ecc31`. **Status: approved 4 Dec 2026, by the developer (options A and D).** Every number is a placeholder; nothing here is built until the developer or the coordinator decides.
 
 ## Decision asked (three lines)
 
