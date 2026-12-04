@@ -1,0 +1,3 @@
+earth_vs_water done
+fire_vs_water done
+earth_vs_fire done
