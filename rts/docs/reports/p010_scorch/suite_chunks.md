@@ -1,18 +1,27 @@
 <!-- rts/docs/reports/p010_scorch/suite_chunks.md -->
-<!-- Log of the P-010 suite run in --filter chunks (Rts.Sim.Tests by namespace); stopped early on unexpected pin failures. -->
-# Suite chunks (Release, partial)
+<!-- Log of the P-010 suite run in --filter chunks (Rts.Sim.Tests by namespace, the Ai namespace split in two, then Replay and Net whole). Release build, 0 warnings. -->
+# Suite chunks (Release, after the re-pins)
 
-Only the fire_smoke pin was updated (06777f6668e9e46e). The failures below are all hash pins: the data content digest covers the bytes of tuning/fire.json, so every pin moves, not only fire_smoke.
+First full run of Rts.Sim.Tests before the re-pins: Failed 16, Passed 1536, Skipped 1, Total 1553 (all hash pins plus S9_Burn). The table is the run after the re-pins. The Ai_other chunk ran before the last pin (`OldProfiles_FixedSeedGamesKeepTheirHash`, second assert) was fixed; it is shown with its failure and the one-test re-run.
 
-| Chunk | Result |
+| Chunk (filter) | Result |
 | --- | --- |
-| Ai | Failed 10, Passed 516, Skipped 1, Total 527 (35 m 49 s): A5_4_EarthRegressionPins(0), (1), Ai1_SkaiVersusWaterIsUnchanged, Ai1_PinsAreUnchanged, H5_AblationPlaysThePreAiHGame, P6_AblationPlaysThePreAiPGame, S3SelfGame_IsUnchangedByPackagesRAndL, OldProfiles_FixedSeedGamesKeepTheirHash, AblationBlind_TracedGame_IsUnchangedByPackageC2, AiVsAi_FinalHash_MatchesTheV2Reference |
+| Ai_Ai (`Rts.Sim.Tests.Ai.Ai*` classes) | Passed 456, Skipped 1 (the long-standing skip), Total 457 (36 m 23 s) |
+| Ai_other (remaining Ai classes) | Passed 69, Failed 1, Total 70: `OldProfiles_FixedSeedGamesKeepTheirHash` (aggressive_s3 pin); after the re-pin the test alone: Passed 1 of 1 |
 | Campaign | Passed 26 of 26 |
-| Combat | Failed 1 (NoSplashFight_HashIsPinned), Passed 107, Total 108 |
+| Combat | Passed 108 of 108 |
 | Cycles | Passed 82 of 82 |
 | Data | Passed 112 of 112 |
-| Earth | Failed 1 (E18_EarthSmokeRunsTwiceToOnePinnedHash), Passed 55, Total 56 |
-| Economy | Failed 1 (Wc22_EconomySmoke), Passed 164, Total 165 |
+| Earth | Passed 56 of 56 |
+| Economy | Passed 165 of 165 |
 | Factions | Passed 70 of 70 |
-| Fire | Failed 1 (S9_Burn), Passed 45, Total 46 |
-| Harness onward | not run (the chunk loop hit its 30 minute limit during Harness) |
+| Fire | Passed 46 of 46 |
+| Harness | Passed 163 of 163 (24 m) |
+| Statuses | Passed 30 of 30 |
+| Terrain | Passed 10 of 10 |
+| Units | Passed 24 of 24 |
+| Vision | Passed 21 of 21 |
+| Root namespace (`Rts.Sim.Tests` classes, all other namespaces excluded) | Passed 113 of 113 |
+| Rts.Sim.Tests total | 1553 tests: 1552 passed, 1 skipped, 0 failed |
+| Rts.Replay.Tests (whole project) | Passed 33 of 33 |
+| Rts.Net.Tests (whole project) | Passed 33 of 33 |

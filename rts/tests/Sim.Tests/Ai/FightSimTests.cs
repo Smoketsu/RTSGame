@@ -115,12 +115,14 @@ namespace Rts.Sim.Tests.Ai
             // Re-pinned 25 Nov 2026 for water.reef_runner weight 30 in aggressive_s5 (developer decision): aggressive_s5 old end tick 9336 and hash 5d921472ffe76c92, new 9750 and 91c318f5a0ad05cb, winner slot0 unchanged.
             // Re-pinned for roster_numbers_2 (Shellback build 28 to 20 s, Spoutling damage 5 to 10 and health 70 to 90): aggressive_s5 old end tick 9750 and hash 91c318f5a0ad05cb, new 10557 and a8fdbab6b1d410a1, winner slot0 unchanged.
             // Re-pinned for Earth E1 (Earth data and earth.json change the content digest, air_damage_multiplier is in the weapon digest, the incoming-hit hook count is in the state hash): aggressive_s5 old hash a8fdbab6b1d410a1, new 47bac1d5b3cba903; end tick 10557 and winner slot0 unchanged.
-            Assert.That(PlayTrace("aggressive_s5"), Is.EqualTo("\"result\":\"slot0\",\"end_tick\":10557,\"state_hash\":\"c51cc32a7055cace\""));
+            // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
+            Assert.That(PlayTrace("aggressive_s5"), Is.EqualTo("\"result\":\"slot0\",\"end_tick\":10557,\"state_hash\":\"3df2da0079a111cc\""));
             // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): aggressive_s5 old hash 47bac1d5b3cba903, new c51cc32a7055cace; aggressive_s3 old hash fd8f610685909076, new 955cb44ecb1fed81; end ticks 10557 and 7660 and winners slot0 unchanged.
             // aggressive_s3 re-pinned for roster_numbers_1 too: old end tick 9223 and hash c04bdcc0d03b3910, new 9378 and e5cf4f79454bd01a, winner slot0 unchanged.
             // Re-pinned for roster_numbers_2: aggressive_s3 old end tick 9378 and hash e5cf4f79454bd01a, new 7660 and 118156933cdff0b5, winner slot0 unchanged.
             // Re-pinned for Earth E1: aggressive_s3 old hash 118156933cdff0b5, new fd8f610685909076; end tick 7660 and winner slot0 unchanged.
-            Assert.That(PlayTrace("aggressive_s3"), Is.EqualTo("\"result\":\"slot0\",\"end_tick\":7660,\"state_hash\":\"955cb44ecb1fed81\""));
+            // aggressive_s3 re-pinned for P-010: old hash 955cb44ecb1fed81, new e54290752258b9d7; end tick 7660, winner slot0 and play signature unchanged.
+            Assert.That(PlayTrace("aggressive_s3"), Is.EqualTo("\"result\":\"slot0\",\"end_tick\":7660,\"state_hash\":\"e54290752258b9d7\""));
         }
 
         /// <summary>The text of a shipped profile file.</summary>

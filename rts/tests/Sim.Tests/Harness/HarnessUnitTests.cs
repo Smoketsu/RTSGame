@@ -178,9 +178,11 @@ namespace Rts.Sim.Tests.Harness
             // Re-pinned for roster_numbers_2 (Shellback build 28 to 20 s, Spoutling damage 5 to 10 and health 70 to 90 change the content digest): smoke df73e9584e791bc0 is now 6032cbb453322ec8 and economy_smoke b724ff589cd6aa1b is now 3c51166b41f970cb; outcomes unchanged (undecided, ticks 599 and 1499).
             // Re-pinned for Earth E1 (earth_faction.md: Earth data and the earth.json keys change the content digest, air_damage_multiplier is in the weapon digest, the incoming-hit hook count is in the state hash): smoke 6032cbb453322ec8 is now b1ce6a7bd9467f9d and economy_smoke 3c51166b41f970cb is now fcc1c3c1ff6b32fe; outcomes unchanged (undecided, ticks 599 and 1499).
             // Re-pinned for Fire F1 (fire_faction.md F1: Fire data and the fire.json keys change the content digest): smoke b1ce6a7bd9467f9d is now e91629021ebc2502 and economy_smoke fcc1c3c1ff6b32fe is now 40b4d352b3931f29; outcomes unchanged (undecided, ticks 599 and 1499).
-            Assert.That(output, Does.Contain("STATE_HASH=e91629021ebc2502\n"));
+            // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
+            Assert.That(output, Does.Contain("STATE_HASH=64841a3e4b66a196\n"));
             Assert.That(HarnessTestSupport.Run(new[] { "--data", folder, "--script", System.IO.Path.Combine(folder, "scripts", "economy_smoke.json") }, out string economy, out _), Is.EqualTo(0));
-            Assert.That(economy, Does.Contain("STATE_HASH=40b4d352b3931f29\n"));
+            // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
+            Assert.That(economy, Does.Contain("STATE_HASH=27e0a3f9f318c6ed\n"));
         }
 
         /// <summary>The shipped data set.</summary>

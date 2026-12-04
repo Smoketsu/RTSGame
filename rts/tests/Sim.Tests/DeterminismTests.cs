@@ -104,7 +104,8 @@ namespace Rts.Sim.Tests
         /// Re-pinned for Fire F1 (Fire data and fire.json change the content digest): hash only, old value 0x0e789609dffd3c65.
         /// Re-pinned for Earth E1 (earth_faction.md C2: the incoming-hit hook count is written in the state hash; earth.json text is in the tuning digest): hash only. Old value 0x54d46ea1712e12de.
         /// </summary>
-        private const ulong GoldenFinalHash = 0xb2f9b35a5f476794UL;
+        // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
+        private const ulong GoldenFinalHash = 0x38bbb50346929f71UL;
 
         [Test]
         public void GoldenHash_IsPinned()

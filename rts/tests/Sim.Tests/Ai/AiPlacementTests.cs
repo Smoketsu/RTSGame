@@ -601,9 +601,12 @@ namespace Rts.Sim.Tests.Ai
             // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): same values as AiHarassTests H5, hashes only; end ticks and winners unchanged.
             (string Matchup, int Game, ulong Hash)[] recorded =
             {
-                ("skai_vs_water", 2, 0x99d44c5bbf5d32afUL),
-                ("skai_vs_skai", 3, 0xe0737f0183219ba1UL),
-                ("water_vs_water", 2, 0x37ccb69bfe8ee2ceUL),
+                // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
+                ("skai_vs_water", 2, 0xb2b1f6cba39b73e1UL),
+                // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
+                ("skai_vs_skai", 3, 0xfcb727f03bad9743UL),
+                // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
+                ("water_vs_water", 2, 0x554bdcecb75d85a4UL),
             };
             foreach ((string matchup, int game, ulong hash) in recorded)
             {

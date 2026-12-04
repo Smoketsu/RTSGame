@@ -740,7 +740,8 @@ namespace Rts.Sim.Tests.Economy
             // Re-pinned for roster_numbers_2 (Shellback build 28 to 20 s, Spoutling damage 5 to 10 and health 70 to 90 change the content digest): old value b724ff589cd6aa1b, outcome unchanged.
             // Re-pinned for Earth E1 (Earth data, earth.json keys, air_damage_multiplier in the weapon digest, hook count in the state hash): old value 3c51166b41f970cb, outcome unchanged.
             // Re-pinned for Fire F1 (Fire data and the fire.json keys change the content digest): old value fcc1c3c1ff6b32fe, outcome unchanged.
-            Assert.That(first, Does.Contain("STATE_HASH=40b4d352b3931f29\n"));
+            // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
+            Assert.That(first, Does.Contain("STATE_HASH=27e0a3f9f318c6ed\n"));
         }
     }
 }
