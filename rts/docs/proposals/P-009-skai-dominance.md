@@ -1,13 +1,13 @@
-<!-- rts/docs/proposals/P-009-skai-dominance.md: proposal (4 Dec 2026) on why Skai beats every faction in the 72-game AI cells on prototype_1v1 while passing every fight bar: diagnosis from the committed per-game records and fight sweeps, scratch fight sweeps of the armies the AIs actually train, a 20-game single-game probe on spent seeds, the split into unit numbers, AI behaviour and map, four options with exact values, a recommendation, bars, the human-player picture, open questions. No code, data, test or bar is changed by this file. Index: rts/docs/proposals/README.md. -->
+<!-- rts/docs/proposals/P-009-skai-dominance.md: proposal (4 Dec 2026) on why Skai beats every faction in the 72-game AI cells on prototype_1v1 while passing every fight bar: diagnosis from the committed per-game records and fight sweeps, scratch fight sweeps of the armies the AIs actually train, a 20-game single-game probe on spent seeds, the split into unit numbers, AI behaviour and map; revision 2 (same day) leads with the developer's direction "make the towers stronger, so that early rush fails" (option E): today's towers, why they do not stop the push, exact values, a 112-game single-game probe of six tower and AI variants, what moves, the re-ranked options, bars, the human-player picture, open questions. No code, data, test or bar is changed by this file. Index: rts/docs/proposals/README.md. -->
 # P-009: Why Skai wins every AI cell
 
-Written 4 Dec 2026 against `main` at `a6ecc31`. **Status: awaiting decision.** Every number is a placeholder; nothing here is built until the developer or the coordinator decides.
+Written 4 Dec 2026 against `main` at `a6ecc31`; revision 2 the same day, against `be640a6`, after the developer's direction: **"Make the towers stronger, so that early rush fails."** **Status: awaiting decision.** Every number is a placeholder; nothing here is built until the developer or the coordinator decides.
 
 ## Decision asked (three lines)
 
-1. **The games are decided between 180 and 300 s by Skai's Windrunners and Talons, not by Roc Riders, worker raids or economy.** Income and spending to 300 s are within 5 percent; the first Roc comes at about 281 s; most worker losses come after the army is gone.
-2. **Unit numbers in plain fights do not explain it:** at equal value the armies the Earth, Fire and Water AIs actually train beat the army Skai actually trains by +0.41 to +0.79. The measured gap is the AI's kite rule (it flips melee-against-Windrunner fights from about +0.6 to -0.6), plus what no tool measures yet: Momentum kept up while kiting, and fight choice.
-3. **Recommendation: change no Skai number before the playtest.** Give the AI kite-aware unit choice for Earth, Fire and Water (option A, a candidate profile), and build a kite control into the fight tool so the bars measure the fights the game plays. **Correction to the brief:** Skai against Water is not balanced. Water has won 0 of 72 in every committed run (section 1).
+1. **Lead option E: stronger towers for all four factions** (damage x2, range 7 to 8, health x1.5, build 20 to 15 s, a quarter damage against structures so towers cannot push), **plus one AI rule: one tower in every opening's build order at 12 supply.** Today the AI's first tower comes at 150 s (Water) or 210 to 270 s (Earth, Fire), only after a raid.
+2. **The probe says towers alone do not make the AI rush fail.** In 72 Skai-cell games across six tower and AI variants the non-Skai side won 1, as in the 12 base games. The Earth, Fire and Water AIs lose their armies in the field and at their expansions between 210 and 300 s, out of range of the main-base towers. Where Skai does assault a stronger-towered base it loses 12 to 23 Windrunners per wave, then wins later with a bigger economy and Roc Riders.
+3. **Recommendation: build E for the playtest**, because a human defender who holds at the towers gets the full benefit. For the AI cells pair it with option A (kite-aware unit choice) and the fight-tool kite control. The next lever, if the AI cells must move, is on Skai's side (option D, Momentum), judged after the playtest. **Correction to the brief:** Skai against Water is not balanced. Water has won 0 of 72 in every committed run (section 1).
 
 ## 1. The cells
 
@@ -82,50 +82,130 @@ The spec mixes agree: `fire_ai_mix` +0.336, `earth_ai_mix` +0.308 and `water_ai_
 | (b) AI: no worker-line defence | Minor | unanswered raid seconds equal other cells; PD-5 ran raid rules and Skai still won 72 of 72 (`reports/ai_pd`) |
 | (c) The map | **Not separated** | every cell is on `prototype_1v1`; no other map on current data |
 
-## 6. Options
+## 6. Option E: stronger defensive towers (the developer's direction)
 
-Probe (scratch, single games, spent seeds): games 0 to 3 of `fire_vs_skai` (seed 20261211) and `earth_vs_skai` (seed 20261207), traced with `--trace`. Each base game reproduced its committed `state_hash`. Variant profiles were scratch copies of `aggressive_s5`; the Skai plan was unchanged in all of them.
+### 6.1 The towers today
 
-| | Change (exact) | What it should do | Probe / precedent | What it could break | Verdict |
-| --- | --- | --- | --- | --- | --- |
-| **A** | New candidate `rts/data/ai/aggressive_s5_k3.json` = `aggressive_s5` plus `"predictor_kite_factor": 0.4` in `factions.earth`, `factions.fire` and `factions.water` (existing key, `specs/ai_kite_correction.md`; needs `use_unit_control` true, which it is) | Counter mix stops buying melee units against Windrunners and Talons; Earth's army survives past 300 s | Earth, 4 games: Bruisers 95 to 55, Sentinels 32 to 104, Lancers 41 to 77; games lasted 77 s longer on average; 0 of 4 won. Fire: composition about unchanged; 0 of 4 (base 1 of 4). Water-only precedent: 3 of 72 against 1 of 72, not significant (`ai_kite`) | Earth and Fire against Water also shift (Reef Runners kite melee too): Fire against Water may fall from 71, which is wanted; Earth against Water could fall below 24. `ai_kite`'s guard K-G3 (one response scenario) failed for Water. No pin moves (new profile). | **Recommend** (AI-only, cheap, measured direction) |
-| **B** | Fire plan in `aggressive_s5`: `fire.skyburner` 25 to 10 and `fire.ember_slinger` 15 to 30 in the faction `composition`, `fire_standard` and `fire_artillery_tech` | Fewer Skyburners against light units | 4 games: Skyburners 163 to 161 in total (53, 18, 75, 17 to 33, 33, 39, 56). **The counter mix (`counter_weight` 0.7), not the plan, decides the share.** | Moves `aggressive_s5` Fire behaviour | **Do not adopt**; a counter-mix fix needs its own AI spec (question 3) |
-| **C** | Worker-line defence for every plan: `use_raid_workers` and `use_raid_response` true in `aggressive_s5` (rules PD-3, PD-4) | Fewer workers lost to raids | PD-5: Skai still 72 of 72; worker-loss bars failed (`reports/ai_pd`) | Every `aggressive_s5` pin, the Skai mirror | **Do not adopt**: losses before the overrun are already at the other cells' level |
-| **D** | Skai number: `tuning/momentum.json` `damage_bonus_per_stack` 0.04 to **0.02** | Halves what Skai gains from kiting; plain fights hardly move | Plain fights: Skai -0.015 mean, 1 winner flip in 228 (scratch). AI cells not run | Design-doc value (Source line: "Factions / Skai Riders / Signature mechanic"), so the developer decides. Moves every pin with a Skai player (smoke, economy_smoke, `aggressive_s5` pins) and Skai against Water. Human Skai play changes too | **Hold until after the playtest** |
+Each faction has one static defence (`is_static_defence`, 1 supply from `tuning/supply.json`, at most 6 per base). None needs tech; all hit ground and air. Earliest possible completion is about 25 s into a match: 200 starting common, 2 s placement (`economy.json` `worker_placement_seconds`), a 20 s build and the walk. Data from `rts/data/units/<faction>/`:
 
-Cap-safe Skai stat nerfs (Roc build 40 s, Talon speed 2.3, Windrunner build 22 s) were already trialled and left Water at 0 of 36 each (`skai_early_numbers.md`), so no further stat variant is offered.
+| Faction | ID | Cost | Build | Health (armour) | Weapon | DPS | Range | Air | Extra |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Skai | `skai.perch_tower` | 100 common | 20 s | 300 (structure) | 7 kinetic, 1.0 s | 7 | 7 | yes | |
+| Water | `water.coral_turret` | 100 | 20 s | 320 | 6 drench, 1.0 s | 6 | 7 | yes | |
+| Earth | `earth.gravity_spire` | 100 | 20 s | 320 | 6 kinetic, 1.0 s | 6 | 7 | yes | Gravity Pull: grounds flyers, radius 2, cooldown 30 s |
+| Fire | `fire.brazier` | 100 | 20 s | 300 | 7 kinetic, 1.0 s | 7 | 7 | yes | |
 
-## 7. Recommendation
+**What the `aggressive_s5` AI builds.** Towers are never in a build order. Rule SD builds one only after a raid (`static_defence_after_raids` 1, `raid_min_supply` 3), on a ring 2 to 4 tiles from the raided drop-off. It builds at most 2 per base (`static_defence_max_per_base`), and towers may be worth at most 0.15 of the army's value (`static_defence_max_value_share`). The probe's base traces (section 6.4) show the first tower at 150 s for Water and 210 to 270 s for Earth and Fire, with 0 to 2 towers by 300 s. Committed records give per-game totals: Earth 2.6 to 3.35 Gravity Spires, Fire 3.31 Braziers, Water 2.89 Coral Turrets, Skai 3.3 to 4.4 Perch Towers. Earth and Fire's towers therefore arrive in the middle of the 180 to 300 s window, one or two at a time.
 
-1. **Before the playtest:** no Skai number change. Build option A as candidate `aggressive_s5_k3` (data only, builder tier).
-2. **Instrument:** build the opt-in kite control for `--fights` that `roster_numbers_1.md` Q-2 already recommends (tools only, rule D.6.2 with profile values, a small separate spec). Then fight bars see kited fights, and option D can be judged on fights instead of 72-game cells.
-3. **After the playtest:** if the developer, playing Earth, Fire or Water, also loses to kiting Windrunners, that is a unit-level finding and D (or a Windrunner number) goes to a spec. If not, the dominance is AI-only and stays AI work.
+### 6.2 Why towers do not stop the push today
 
-## 8. Bars for option A (fixed now, measured once on an unspent seed checked as in `reports/fire_fm`)
+- **Range is not the problem.** At 7 tiles a tower out-ranges the Talon (6) and the Windrunner (4) and covers 7 tiles around itself. The push does not need to fight it: the decisive losses happen elsewhere (6.4).
+- **Damage and health are small next to a 30-supply army.** Against light armour (x1.0) a tower needs 9 s for a Windrunner (60 health) and 13 s for a Talon (90). Against structure armour Skai's kinetic shots do half damage, so 10 Windrunners and 4 Talons do about 54 per second and kill a 300-health tower in about 6 s, before it kills one unit.
+- **Cost.** 100 common and 1 supply buys about 1.3 Windrunners. The tower's 7 per second is less than the 7.5 of one 75-common Windrunner, but it is about four times as hard to kill. Per common it is a tank, not a damage dealer, and the AI's 0.15 value cap keeps it to one or two.
 
-Paired design as `reports/ai_kite` (candidate against `aggressive_s5`, `--paired-faction` the non-Skai faction, 72 cross pairs, sign test at 0.05), for each of `earth_vs_skai`, `fire_vs_skai`, `skai_vs_water`:
+### 6.3 Proposed values (option E)
 
-- PA-1 (mechanism, must be BETTER in `earth_vs_skai`): own army supply at 300 s.
-- PA-2 (aim, reported; expectation: not significant): wins. The aim of P-009 as a whole, Earth and Fire each winning at least 12 of 72 against Skai, is not expected from A alone.
-- Guards: no cell's own `worker_losses_pre_overrun` WORSE; `skai_vs_skai` pairs identical (the Skai plan is unchanged); `earth_vs_water` Earth wins between 24 and 60 of 72; `fire_vs_water` Fire wins not above 71; response suite not worse than `aggressive_s5`; fight sweep identical (no unit data change: 0 records differ).
+The same change for all four towers, Skai's included, so mirrors stay symmetric. Data files `rts/data/units/{skai/perch_tower,water/coral_turret,earth/gravity_spire,fire/brazier}.json`:
 
-## 9. The human-player picture (for the playtest)
+| Key | Now | Proposed | Why |
+| --- | --- | --- | --- |
+| `weapon.damage` | 7 (Perch Tower, Brazier), 6 (Coral Turret, Gravity Spire) | **14, 12** | x2: a tower kills a Windrunner in about 4 to 5 s |
+| `weapon.range_tiles` | 7 | **8** | out-ranges the Talon by 2 and the Roc (5) by 3; still under the Siege Beast and Leviathan (9), so artillery can still siege towers |
+| `max_health` | 300, 320 | **450, 480** | survives the first volley of a 15-unit push (about 8 s) |
+| `build_seconds` | 20 | **15** | an answer can come in time |
+| `weapon.structure_damage_multiplier` (new on these units; existing key, used by the Skyburner) | absent (1) | **0.25** | towers cannot be used to push buildings (anti tower-creep) |
 
-- **AI-only (a human will not see these):** the counter mix buying melee against kiters; Fire's 45 percent Skyburners; Skai's AI floating 365 to 929 common, a weakness a human can punish; no raid response. A human playing Earth, Fire or Water who builds ranged units (Ember Slinger, Lancer, Sentinel) and keeps melee out of open chases should beat the Skai AI. Expect the Skai AI's pressure from about 140 s (Talons) and 230 to 300 s (first attack).
-- **Not AI-only (a human will see these):** fast ranged units kiting slow melee, with Momentum kept up while moving. A human Skai can kite better than the AI's 0.5 s think and 8 orders per think. **Playing Skai against any AI will probably be easy**, so that playtest says little about Skai's strength.
-- **Unknown:** whether the map favours Skai; human Earth or Fire against a human Skai.
+**AI rule (data only):** in `aggressive_s5` (or first in a candidate profile), add `{ "structure": "<faction tower>", "count": 1, "at_supply_used": 12 }` to the faction `build_order` and to every opening's `build_order`, before the first step above 12 supply. That is 18 steps in all, and the profile loader accepts any structure with a footprint. The probe places the tower at about 120 s. Without this rule the stronger towers still arrive only after the first raid.
+
+Not proposed: a bonus against light units (no such weapon key exists; it would need code); range 9 or more (out-ranges the artillery); cheaper towers (the 0.15 value cap, not the price, limits the AI).
+
+### 6.4 Probe (scratch, measured)
+
+Single games, `--trace`, `aggressive_s5` both slots, `prototype_1v1`, games 0 to 3 of each cell on spent seeds: `earth_vs_skai` 20261207, `fire_vs_skai` 20261211, `skai_vs_water` 20261213, side check `fire_vs_water` 20261211. Base games reproduced their committed records (state hash for the Earth and Fire cells; for `skai_vs_water` the same winner and end tick, with a hash that differs because current code hashes more state). Variants on scratch copies of `rts/data`, deleted after:
+
+- **T**: the 6.3 tower values.
+- **B**: the build-order tower only.
+- **TB**: both.
+- **T2B**: towers x3 damage, range 9, health 600 and 640, 15 s, structure 0.25, plus B, as an upper bound.
+- **H**: AI only, kite-aware everywhere: `fight_kite_factor` 0.4 and `use_defence_hold` true (rules FK and DH, `aggressive_s5_mid`) plus option A's `predictor_kite_factor` 0.4 for Earth, Fire and Water.
+- **TBH**: TB plus H.
+
+Non-Skai wins of 4 | median end tick | non-Skai army supply at 300 s (per game) | non-Skai towers at 300 s:
+
+| Variant | Earth vs Skai | Fire vs Skai | Water vs Skai | Fire vs Water (Fire wins) |
+| --- | --- | --- | --- | --- |
+| base | 0, 9763, 10/6/26/10, 1/1/2/0 | 1, 12327, 18/6/22/18, 1/1/1/0 | 0, 10730, 20/34/29/20, 2/2/2/2 | 4, 13007 |
+| T | 0, 11060, 12/12/14/12, 1/1/2/1 | 0, 11101, 16/10/16/22, 1/1/1/1 | 0, 11458, 31/32/34/25, 2/2/2/2 | 4, 9922 |
+| B | 0, 8944, 12/9/20/4, 1/1/2/1 | 0, 12952, 28/20/10/6, 2/2/1/1 | 0, 10425, 15/33/18/24, 2/2/2/2 | 4, 11249 |
+| TB | 0, 9178, 8/9/14/6, 1/1/2/1 | 0, 11973, 34/20/24/10, 2/2/1/1 | 0, 10761, 33/33/20/33, 2/2/2/2 | 4, 10141 |
+| T2B | 0, 9782, 4/9/14/4, 1/1/2/1 | 1, 12248, 28/24/18/14, 1/2/1/1 | 0, 12660, 27/34/22/33, 2/2/1/2 | 4, 11613 |
+| H | 0, 9486, 22/12/18/12, 2/0/2/1 | 0, 10425, 16/30/20/12, 2/1/2/1 | 0, 13902, 34/23/24/20, 2/2/2/2 | 4, 15033 |
+| TBH | 0, 9343, 28/21/32/8, 1/1/2/1 | 0, 10689, 16/16/20/10, 2/2/1/1 | 0, 10124, 34/42/26/13, 2/2/1/2 | 4, 11526 |
+
+Skai's army at 300 s stayed at 22 to 43 supply in every variant.
+
+Readings:
+
+- **The rush does not fail in AI games.** 1 non-Skai win in 72 variant games (T2B Fire game 0), against 1 in 12 base games (base Fire game 2). Four games per cell detect only large effects, but no variant shows one.
+- **Why (traces).** The non-Skai army leaves its towers: stance `Attack` or `Defend` at 210 to 300 s with the army 15 to 30 tiles from the HQ. It is beaten there; for example Earth TB game 0 lost 5 and 5 Bruisers in two 30-s samples for 1 Windrunner. Skai then kills workers and expansion drop-offs (13 Quarriers and 2 Quarry Hubs, 270 to 330 s, same game). Main-base towers 2 to 4 tiles from the HQ never see that fight. Rules FK and DH (H, TBH) did not keep the army home (`Attack` stances at 300 s remain).
+- **What the towers do change.** Water games last longer with stronger towers (median end 11,458 to 12,660 ticks against 10,730), and Water's army at 300 s is larger under T (median 31.5 against 24.5). When Skai assaults a T2B base it loses 23 and then 12 Windrunners in two waves (Water game 1, 540 to 600 s).
+- **Skai then wins later.** In the games that held at 300 s Skai had 12 to 14 Roc Riders by 540 to 600 s and a larger economy (the defender had lost expansions), and won. The next lever is not more tower: it is the field fight (kiting, section 4) and Skai's late air.
+- **Non-Skai side effect:** Fire against Water stays 4 of 4 in every variant; end ticks move both ways (9,922 to 15,033), no direction.
+
+### 6.5 What option E moves
+
+- **Data:** the four tower files (values, comments, Source "P-009 option E; placeholder"); `rts/data/ai/aggressive_s5.json` build orders, or a candidate copy first. Tower numbers are placeholders ("placeholder for Phase 1 unit docs"), so no design-doc number is touched. The design-doc limits (6 per base, 1 supply) are unchanged. No ADR is touched.
+- **Pins (scratch-verified where marked):** `economy_smoke` builds a tower: `40b4d352b3931f29` to **`d115603a3139b93f`** (verified, T values) in `HarnessUnitTests` (line 183) and `WorkerConstructionTests` (line 743). Likely to move because towers are built in those games (not run): AI trace pins `AiEarthAbilityTests` (lines 1127 to 1128), `AiVarietyTests.S3SelfTraceHash`, `SkirmishAiTests.BlindTraceHash`, plus every test that reads tower stats from data: `FireDataTests.F14_BrazierHitsAirborneRoc` (asserts 7 x 0.75), `FightPredictorTests` (Coral Turret entries) and the Gravity Spire tests in `EarthDataTests` and `GroundingAbilityTests`. smoke, `earth_smoke` and `fire_smoke` build no tower (their scripts name none), so they should not move. The response suite's turtle scenarios (`response_turtle_skai`, `response_turtle_water`) build towers, so their results move.
+- **Fight bars and HQ floor:** unchanged. Towers are not in the fight sweep (mobile units only) or in the HQ-floor trials (mobile attackers against Rooted HQs). Bar: the full sweep reproduces with 0 records differing.
+- **Mirrors:** same values for all four factions, so no seat or faction bias by construction. Mirror cells were not probed.
+
+## 7. Options, re-ranked
+
+| Rank | Option | Exact change | Evidence | Verdict |
+| --- | --- | --- | --- | --- |
+| 1 | **E**, stronger towers plus the build-order tower | 6.3 | Probe: no AI cell flips; Water holds longer; Skai pays 12 to 23 Windrunners per assault on a towered base | **Build for the playtest** (helps human defenders; the developer's direction) |
+| 2 | **A**, kite-aware unit choice, with the fight-tool kite control | Candidate `aggressive_s5_k3`: `"predictor_kite_factor": 0.4` in `factions.earth`, `.fire` and `.water` (existing key, `specs/ai_kite_correction.md`). Kite control: opt-in D.6.2 pass in `--fights` (tools only; `roster_numbers_1.md` Q-2) | Earth: Bruisers 95 to 55, Sentinels 32 to 104, Lancers 41 to 77 over 4 games, games 77 s longer, 0 of 4 won; with E (TBH) Earth's army at 300 s rose to 28/21/32/8, still 0 of 4. No pin moves (new profile) | **Complement to E**: it fixes what the AI buys; the kite control makes fight bars see kited fights |
+| 3 | **D**, Momentum `damage_bonus_per_stack` 0.04 to 0.02 (`tuning/momentum.json`) | as written | Plain fights: Skai -0.015, 1 flip in 228. Not probed in games. It is a design-doc value; moves every pin with a Skai player | **Next lever for the AI cells, after the playtest**, measured with the kite control |
+| — | H rules (FK, DH) | `fight_kite_factor` 0.4, `use_defence_hold` true | 0 of 12 in the probe; the army still leaves home | Not on their own |
+| — | B, Fire plan weights | Skyburner 25 to 10, Ember Slinger 15 to 30 | Skyburners 163 to 161 over 4 games; the counter mix decides | Do not adopt |
+| — | C, raid rules PD-3 and PD-4 | `use_raid_workers`, `use_raid_response` true | PD-5: Skai still 72 of 72 | Do not adopt |
+
+Cap-safe Skai stat nerfs (Roc build 40 s, Talon speed 2.3, Windrunner build 22 s) already left Water at 0 of 36 each (`skai_early_numbers.md`).
+
+## 8. Recommendation
+
+1. **Build E now** (data; builder tier, then the re-pins above): the 6.3 tower values in the four unit files, and the build-order tower in a candidate profile `aggressive_s5_e1` (promoted to `aggressive_s5` only after its bars). It is the developer's lever, it makes towers worth building for a human, and it costs Skai attacks into a base.
+2. **Pair it with A and the kite control** (a candidate profile and a small tools spec). E alone does not move the AI cells: the AI loses the field fight away from its towers.
+3. **No Skai number before the playtest.** If the developer, defending behind the new towers, still loses to kiting Windrunners in the field, take D to a spec and judge it with the kite control.
+
+## 9. Bars to measure after building E (fixed now; one run on an unspent seed checked as in `reports/fire_fm`)
+
+Paired design as `reports/ai_kite` (candidate data and profile against current, `--paired-faction` the non-Skai faction, 72 cross pairs, sign test at 0.05):
+
+- PE-1 (mechanism, must be BETTER in `skai_vs_water` and in at least one of `earth_vs_skai`, `fire_vs_skai`): own army supply at 300 s.
+- PE-2 (must be BETTER in all three Skai cells): game length (`end_tick`), the "rush costs more" effect the probe showed for Water.
+- PE-3 (aim, reported; expectation from the probe: not significant): non-Skai wins against Skai.
+- Guards: `earth_vs_water` Earth wins 24 to 60 of 72; `fire_vs_water` Fire wins not above 71; `fire_vs_fire` and `earth_vs_earth` seat shares inside 0.25 to 0.75; the full fight sweep reproduces (0 records differ); HQ-floor bars unchanged; the response suite not worse than today; median towers per slot-game at 300 s reported for every cell (expect at least 1).
+
+## 10. The human-player picture (for the playtest)
+
+- **E helps a human defender fully.** A human keeps the army inside tower range and does not chase kiters into the open. That is what the AI fails to do, so x2 damage at 8 tiles makes a Windrunner and Talon push at a human's base expensive: about 4 to 5 s per Windrunner per tower, and 450 health takes about 8 s of a 15-unit push. **This addresses the human-against-kiting concern at home; it does not help in the field or at an undefended expansion.**
+- **Watch for tower-creep.** The 0.25 structure multiplier stops towers from killing buildings, but a tower built forward still kills units. Whether the 6-per-base cap applies to a tower far from any own drop-off was not checked.
+- **AI-only (a human will not see these):** the counter mix buying melee against kiters; Fire's 45 percent Skyburners; the AI's armies leaving their towers; Skai's AI floating 365 to 929 common; no raid response. Expect the Skai AI's pressure from about 140 s (Talons) and its first attack at 230 to 300 s.
+- **Not AI-only:** fast ranged units kiting slow melee with Momentum kept up. **Playing Skai against any AI will probably be easy**, so that playtest says little about Skai's strength.
 
 ## Open questions for the developer
 
-1. Is a fast ranged unit kiting slow melee to death intended (the Pummeler's case was called a designed weakness, `roster_numbers_1.md`), and should Momentum keep building while a unit kites? Default: yes to both until the playtest; option D is held.
-2. The brief called Skai against Water "already balanced"; every committed run has Water at 0 of 72. Should Water against Skai be inside P-009's aim (bars in section 8 include it)? Default: yes.
-3. Should the Fire counter-mix problem (Skyburner chosen against light Skai units) get its own AI spec now, or wait for option A's numbers? Default: wait.
+1. Should towers be this strong for every faction, Skai included (proposed), or only for the factions Skai rushes? Default: all four, for symmetric mirrors.
+2. Is a fast ranged unit kiting slow melee to death intended, and should Momentum keep building while a unit kites? Default: yes to both until the playtest; option D is held.
+3. The brief called Skai against Water "already balanced"; every committed run has Water at 0 of 72. Should Water against Skai be inside P-009's aim? Default: yes (bars in section 9 include it).
 
 ## Not checked
 
-- Any 72-game cell with options A to D (only the 20-game probe; A's bars are in section 8).
+- Any 72-game cell with E, A or D (only the 112-game single-game probe: 16 base games, 8 of them from the first revision, and 96 variant games; bars are in section 9).
+- Mirror cells and Earth against Water with the new towers.
+- Whether the AI's tower is well placed for the worker line (the build order uses the build ring; rule SD's ring is 2 to 4 tiles from a drop-off).
+- Tower-creep and the per-base cap for a forward tower.
 - The map: no cell on another map with current data.
-- Kite and Momentum separately: RN-1's kited fights include both; Momentum alone was measured only in plain fights.
-- Per-weapon damage by phase for Earth and Fire cells: the 7 percent Roc share is from the Water trace in `skai_early_numbers.md`.
-- Why the counter mix picks Skyburners against Skai (`AiCounter` code not read).
-- Mixed-value fights: the scratch recipes do not hit equal value exactly (values in the table); rows mismatched by more than 15 percent are marked.
+- Kite and Momentum separately; why the counter mix picks Skyburners (`AiCounter` not read).
+- The AI trace pins and data tests listed in 6.5 were not run with the new values; only `economy_smoke` was.
