@@ -163,9 +163,9 @@ namespace Rts.Sim.Tests.Ai
             }
             // Build orders as (structure, count, supply) text.
             Func<AiOpening, string> order = o => string.Join(";", o.BuildOrder.Select(s => s.StructureId + "," + s.Count + "," + s.AtSupplyUsed));
-            Assert.That(order(plan.Openings[0]), Is.EqualTo("fire.plasma_forge,1,0;fire.vent_stack,1,6;fire.plasma_forge,2,12;fire.vent_stack,2,16"));
-            Assert.That(order(plan.Openings[1]), Is.EqualTo("fire.plasma_forge,1,0;fire.vent_stack,1,5;fire.plasma_forge,2,8;fire.vent_stack,2,16"));
-            Assert.That(order(plan.Openings[2]), Is.EqualTo("fire.plasma_forge,1,0;fire.vent_stack,1,6;fire.magma_crucible,1,12;fire.vent_stack,2,16"));
+            Assert.That(order(plan.Openings[0]), Is.EqualTo("fire.plasma_forge,1,0;fire.vent_stack,1,6;fire.plasma_forge,2,12;fire.brazier,1,12;fire.vent_stack,2,16"));
+            Assert.That(order(plan.Openings[1]), Is.EqualTo("fire.plasma_forge,1,0;fire.vent_stack,1,5;fire.plasma_forge,2,8;fire.brazier,1,12;fire.vent_stack,2,16"));
+            Assert.That(order(plan.Openings[2]), Is.EqualTo("fire.plasma_forge,1,0;fire.vent_stack,1,6;fire.magma_crucible,1,12;fire.brazier,1,12;fire.vent_stack,2,16"));
             // Openings drawn over seeds 1 to 48.
             SortedSet<string> drawn = new SortedSet<string>(StringComparer.Ordinal);
             // Seed. Range: 1 to 48.

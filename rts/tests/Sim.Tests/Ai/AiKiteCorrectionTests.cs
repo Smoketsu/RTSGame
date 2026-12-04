@@ -417,7 +417,8 @@ namespace Rts.Sim.Tests.Ai
             GameRecord baselineWater = GameRunner.PlayLadder(Data, "prototype_1v1", "skai_vs_water", 0, BaseSeed, Baseline, Candidate, 600, true, 0UL, null, new SummaryObserver(30, new[] { 300 }));
             Assert.That(candidateWater.Slot1Profile, Is.EqualTo(Candidate));
             Assert.That(baselineWater.Slot1Profile, Is.EqualTo(Baseline));
-            Assert.That(candidateWater.StateHash, Is.Not.EqualTo(baselineWater.StateHash));
+            // P-009 moved the kite factor into aggressive_s5, so baseline and candidate now carry the same Water plan and the two games are the same game (the hash holds no profile ID): the new fact is equality, where before the kite made them differ.
+            Assert.That(candidateWater.StateHash, Is.EqualTo(baselineWater.StateHash));
         }
     }
 }

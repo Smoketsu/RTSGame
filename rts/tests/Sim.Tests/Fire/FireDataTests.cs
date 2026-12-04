@@ -290,14 +290,14 @@ namespace Rts.Sim.Tests.Fire
             return hit;
         }
 
-        /// <summary>F1-4: a complete Brazier shoots an airborne Roc Rider 6 tiles away (7 kinetic on armoured, folded).</summary>
+        /// <summary>F1-4: a complete Brazier shoots an airborne Roc Rider 6 tiles away (10 kinetic on armoured x 2 against air, folded; P-009 E-lite plus F, was 7 x 0.75).</summary>
         [Test]
         public void F14_BrazierHitsAirborneRoc()
         {
             Hit hit = ShootRoc("fire.brazier", false);
             Assert.That(hit.Seen, Is.True, "the Brazier hits air");
             Assert.That(hit.Layer, Is.EqualTo(MovementLayer.Air));
-            Assert.That(hit.Damage, Is.EqualTo(F("7") * F("0.75")), "7 kinetic on armoured (table 0.75), folded");
+            Assert.That(hit.Damage, Is.EqualTo(F("10") * F("0.75") * F("2")), "10 kinetic on armoured (table 0.75) x 2 against air, folded");
         }
 
         /// <summary>F1-4: a Skyburner shot at an airborne Roc Rider removes 12 x 1.0 x 1.1 = 13.2 (blast on armoured, fold); at a grounded Roc Rider, 12.</summary>
@@ -330,7 +330,8 @@ namespace Rts.Sim.Tests.Fire
             Assert.That(second, Is.EqualTo(first));
             Assert.That(first, Does.Contain("OUTCOME undecided tick=2399"));
             // First pinned for Fire F1 (fire_faction.md F1): Fire against Water on greybox_1v1, 2400 ticks, seed 6150241. Re-pinned in F2 (51ee17d9f1a4384a to 1a7152f1dd9d293f: the shot hook and speed modifier are registered and the mechanic hash holds scorched tiles) and in F3 (to this value: the damage modifier Id is in the hash, and the script has a burnout line on tick 1300). Re-pinned in P-010 (a74f57dcf9e98b72 to this value: scorch_burn_damage 1 to 2 and its edited comment line, both inside the data content digest).
-            Assert.That(first, Does.Contain("STATE_HASH=06777f6668e9e46e\n"));
+            // Re-pinned for P-009 and P-011 (tower values, AI profiles and their comment lines change the content digest; old value 06777f6668e9e46e): hash only; end tick and winner unchanged (compared against origin/main data, reports/p009_p011).
+            Assert.That(first, Does.Contain("STATE_HASH=30d3169524cf5609\n"));
         }
 
         /// <summary>F1-6: the Fire smoke script plays as written: no command is rejected, the Fire units appear in order, a Slagfist blow lands on the Water unit and kills it.</summary>

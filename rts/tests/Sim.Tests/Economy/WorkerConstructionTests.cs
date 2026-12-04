@@ -741,7 +741,8 @@ namespace Rts.Sim.Tests.Economy
             // Re-pinned for Earth E1 (Earth data, earth.json keys, air_damage_multiplier in the weapon digest, hook count in the state hash): old value 3c51166b41f970cb, outcome unchanged.
             // Re-pinned for Fire F1 (Fire data and the fire.json keys change the content digest): old value fcc1c3c1ff6b32fe, outcome unchanged.
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-            Assert.That(first, Does.Contain("STATE_HASH=27e0a3f9f318c6ed\n"));
+            // Re-pinned for P-009 and P-011 (tower values, AI profiles and their comment lines change the content digest; old value 27e0a3f9f318c6ed): the script builds a tower, so the hash moves with the tower values; end tick and winner unchanged (compared against origin/main data, reports/p009_p011).
+            Assert.That(first, Does.Contain("STATE_HASH=45623cf69a85f8c0\n"));
         }
     }
 }

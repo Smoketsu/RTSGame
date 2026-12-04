@@ -288,7 +288,7 @@ namespace Rts.Sim.Tests.Ai
                 ("fight_kite_factor", () => WithFactor("1.5")),
                 ("fight_kite_factor", () => WithFactor("-0.1")),
                 ("fight_kite_factor", () => WithFactor("0.4", "\"predictor_model\": \"formula\"", "\"predictor_model\": \"sim\"")),
-                ("fight_kite_factor", () => WithFactor("0.4", "\"use_unit_control\": true", "\"use_unit_control\": false")),
+                ("fight_kite_factor", () => WithFactor("0.4", "\"predictor_kite_factor\": 0.4", "\"predictor_kite_factor\": 1", "\"use_unit_control\": true", "\"use_unit_control\": false")),
                 ("use_defence_hold", () => Base("\"use_supply_ahead\": false,", "\"use_supply_ahead\": false, \"use_defence_hold\": true,", "\"use_measured_defence\": true", "\"use_measured_defence\": false")),
             };
             // The key to find in the message and the builder. Unit: text and delegate.

@@ -83,13 +83,20 @@ namespace Rts.Sim.Tests.Combat
 
         // ------------------------------------------------------------------ E1-9 and E1-10: data
 
-        /// <summary>E1-9: every shipped Skai, Water and Earth weapon loads with AirDamageMultiplier 1 except the Earth Lancer (0.75) and the Fire Skyburner (1.1).</summary>
+        /// <summary>True for the four static defences (P-009 gave them an air multiplier of 2).</summary>
+        /// <param name="unitId">Unit definition ID. Range: any shipped unit ID.</param>
+        private static bool IsTower(string unitId)
+        {
+            return unitId == "skai.perch_tower" || unitId == "water.coral_turret" || unitId == "earth.gravity_spire" || unitId == "fire.brazier";
+        }
+
+        /// <summary>E1-9: every shipped Skai, Water and Earth weapon loads with AirDamageMultiplier 1 except the Earth Lancer (0.75), the Fire Skyburner (1.1) and the four towers (2, P-009 E-lite plus F).</summary>
         [Test]
         public void E19_ShippedWeaponsLoadWithOne()
         {
             foreach (UnitDefinition unit in TestData.LoadAll().Content.Units.Values.Where(u => u.Weapon != null))
             {
-                Assert.That(unit.Weapon!.AirDamageMultiplier, Is.EqualTo(unit.Id == "earth.lancer" ? F("0.75") : unit.Id == "fire.skyburner" ? F("1.1") : Fix64.One), unit.Id);
+                Assert.That(unit.Weapon!.AirDamageMultiplier, Is.EqualTo(unit.Id == "earth.lancer" ? F("0.75") : unit.Id == "fire.skyburner" ? F("1.1") : IsTower(unit.Id) ? F("2") : Fix64.One), unit.Id);
             }
         }
 

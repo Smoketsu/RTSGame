@@ -123,7 +123,7 @@ namespace Rts.Sim.Tests.Combat
             Assert.That(rig.Health(s), Is.EqualTo(F("88.75")));
         }
 
-        /// <summary>The structure_damage_multiplier a shipped weapon is expected to load with: the Leviathan 1.5, the Earth Bruiser 0.5, Lancer 0.3 and Siege Beast 0.5, 1 for every other unit.</summary>
+        /// <summary>The structure_damage_multiplier a shipped weapon is expected to load with: the Leviathan 1.5, the Earth Bruiser 0.5, Lancer 0.3 and Siege Beast 0.5, 1 for every other unit except the four towers (0.25, P-009 E-lite plus F).</summary>
         /// <param name="unitId">Unit definition ID. Range: any shipped unit ID.</param>
         private static Fix64 ShippedStructureMultiplier(string unitId)
         {
@@ -137,11 +137,15 @@ namespace Rts.Sim.Tests.Combat
                 case "fire.skyburner": return F("0.4");
                 case "fire.magma_mortar": return F("0.5");
                 case "fire.pyroclast": return F("0.5");
+                case "skai.perch_tower":
+                case "water.coral_turret":
+                case "earth.gravity_spire":
+                case "fire.brazier": return F("0.25");
                 default: return Fix64.One;
             }
         }
 
-        /// <summary>B6: with the key absent the structure takes 15; every shipped weapon loads with 1 except the Leviathan's 1.5 the Earth Bruiser, Lancer and Siege Beast (0.5, 0.3, 0.5) and the Fire Slagfist, Skyburner, Magma Mortar and Pyroclast (0.5, 0.4, 0.5, 0.5).</summary>
+        /// <summary>B6: with the key absent the structure takes 15; every shipped weapon loads with 1 except the Leviathan's 1.5 the Earth Bruiser, Lancer and Siege Beast (0.5, 0.3, 0.5) and the Fire Slagfist, Skyburner, Magma Mortar and Pyroclast (0.5, 0.4, 0.5, 0.5) and the four towers (0.25, P-009).</summary>
         [Test]
         public void B6_Default()
         {

@@ -186,7 +186,7 @@ namespace Rts.Sim.Tests.Ai
                         string expected = pair.Key == "skai"
                             ? "skai_standard=30,skai_windrunner_pressure=20,skai_fast_expand=25,skai_air=25"
                             : pair.Key == "earth"
-                                ? "earth_standard=40,earth_guardian_line=30,earth_siege=30"
+                                ? "earth_standard=70,earth_guardian_line=0,earth_siege=30"
                                 : pair.Key == "fire"
                                     ? "fire_standard=40,fire_pressure=30,fire_artillery_tech=30"
                                     : "water_standard=30,water_grasper_pressure=20,water_fast_expand=25,water_leviathan_tech=25";

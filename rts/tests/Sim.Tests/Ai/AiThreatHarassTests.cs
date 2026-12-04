@@ -62,7 +62,7 @@ namespace Rts.Sim.Tests.Ai
             // The file text being edited.
             string text = Flag(Flag(CandidateText, "use_threat_harass", harass), "use_threat_safety", false)
                 .Replace("\"use_counter_mix\": true,", "\"use_counter_mix\": false,").Replace("\"use_tech_on_demand\": true,", "\"use_tech_on_demand\": false,")
-                .Replace("\"use_rare_priority\": true,", "\"use_rare_priority\": false,").Replace("\"use_predictor_mix\": true,", "\"use_predictor_mix\": false,")
+                .Replace("\"use_rare_priority\": true,", "\"use_rare_priority\": false,").Replace("\"use_predictor_mix\": true,", "\"use_predictor_mix\": false,").Replace("\"predictor_kite_factor\": 0.4", "\"predictor_kite_factor\": 1")
                 .Replace("\"harass_squad_supply\": 4,", "\"harass_squad_supply\": 2,").Replace("\"scout_first_seconds\": 40,", "\"scout_first_seconds\": 600,");
             // Index into the old and new pairs. Range: even numbers from 0.
             for (int i = 0; i < edits.Length; i += 2)
