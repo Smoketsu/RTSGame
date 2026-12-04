@@ -66,3 +66,7 @@ U-5 earth_siege drawn (all cells) 56 with siege beast 34 PASS
    U-5 by cell earth_vs_skai 22 9
    U-5 by cell earth_vs_water 19 15
    U-5 by cell earth_vs_earth 15 10
+== REJECTED COMMANDS (from rej.py traces; Earth slots only; mirror counts both slots)
+earth_vs_skai games traced 72 games with an Earth rejection 0 by reason {} per Earth slot-game 0.000
+earth_vs_water games traced 72 games with an Earth rejection 7 by reason {'tile_blocked': 3, 'tile_occupied': 4, 'field_depleted': 156} per Earth slot-game 2.264
+earth_vs_earth games traced 24 games with an Earth rejection 5 by reason {'tile_blocked': 2, 'tile_occupied': 7} per Earth slot-game 0.188
