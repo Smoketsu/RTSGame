@@ -1,0 +1,6 @@
+earth_vs_skai   PE-1 earth army 300 s  now median 17.0 (n 72) previous median 12.0 (n 72) z 1.50 p 0.1347
+earth_vs_skai   PE-2 end tick          now median 11188.5 (n 72) previous median 10296.0 (n 72) z 2.38 p 0.0172
+fire_vs_skai    PE-1 fire army 300 s   now median 22.0 (n 72) previous median 18.0 (n 72) z 0.97 p 0.3306
+fire_vs_skai    PE-2 end tick          now median 11506.5 (n 72) previous median 10741.5 (n 72) z 2.22 p 0.0262
+skai_vs_water   PE-1 water army 300 s  now median 21.5 (n 72) previous median 28.0 (n 72) z -4.19 p 0.0000
+skai_vs_water   PE-2 end tick          now median 12070.5 (n 72) previous median 10346.0 (n 72) z 4.77 p 0.0000

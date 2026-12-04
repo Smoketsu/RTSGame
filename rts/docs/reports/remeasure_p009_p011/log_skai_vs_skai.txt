@@ -1,0 +1,31 @@
+chunk 1/24 prototype_1v1 skai_vs_skai 1/24
+chunk 2/24 prototype_1v1 skai_vs_skai 4/24
+chunk 3/24 prototype_1v1 skai_vs_skai 3/24
+chunk 4/24 prototype_1v1 skai_vs_skai 2/24
+chunk 5/24 prototype_1v1 skai_vs_skai 5/24
+chunk 6/24 prototype_1v1 skai_vs_skai 7/24
+chunk 7/24 prototype_1v1 skai_vs_skai 8/24
+chunk 8/24 prototype_1v1 skai_vs_skai 6/24
+chunk 9/24 prototype_1v1 skai_vs_skai 9/24
+chunk 10/24 prototype_1v1 skai_vs_skai 10/24
+chunk 11/24 prototype_1v1 skai_vs_skai 11/24
+chunk 12/24 prototype_1v1 skai_vs_skai 12/24
+chunk 13/24 prototype_1v1 skai_vs_skai 14/24
+chunk 14/24 prototype_1v1 skai_vs_skai 13/24
+chunk 15/24 prototype_1v1 skai_vs_skai 16/24
+chunk 16/24 prototype_1v1 skai_vs_skai 15/24
+chunk 17/24 prototype_1v1 skai_vs_skai 17/24
+chunk 18/24 prototype_1v1 skai_vs_skai 18/24
+chunk 19/24 prototype_1v1 skai_vs_skai 19/24
+chunk 20/24 prototype_1v1 skai_vs_skai 20/24
+chunk 21/24 prototype_1v1 skai_vs_skai 22/24
+chunk 22/24 prototype_1v1 skai_vs_skai 21/24
+chunk 23/24 prototype_1v1 skai_vs_skai 23/24
+chunk 24/24 prototype_1v1 skai_vs_skai 24/24
+elapsed 0.1 s
+CHECK balance_use FAIL 6 of 26 items below 0.100: skai/skai.wind_baffle 0.000, skai/skai.wind_gate 0.000, skai/downdraft 0.000, skai/wall 0.000, skai/gate 0.000, skai/hq_last_stand 0.000
+CHECK balance_predictor FAIL accuracy=0.693 correct=531 decided=766 bar=0.850
+CHECK balance_unspent FAIL over bars common=400 rare=150: skai@300s common=245 rare=195, skai@600s common=50 rare=230, skai@900s common=25 rare=180
+CHECK balance_openings PASS openings judged=1 all within 0.100 to 0.900 of distinct mirror games (at least 10)
+BALANCE profile=aggressive_s5 games=24 decided=24 distinct=24 checks_passed=1 of=4
+elapsed 139.7 s

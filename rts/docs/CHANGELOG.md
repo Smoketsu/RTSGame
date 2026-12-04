@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
+- Re-measured after P-009 and P-011 on a fresh seed (7701042219, derived game seeds checked against every earlier run; report `rts/docs/reports/remeasure_p009_p011`): Earth 0 of 72 against Skai, Fire 9 (was 5), Water 4 (was 0); Earth 48 of 72 against Water (was 38), Earth 37 of 72 against Fire (was 16), Fire 67 of 72 against Water (was 71). Bars: R-1 and R-3 to R-7 pass, R-2 misses by one supply; FB-7, FB-10, FB-11 pass, FB-8 and FB-9 fail; P-009 guards pass. No number was changed.
 - P-009 (approved by the developer 4 Dec 2026): all four towers get damage 10 / 9, range 8, health 450 / 480, build 15 s, `structure_damage_multiplier` 0.25 and `air_damage_multiplier` 2; one tower at 12 supply in every `aggressive_s5` build order; `predictor_kite_factor` 0.4 in the Earth, Fire and Water plans.
 - P-011 (approved 4 Dec 2026): Earth Guardian caster 1 per 32 army supply (`max` 1) and Earth openings 70 / 0 / 30.
 - The six candidate profiles and `abl_s5b_no_b` follow `aggressive_s5`; `aggressive_s5_kite` is now a duplicate of it kept for its history (test `K1_WaterGameDiffers` now asserts the two games are equal).

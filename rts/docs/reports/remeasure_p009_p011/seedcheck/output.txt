@@ -1,0 +1,12 @@
+earth_vs_skai: games=72 distinct=72 overlaps_with_spent(game idx 0..255)=0
+fire_vs_skai: games=72 distinct=72 overlaps_with_spent(game idx 0..255)=0
+skai_vs_water: games=72 distinct=72 overlaps_with_spent(game idx 0..255)=0
+earth_vs_water: games=72 distinct=72 overlaps_with_spent(game idx 0..255)=0
+fire_vs_water: games=72 distinct=72 overlaps_with_spent(game idx 0..255)=0
+earth_vs_fire: games=72 distinct=72 overlaps_with_spent(game idx 0..255)=0
+earth_vs_earth: games=24 distinct=24 overlaps_with_spent(game idx 0..255)=0
+fire_vs_fire: games=24 distinct=24 overlaps_with_spent(game idx 0..255)=0
+skai_vs_skai: games=24 distinct=24 overlaps_with_spent(game idx 0..255)=0
+water_vs_water: games=24 distinct=24 overlaps_with_spent(game idx 0..255)=0
+positive control 20261207 vs 20261205 earth_vs_skai overlaps=72
+FRESH

@@ -12,6 +12,8 @@ PREV = {  # cell -> (label, balance.jsonl of the previous measurement of the sam
     'fire_vs_water': ('fire_fm', R + '/fire_fm/fire_vs_water/balance.jsonl'),
     'earth_vs_fire': ('fire_fm', R + '/fire_fm/earth_vs_fire/balance.jsonl'),
     'fire_vs_fire': ('fire_fm', R + '/fire_fm/fire_vs_fire/balance.jsonl'),
+    'skai_vs_skai': ('roster_numbers_2/mirrors_after', R + '/roster_numbers_2/mirrors_after/balance.jsonl'),
+    'water_vs_water': ('roster_numbers_2/mirrors_after', R + '/roster_numbers_2/mirrors_after/balance.jsonl'),
     'skai_vs_water': ('ai_water_fixes/self_s5', R + '/ai_water_fixes/self_s5/balance.jsonl'),
 }
 CELLS = ['earth_vs_skai', 'fire_vs_skai', 'skai_vs_water', 'earth_vs_water', 'fire_vs_water', 'earth_vs_fire', 'earth_vs_earth', 'fire_vs_fire', 'skai_vs_skai', 'water_vs_water']
@@ -34,8 +36,8 @@ def mean(xs):
     xs = [x for x in xs if x is not None]
     return round(st.mean(xs), 2) if xs else None
 
-def load(path):
-    return [g for g in (json.loads(l) for l in open(path)) if 'matchup' in g]
+def load(path, cell=None):
+    return [g for g in (json.loads(l) for l in open(path)) if 'matchup' in g and (cell is None or g['matchup'] == cell)]
 
 def load_rej(cell, folder='.'):
     p = '%s/rejected_%s.jsonl' % (folder, cell)
@@ -83,9 +85,10 @@ def metrics(cell, games, rej):
                            roc=tr.get('skai.roc_rider', 0), guard=tr.get('earth.guardian', 0), raise_=mech.get('raise_ground', 0), recast=mech.get('recast', 0),
                            ground=mech.get('downdraft', 0), spire=comp.get('earth.gravity_spire', 0), burnout=mech.get('burnout', 0),
                            air=sum(tr.get(u, 0) for u in AIR), fcombat=combat, siege=tr.get('earth.siege_beast', 0), end=g['end_tick'])
-                if r:
+                if r and 'towers_standing_300' in r:
                     row['towers300'] = r['towers_standing_300'][s] + r['towers_lost_by_300'][s] if r['towers_standing_300'][s] is not None else None
                     row['roc_lost'] = r['lost_units'][s].get('skai.roc_rider', 0)
+                if r:
                     row['rej'] = reasons(r['rejected'][s]) if len(r['rejected']) > s else Counter()
                 rows.append(row)
         sides[k] = rows
@@ -133,7 +136,7 @@ def main():
         print('=' * 8, cell)
         show(m, 'NOW (seed 7701042219)')
         if cell in PREV and os.path.exists(PREV[cell][1]):
-            pm = metrics(cell, load(PREV[cell][1]), load_rej(cell, os.path.dirname(os.path.dirname(PREV[cell][1])) if PREV[cell][0] in ('ai_abilities_am', 'fire_fm') else '/nonexistent'))
+            pm = metrics(cell, load(PREV[cell][1], cell), load_rej(cell, os.path.dirname(os.path.dirname(PREV[cell][1])) if PREV[cell][0] in ('ai_abilities_am', 'fire_fm') else '/nonexistent'))
             prev[cell] = pm
             show(pm, 'PREVIOUS (%s)' % PREV[cell][0])
     # ---------------- bars
@@ -206,4 +209,20 @@ def main():
             if any(x is not None for x in t):
                 print('    %-16s %-8s median %s mean %s' % (c, k, med(t), mean(t)))
 
+def replay_check():
+    # The traced re-play must give the batch winner (slot) in every game.
+    print('\nREPLAY CHECK (winner of the --trace re-play against the balance record)')
+    for cell in CELLS:
+        rj = load_rej(cell)
+        if not rj or not os.path.exists(cell + '/balance.jsonl'):
+            continue
+        bad = 0
+        for g in load(cell + '/balance.jsonl'):
+            o = rj[g['game']]['outcome'] or ''
+            want = {'slot0': 'player slot 0', 'slot1': 'player slot 1'}.get(g['result'])
+            if want is None or want not in o:
+                bad += 1
+        print('  %-16s games %d mismatches %d' % (cell, len(rj), bad))
+
 main()
+replay_check()

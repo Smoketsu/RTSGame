@@ -1,2 +1,14 @@
 1796415789
 earth_vs_skai done 1796416120
+fire_vs_skai done 1796416474
+skai_vs_water done 1796417502
+rej g1 done
+earth_vs_water done 1796420194
+fire_vs_water done 1796421240
+earth_vs_fire done 1796421610
+rej g2 done
+earth_vs_earth done 1796423980
+fire_vs_fire done 1796424125
+skai_vs_skai done 1796424265
+water_vs_water done 1796424713
+rej g3 done
