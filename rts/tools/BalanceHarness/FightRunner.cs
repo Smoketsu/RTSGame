@@ -101,6 +101,8 @@ namespace Rts.Tools.BalanceHarness
             int confirm = sim.Clock.SecondsToTicks(settings.StalemateConfirmSeconds);
             int idleLimit = sim.Clock.SecondsToTicks(settings.StalemateIdleSeconds);
             int cap = sim.Clock.SecondsToTicks(settings.MaxFightSeconds);
+            // Kite pass interval; 0 when kiting is off (settings.KiteUnits empty). Unit: ticks. Range: 0, or 1 upward.
+            int kiteEvery = settings.KiteUnits.Count == 0 ? 0 : Math.Max(1, sim.Clock.SecondsToTicks(settings.KiteIntervalSeconds));
             // Flooded lane tiles measured at army spawn, or -1 outside the flooded kind. Unit: tiles.
             int floodedLane = -1;
             // Depth class held by most lane tiles at army spawn (fight_predictor_v2.md 5.3), or -1 outside the flooded kind. Unit: depth class. Range: -1 to 2.
@@ -196,6 +198,11 @@ namespace Rts.Tools.BalanceHarness
                     // Orders for the next tick: the opening attack-move at S + 1, then the idle re-targeting every R ticks (m >= 1).
                     Control(sim, t == spawnTick, attacks, goal, new List<Unit>[] { live0, live1 }, commands);
                 }
+                if (result.Length == 0 && kiteEvery > 0 && t > spawnTick && (t - spawnTick) % kiteEvery == 0)
+                {
+                    // The kite pass (opt-in): ordinary move orders for the next tick, after the attack-move orders of the same tick.
+                    Kite(sim, settings, attacks, new List<Unit>[] { live0, live1 }, commands);
+                }
             }
             // The extended keys, only when fights.json asks for them (fight_predictor_v2.md 5.3).
             FightExtension? extension = settings.ExtendedRecords ? new FightExtension(spec.RatioPt, laneDepthClass, snapTick, snap0, snap1) : null;
@@ -277,6 +284,74 @@ namespace Rts.Tools.BalanceHarness
                         target = nearest.Position;
                     }
                     sim.Submit(new AttackMoveCommand(next, new PlayerId((byte)seat), sequence++, unit.Id, target));
+                    commands[seat]++;
+                }
+            }
+        }
+
+        /// <summary>
+        /// The AI's kite rule D.6.2 (AiBrainFight.TryKite) for the units named in settings.KiteUnits: a ranged unit with an armed enemy army unit that can hit its layer within
+        /// kite_trigger_tiles, whose weapon range exceeds that enemy's by kite_min_range_gap_tiles and whose speed is at least kite_speed_ratio_min times the enemy's, gets a
+        /// MoveUnitCommand kite_step_tiles directly away from the nearest such enemy (ties to the lower ID), kept 0.5 tiles inside the arena. Ordinary commands only.
+        /// </summary>
+        private static void Kite(Simulation sim, FightSettings settings, bool[] attacks, List<Unit>[] live, int[] commands)
+        {
+            // Tick the orders apply on. Unit: ticks.
+            int next = sim.Clock.Tick;
+            // Unit IDs that kite, ordinal order.
+            string[] kiteIds = new List<string>(settings.KiteUnits).ToArray();
+            // Squared trigger distance. Unit: squared tiles.
+            Fix64 triggerSquared = settings.KiteTriggerTiles * settings.KiteTriggerTiles;
+            for (int seat = 0; seat < 2; seat++)
+            {
+                if (!attacks[seat])
+                {
+                    continue;
+                }
+                // Sequence of this issuer on this tick, above the attack-move orders' (at most 1000 units per seat). Unit: sequence number.
+                uint sequence = 1000000;
+                foreach (Unit unit in live[seat])
+                {
+                    WeaponDefinition? weapon = unit.Definition.Weapon;
+                    if (weapon == null || weapon.IsMelee || Array.IndexOf(kiteIds, unit.Definition.Id) < 0)
+                    {
+                        continue;
+                    }
+                    Unit? nearest = null;
+                    Fix64 best = Fix64.Zero;
+                    foreach (Unit enemy in live[1 - seat])
+                    {
+                        // Squared distance to this enemy. Unit: squared tiles.
+                        Fix64 squared = (enemy.Position - unit.Position).LengthSquared();
+                        if (squared <= triggerSquared && enemy.Definition.Weapon != null && enemy.Definition.Weapon.CanTarget(unit.EffectiveLayer) && (nearest == null || squared < best))
+                        {
+                            nearest = enemy;
+                            best = squared;
+                        }
+                    }
+                    // The nearest enemy's weapon, or null. Unit: weapon definition.
+                    WeaponDefinition? foe = nearest?.Definition.Weapon;
+                    if (nearest == null || foe == null || nearest.Position == unit.Position)
+                    {
+                        continue;
+                    }
+                    if (weapon.RangeTiles < foe.RangeTiles + settings.KiteMinRangeGapTiles
+                        || unit.Definition.SpeedTilesPerSecond < settings.KiteSpeedRatioMin * nearest.Definition.SpeedTilesPerSecond)
+                    {
+                        continue;
+                    }
+                    // Vector from the enemy to the unit and its length. Unit: tiles.
+                    FixVec2 offset = unit.Position - nearest.Position;
+                    Fix64 distance = offset.Length();
+                    if (distance <= Fix64.Zero)
+                    {
+                        continue;
+                    }
+                    FixVec2 away = unit.Position + offset * (settings.KiteStepTiles / distance);
+                    // Step target clamped inside the arena. Unit: tiles.
+                    FixVec2 target = new FixVec2(Fix64.Clamp(away.X, Fix64.Half, Fix64.FromInt(settings.ArenaWidthTiles) - Fix64.Half),
+                        Fix64.Clamp(away.Y, Fix64.Half, Fix64.FromInt(settings.ArenaHeightTiles) - Fix64.Half));
+                    sim.Submit(new MoveUnitCommand(next, new PlayerId((byte)seat), sequence++, unit.Id, target));
                     commands[seat]++;
                 }
             }
