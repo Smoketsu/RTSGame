@@ -1,7 +1,7 @@
 <!-- rts/docs/proposals/P-011-earth-ai-ability-use.md: proposal (4 Dec 2026) on why the Earth AI got worse after it learned its abilities (specs/ai_earth_abilities.md): the diagnosis per ability from a paired ablation (reports/earth_ai_ablation), options with exact rule text or values, a recommendation and acceptance bars for the re-measure. Awaiting the developer. -->
 # P-011: How the Earth AI should use its abilities
 
-**Status: awaiting decision (4 Dec 2026).** Evidence: `reports/earth_ai_ablation/README.md` (variants, commands, tables). No code, data, test, bar or threshold was changed.
+**Status: approved 4 Dec 2026 (the two data changes O-1 with `per_army_supply` 32 and `max` 1, and O-2 with openings 70 / 0 / 30; built with P-009, `reports/p009_p011/README.md`).** **Not built:** O-3, O-4 and O-5 (AI code), O-6, O-7 (stronger raise, game design) and O-8; the re-measure of section 5 is still to run. Original status: awaiting decision (4 Dec 2026). Evidence: `reports/earth_ai_ablation/README.md` (variants, commands, tables). No code, data, test, bar or threshold was changed.
 
 **Why this proposal exists.** After the Earth AI learned its abilities (rules AB, SU, RG, RC, Spire grounding, three openings 40 / 30 / 30), Earth against Water fell from 66 of 72 wins (E-M) to 38 of 72 (A-M) and Earth army supply at 450 s from 62 to 50.5; against Skai it is 0 of 72 both times (supply 24 to 17). The developer's reading: the AI focuses too much on the abilities, uses them wrongly, or the abilities are too weak. This proposal decides which, per ability, and offers fixes.
 

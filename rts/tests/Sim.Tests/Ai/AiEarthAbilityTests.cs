@@ -1127,9 +1127,11 @@ namespace Rts.Sim.Tests.Ai
         private static readonly string[][] EarthPins =
         {
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-            new[] { "earth_vs_skai", "f148a20c145db52a", "10834", "509253faa4c144e6" },
+            // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: old hash f148a20c145db52a, end tick 10834, signature 509253faa4c144e6, winner slot 1; new end tick 8745, winner slot 1 (compared against origin/main data, reports/p009_p011).
+            new[] { "earth_vs_skai", "a44f96a1a0ddb9a0", "8745", "af4d8754d77f1ded" },
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-            new[] { "earth_vs_water", "8433f5d4c0a4f268", "12934", "f295310adc06d55e" },
+            // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: old hash 8433f5d4c0a4f268, end tick 12934, signature f295310adc06d55e, winner slot 1; new end tick 10599, winner slot 1 (compared against origin/main data, reports/p009_p011).
+            new[] { "earth_vs_water", "a317eeb2a5bca676", "10599", "14d911ca277b4c7e" },
         };
 
         /// <summary>A5-4: the traced earth_vs_skai and earth_vs_water games (seed 20261026, 2400 s) keep the hash, end tick and play signature recorded after A5. These games moved on purpose with ai_earth_abilities.md (Raise Ground, recasting, casters, openings).</summary>

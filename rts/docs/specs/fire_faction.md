@@ -265,7 +265,7 @@ Burnout cost = maximum health x 0.25 (2b.1). For scale: Great Aerie 1500 health 
 | `fire.vent_stack` (Vent Stack; supply) | 350 | 100/0 | 20 | 8 | 0 | `provides_supply` 8 (Q-13) |
 | `fire.plasma_forge` (Plasma Forge; production) | 450 | 150/0 | 25 | 8 | 0 | `provides_supply` 8, `trains` `fire.ember_slinger`, `fire.slagfist`, `fire.skyburner`, `fire.magma_mortar`, `fire.pyroclast` |
 | `fire.magma_crucible` (Magma Crucible; tech) | 400 | 150/50 | 30 | 8 | 0 | `researches` `fire.magma_mortar_plans`, `fire.pyroclast_plans` |
-| `fire.brazier` (Brazier; static defence, hits air) | 300 | 100/0 | 20 | 9 | 1 | `is_static_defence`; weapon 7, kinetic, 7, 1.0, 2, G W A (the Perch Tower's numbers; not measurable in `--fights`) |
+| `fire.brazier` (Brazier; static defence, hits air) | 450 (P-009; was 300) | 100/0 | 15 (P-009; was 20) | 9 | 1 | `is_static_defence`; weapon 10 (was 7), kinetic, 8 (was 7), 1.0, 2, G W A, `structure_damage_multiplier` 0.25, `air_damage_multiplier` 2 (the Perch Tower's numbers, P-009 E-lite plus F, approved 4 Dec 2026; not measurable in `--fights`) |
 | `fire.obsidian_wall` (Obsidian Wall; wall) | 200 | 25/0 | 5 | 3 | 0 | `is_wall` |
 | `fire.obsidian_gate` (Obsidian Gate; gate) | 200 | 50/0 | 10 | 3 | 0 | `is_wall`, `is_gate` |
 

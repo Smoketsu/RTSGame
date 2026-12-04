@@ -190,7 +190,7 @@ IDs and names are placeholders (`CONCEPT_BRIEF.md`). Fields as existing unit fil
 | `earth.forge_ring` | production | 450 | 150/0 | 25 | 8 | 0 | `provides_supply` 8, `trains` sentinel, bruiser, lancer, guardian, siege_beast |
 | `earth.shaping_structure` | recasting (D6) | 400 | 150/0 | 30 | 8 | 0 | listed in `recast_station_units` |
 | `earth.resonance_vault` | tech | 400 | 150/50 | 30 | 8 | 0 | `researches` `["earth.guardian_plans", "earth.siege_beast_plans"]` |
-| `earth.gravity_spire` | static defence, grounds flyers (D5, D6) | 320 | 100/0 | 20 | 9 | 1 | `is_static_defence`; weapon 6, kinetic, 7, 1.0, 2, G W A; `grounding_ability`: `display_name` "Gravity Pull", `description` "Pulls enemy flyers near the target point to the ground for a while.", range 7, radius 2, cooldown 30 (the Downdraft's values; all five keys required, `UnitSchema.cs` 160-168; Q-12) |
+| `earth.gravity_spire` | static defence, grounds flyers (D5, D6) | 480 (P-009; was 320) | 100/0 | 15 (P-009; was 20) | 9 | 1 | `is_static_defence`; weapon 9 (was 6), kinetic, 8 (was 7), 1.0, 2, G W A, `structure_damage_multiplier` 0.25, `air_damage_multiplier` 2 (P-009 E-lite plus F, approved 4 Dec 2026); `grounding_ability`: `display_name` "Gravity Pull", `description` "Pulls enemy flyers near the target point to the ground for a while.", range 7, radius 2, cooldown 30 (the Downdraft's values; all five keys required, `UnitSchema.cs` 160-168; Q-12) |
 | `earth.stone_wall` | wall | 200 | 25/0 | 5 | 3 | 0 | `is_wall` |
 | `earth.stone_gate` | gate (not drawn) | 200 | 50/0 | 10 | 3 | 0 | `is_wall`, `is_gate` |
 

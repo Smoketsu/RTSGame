@@ -602,11 +602,14 @@ namespace Rts.Sim.Tests.Ai
             (string Matchup, int Game, ulong Hash)[] recorded =
             {
                 // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-                ("skai_vs_water", 2, 0xb2b1f6cba39b73e1UL),
+                // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed (only towers, the ablation profile is not edited): was slot0 10475 hash b2b1f6cba39b73e1, now slot0 11208 (compared against origin/main data, reports/p009_p011).
+                ("skai_vs_water", 2, 0xae1782e06d863704UL),
                 // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-                ("skai_vs_skai", 3, 0xfcb727f03bad9743UL),
+                // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: was slot0 9559 hash fcb727f03bad9743, now slot0 15900 (compared against origin/main data, reports/p009_p011).
+                ("skai_vs_skai", 3, 0x3f4582b9b8a79cc9UL),
                 // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-                ("water_vs_water", 2, 0x554bdcecb75d85a4UL),
+                // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: was slot1 12303 hash 554bdcecb75d85a4, now slot1 12167 (compared against origin/main data, reports/p009_p011).
+                ("water_vs_water", 2, 0x7191e9face0770d2UL),
             };
             foreach ((string matchup, int game, ulong hash) in recorded)
             {
