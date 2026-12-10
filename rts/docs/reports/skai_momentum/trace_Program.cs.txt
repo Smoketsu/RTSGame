@@ -1,0 +1,71 @@
+// rts/docs/reports/skai_momentum/trace_Program.cs.txt (scratch C# console program, not compiled by the solution)
+// Scratch trace (not shipped): plays named fights of a fight settings file with TraceRunner (a copy of the harness
+// FightRunner plus a per-tick hook) and reports, per Momentum unit type, the stacks it held when each of its hits
+// resolved (stacks of the previous tick end, which the damage multiplier reads) and the share of alive ticks per stack.
+// Usage: trace <data dir> <settings file> <fight id>...
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Rts.Sim;
+using Rts.Sim.Core;
+using Rts.Sim.Data;
+using Rts.Sim.Events;
+using Rts.Sim.Factions.Skai;
+using Rts.Sim.Units;
+using Rts.Tools.BalanceHarness;
+using MomentumTrace;
+
+string dataDir = args[0];
+// Every data file, data-root-relative, ordinal order (as Program.ReadDataFolder).
+var paths = Directory.GetFiles(dataDir, "*.json", SearchOption.AllDirectories);
+Array.Sort(paths, StringComparer.Ordinal);
+var files = paths.Select(p => new DataSourceFile(Path.GetRelativePath(dataDir, p).Replace('\\', '/'), File.ReadAllText(p))).ToList();
+DataSet data = DataLoader.Load(files);
+FightSettings settings = FightSettings.Parse(File.ReadAllText(args[1]), data);
+FightPlan plan = FightPlan.Build(data, settings);
+for (int i = 2; i < args.Length; i++)
+{
+    FightSpec spec = plan.Fights.First(f => f.Id == args[i]);
+    // Stacks per unit at the end of the previous step.
+    var prev = new Dictionary<EntityId, int>();
+    // Per unit type: hit-count per stack level (index = stacks) and alive-tick count per stack level.
+    var hits = new SortedDictionary<string, int[]>(StringComparer.Ordinal);
+    var ticks = new SortedDictionary<string, int[]>(StringComparer.Ordinal);
+    TraceRunner.Hook = (sim, t) =>
+    {
+        var mech = (MomentumMechanic)sim.Mechanics[MomentumMechanic.MechanicId];
+        foreach (SimEvent e in sim.Events.Current)
+        {
+            if (e is UnitDamagedEvent d && prev.TryGetValue(d.Attacker, out int s) && sim.Units.TryGet(d.Attacker, out Unit? a))
+            {
+                if (!hits.ContainsKey(a.Definition.Id)) hits[a.Definition.Id] = new int[11];
+                hits[a.Definition.Id][s]++;
+            }
+        }
+        prev.Clear();
+        foreach (Unit u in sim.Units.All)
+        {
+            if (mech.TryGetState(u.Id, out MomentumState? st))
+            {
+                prev[u.Id] = st.Stacks;
+                if (!ticks.ContainsKey(u.Definition.Id)) ticks[u.Definition.Id] = new int[11];
+                ticks[u.Definition.Id][st.Stacks]++;
+            }
+        }
+    };
+    FightRun run = TraceRunner.Run(data, settings, spec, settings.BaseSeed);
+    Console.WriteLine($"{spec.Id} result={run.Record.Result} left0={run.Record.Left0} left1={run.Record.Left1} seconds={run.Record.Seconds}");
+    foreach (var kv in hits)
+    {
+        int n = kv.Value.Sum();
+        double mean = Enumerable.Range(0, 11).Sum(k => k * kv.Value[k]) / (double)Math.Max(1, n);
+        Console.WriteLine($"  hits {kv.Key}: n={n} mean_stacks={mean:F2} by_stack=[{string.Join(",", kv.Value.Take(6))}]");
+    }
+    foreach (var kv in ticks)
+    {
+        int n = kv.Value.Sum();
+        double mean = Enumerable.Range(0, 11).Sum(k => k * kv.Value[k]) / (double)Math.Max(1, n);
+        Console.WriteLine($"  alive-ticks {kv.Key}: n={n} mean_stacks={mean:F2}");
+    }
+}
