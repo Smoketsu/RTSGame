@@ -1,0 +1,149 @@
+// rts/docs/reports/fire_vs_water/fights_mix_off.json: scratch fight settings of P-012 (copy of scripts/fights/fire_faction_kite.json cut to the mix pairs, flat and flooded 1500, kite control off); not read by any shipped tool.
+{
+ "$schema_version": 1,
+ "$doc": "Fire F-M settings (flat only): Fight sweep settings: which units and compositions fight, at which army values and terrain cases, the arena geometry, the stalemate and cap rules and the thresholds of the design-rule checks.",
+ "base_seed": 20261118,
+ "units": [
+  "skai.windrunner",
+  "skai.talon_archer",
+  "skai.stormcaller",
+  "skai.roc_rider",
+  "skai.thunderhead",
+  "water.reef_runner",
+  "water.grasper",
+  "water.shellback",
+  "water.spoutling",
+  "water.ink_lobber",
+  "water.leviathan"
+ ],
+ "compositions": [
+  {
+   "id": "water_ai_mix",
+   "units": {
+    "water.grasper": 3,
+    "water.shellback": 1,
+    "water.ink_lobber": 1,
+    "water.spoutling": 1
+   }
+  },
+  {
+   "id": "fire_ai_mix",
+   "units": {
+    "fire.slagfist": 8,
+    "fire.skyburner": 3,
+    "fire.ember_slinger": 2
+   }
+  },
+  {
+   "id": "water_game_vf",
+   "units": {
+    "water.reef_runner": 6,
+    "water.spoutling": 4,
+    "water.grasper": 3,
+    "water.shellback": 1
+   }
+  },
+  {
+   "id": "fire_game_vw",
+   "units": {
+    "fire.ember_slinger": 4,
+    "fire.skyburner": 5,
+    "fire.slagfist": 3
+   }
+  },
+  {
+   "id": "water_game_ve",
+   "units": {
+    "water.reef_runner": 5,
+    "water.spoutling": 4,
+    "water.grasper": 4,
+    "water.shellback": 1
+   }
+  },
+  {
+   "id": "earth_game_vw",
+   "units": {
+    "earth.bruiser": 5,
+    "earth.lancer": 6,
+    "earth.sentinel": 1
+   }
+  }
+ ],
+ "cases": [
+  {
+   "id": "flat",
+   "kind": "flat",
+   "army_values": [
+    1500
+   ]
+  },
+  {
+   "id": "flooded",
+   "kind": "flooded",
+   "army_values": [
+    1500
+   ]
+  }
+ ],
+ "arena_width_tiles": 48,
+ "arena_height_tiles": 32,
+ "start_distance_tiles": 16,
+ "formation_width_units": 10,
+ "formation_spacing_tiles": 1,
+ "ramp_width_tiles": 4,
+ "choke_width_tiles": 3,
+ "choke_wall_thickness_tiles": 2,
+ "flood_source_unit": "water.tidepool",
+ "flood_source_offsets": [
+  [
+   0,
+   -8
+  ],
+  [
+   0,
+   8
+  ],
+  [
+   -4,
+   -8
+  ],
+  [
+   -4,
+   8
+  ]
+ ],
+ "flood_warmup_seconds": 40,
+ "flood_min_lane_fraction": 0.5,
+ "reissue_seconds": 2,
+ "stalemate_confirm_seconds": 5,
+ "stalemate_idle_seconds": 30,
+ "max_fight_seconds": 180,
+ "max_value_mismatch_fraction": 0.15,
+ "verify_fights": 2,
+ "chunk_fights": 25,
+ "rule_case": "flat",
+ "rule_army_value": 1500,
+ "threats": [
+  {
+   "id": "air",
+   "side": "skai.roc_rider"
+  },
+  {
+   "id": "massed_armour",
+   "side": "water.grasper"
+  },
+  {
+   "id": "massed_light",
+   "side": "skai.windrunner"
+  }
+ ],
+ "rule1_min_mobile_answers": 2,
+ "rule1_min_static_answers": 1,
+ "rule2_min_multiplier": 0.5,
+ "rule2_max_multiplier": 1.5,
+ "rule2_max_ratio_within_type": 2,
+ "rule3_min_value_left": 0.2,
+ "rule3_max_exchange_ratio": 3,
+ "rule5_min_unit_answers": 1,
+ "rule5_min_terrain_answers": 1
+}

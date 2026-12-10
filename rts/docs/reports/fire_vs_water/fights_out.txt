@@ -1,0 +1,33 @@
+== out_off_shipped/fights.jsonl
+flat fire_ai_mix-water_ai_mix +0.091 / -0.335 mean -0.122
+flat fire_game_vw-water_game_vf -0.207 / -0.123 mean -0.165
+flat fire_game_vw-water_ai_mix -0.557 / -0.616 mean -0.587
+flat fire_ai_mix-water_game_vf +0.498 / +0.551 mean +0.524
+flat earth_game_vw-water_game_ve +0.416 / +0.435 mean +0.425
+flooded fire_ai_mix-water_ai_mix +0.812 / -0.713 mean +0.050
+flooded fire_game_vw-water_game_vf +0.834 / -0.967 mean -0.067
+flooded fire_game_vw-water_ai_mix +0.692 / -0.974 mean -0.141
+flooded fire_ai_mix-water_game_vf -0.586 / +0.872 mean +0.143
+flooded earth_game_vw-water_game_ve +0.892 / -0.926 mean -0.017
+== out_kite_shipped/fights.jsonl
+flat fire_ai_mix-water_ai_mix +0.057 / -0.318 mean -0.131
+flat fire_game_vw-water_game_vf -0.386 / +0.014 mean -0.186
+flat fire_game_vw-water_ai_mix -0.436 / -0.630 mean -0.533
+flat fire_ai_mix-water_game_vf +0.223 / +0.063 mean +0.143
+flat earth_game_vw-water_game_ve +0.448 / +0.371 mean +0.409
+flooded fire_ai_mix-water_ai_mix +0.698 / -0.718 mean -0.010
+flooded fire_game_vw-water_game_vf +0.691 / -0.947 mean -0.128
+flooded fire_game_vw-water_ai_mix +0.714 / -0.935 mean -0.111
+flooded fire_ai_mix-water_game_vf -0.646 / +0.411 mean -0.118
+flooded earth_game_vw-water_game_ve +0.701 / -0.902 mean -0.101
+== out_kite_scorchoff/fights.jsonl
+flat fire_ai_mix-water_ai_mix -0.055 / -0.425 mean -0.240
+flat fire_game_vw-water_game_vf -0.437 / +0.183 mean -0.127
+flat fire_game_vw-water_ai_mix -0.520 / -0.631 mean -0.576
+flat fire_ai_mix-water_game_vf +0.160 / +0.263 mean +0.212
+flat earth_game_vw-water_game_ve +0.448 / +0.371 mean +0.409
+flooded fire_ai_mix-water_ai_mix +0.695 / -0.757 mean -0.031
+flooded fire_game_vw-water_game_vf +0.574 / -0.968 mean -0.197
+flooded fire_game_vw-water_ai_mix +0.688 / -0.949 mean -0.131
+flooded fire_ai_mix-water_game_vf -0.712 / +0.297 mean -0.207
+flooded earth_game_vw-water_game_ve +0.701 / -0.902 mean -0.101

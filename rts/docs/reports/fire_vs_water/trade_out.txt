@@ -1,0 +1,12 @@
+## remeasure_p009_p011/rejected_fire_vs_water.jsonl fire water
+fire median value lost army/worker/struct: [6422.5, 500.0, 100.0]
+water median value lost army/worker/struct: [9352.5, 1050.0, 300.0]
+median army value lost ratio water/fire: 1.481
+## remeasure_p009_p011/rejected_earth_vs_water.jsonl earth water
+earth median value lost army/worker/struct: [7460.0, 700.0, 100.0]
+water median value lost army/worker/struct: [9852.5, 1100.0, 300.0]
+median army value lost ratio water/earth: 1.396
+## remeasure_p009_p011/rejected_earth_vs_fire.jsonl fire earth
+fire median value lost army/worker/struct: [8187.5, 650.0, 200.0]
+earth median value lost army/worker/struct: [8960.0, 850.0, 200.0]
+median army value lost ratio earth/fire: 0.970

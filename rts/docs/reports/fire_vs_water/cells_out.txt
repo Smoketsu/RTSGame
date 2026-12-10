@@ -1,0 +1,108 @@
+== ['remeasure_p009_p011', 'fire_vs_water'] water games 72 wins 5
+ income common per bucket (med, every 2nd 30s?): [187.5, 400.0, 610.0, 790.0, 857.5, 1002.5, 1165.0, 865.0, 687.5, 550.0]
+ income_60 med: [1330.0, 1740.0, 1940.0]
+ army_supply med: [11.0, 28.0, 29.0]
+ workers med: [25.0, 11, 15]
+ worker_losses med, pre-ov: 20.0 3.5
+ overrun_second med (None->excluded), count: 392.5 68
+ drop-offs: 2nd depot tick med 4024.0  count med 5.0  lost med 3.0
+ trained per game: {'water.grasper': 20.8, 'water.ink_lobber': 1.1, 'water.leviathan': 1.2, 'water.reef_runner': 42.1, 'water.shellback': 6.0, 'water.spoutling': 27.4, 'water.tender': 33.2}
+ mechanics per game: {'core_capture': 10.9, 'cycle_pick': 0.9, 'expansion': 5.3, 'flood_source': 9.1, 'hq_move': 0.9, 'rare': 288.3, 'shield_dome': 132.1, 'splash': 8.5, 'static_defence': 3.6}
+ spent common med 13962.5 army common med 9512.5 producers [3.0, 7.0, 10.0]
+ end tick med 11005.5 hq_moves games 64
+== ['remeasure_p009_p011', 'earth_vs_water'] water games 72 wins 24
+ income common per bucket (med, every 2nd 30s?): [187.5, 395.0, 570.0, 790.0, 860.0, 1017.5, 1185.0, 962.5, 810, 675]
+ income_60 med: [1255.0, 1740.0, 2025.0]
+ army_supply med: [14.0, 32.0, 43.0]
+ workers med: [24.0, 21.0, 11.0]
+ worker_losses med, pre-ov: 16.0 2.0
+ overrun_second med (None->excluded), count: 400.0 62
+ drop-offs: 2nd depot tick med 4082.0  count med 5.0  lost med 2.0
+ trained per game: {'water.grasper': 27.8, 'water.ink_lobber': 1.5, 'water.leviathan': 0.1, 'water.reef_runner': 38.6, 'water.shellback': 7.3, 'water.spoutling': 32.7, 'water.tender': 33.3}
+ mechanics per game: {'core_capture': 10.4, 'cycle_pick': 1.2, 'expansion': 5.1, 'flood_source': 11.2, 'hq_move': 0.9, 'rare': 313.7, 'shield_dome': 88.0, 'splash': 4.6, 'static_defence': 4.4}
+ spent common med 14625.0 army common med 10237.5 producers [4.0, 7.0, 11.0]
+ end tick med 11923.0 hq_moves games 67
+== ['remeasure_p009_p011', 'skai_vs_water'] water games 72 wins 4
+ income common per bucket (med, every 2nd 30s?): [187.5, 395.0, 640.0, 785.0, 852.5, 915.0, 1065.0, 727.5, 550.0, 630]
+ income_60 med: [1352.5, 1715.0, 1657.5]
+ army_supply med: [12.0, 21.5, 14.0]
+ workers med: [23.0, 10.5, 0.5]
+ worker_losses med, pre-ov: 31.0 4.0
+ overrun_second med (None->excluded), count: 338.0 70
+ drop-offs: 2nd depot tick med 3779.0  count med 5.0  lost med 4.5
+ trained per game: {'water.grasper': 17.5, 'water.ink_lobber': 0.7, 'water.leviathan': 2.4, 'water.reef_runner': 43.5, 'water.shellback': 6.3, 'water.spoutling': 18.2, 'water.tender': 38.0}
+ mechanics per game: {'anti_air_on_water': 7.6, 'core_capture': 6.8, 'cycle_pick': 0.5, 'drench': 29.9, 'expansion': 5.2, 'flood_source': 7.2, 'hq_move': 0.6, 'rare': 265.3, 'shield_dome': 228.0, 'splash': 22.4, 'static_defence': 2.7}
+ spent common med 13175.0 army common med 8687.5 producers [4.0, 6.0, 8.0]
+ end tick med 12070.5 hq_moves games 44
+== ['remeasure_p009_p011', 'fire_vs_water'] fire games 72 wins 67
+ income common per bucket (med, every 2nd 30s?): [190.0, 385.0, 635.0, 857.5, 885.0, 1165.0, 1242.5, 985.0, 932.5, 1025.0]
+ income_60 med: [1370.0, 1920.0, 2145.0]
+ army_supply med: [12.0, 33.0, 64.0]
+ workers med: [26.0, 30, 13]
+ worker_losses med, pre-ov: 9.5 6.0
+ overrun_second med (None->excluded), count: 390.0 34
+ drop-offs: 2nd depot tick med 3553.5  count med 5.0  lost med 1.0
+ trained per game: {'fire.ember_slinger': 34.6, 'fire.magma_mortar': 1.0, 'fire.pyroclast': 0.0, 'fire.skyburner': 39.9, 'fire.slagfist': 24.1, 'fire.stoker': 33.7}
+ mechanics per game: {'burnout': 73.0, 'core_capture': 10.8, 'cycle_pick': 0.9, 'expansion': 5.2, 'hq_move': 1.0, 'rare': 334.5, 'scorching': 299.3, 'splash': 24.8, 'static_defence': 6.1}
+ spent common med 15412.5 army common med 10412.5 producers [2.0, 5.0, 8.0]
+ end tick med 11005.5 hq_moves games 71
+== ['remeasure_p009_p011', 'earth_vs_fire'] fire games 72 wins 35
+ income common per bucket (med, every 2nd 30s?): [190.0, 385.0, 580.0, 837.5, 870.0, 1115.0, 1205.0, 947.5, 870, 850]
+ income_60 med: [1275.0, 1785.0, 1980]
+ army_supply med: [14.0, 36.0, 56]
+ workers med: [25.0, 23.5, 9]
+ worker_losses med, pre-ov: 12.5 5.0
+ overrun_second med (None->excluded), count: 383 59
+ drop-offs: 2nd depot tick med 3756.0  count med 5.0  lost med 1.0
+ trained per game: {'fire.ember_slinger': 25.7, 'fire.magma_mortar': 0.5, 'fire.skyburner': 52.0, 'fire.slagfist': 21.8, 'fire.stoker': 34.9}
+ mechanics per game: {'burnout': 78.8, 'core_capture': 11.0, 'cycle_pick': 1.0, 'expansion': 5.4, 'hq_move': 1.0, 'rare': 348.2, 'scorching': 322.6, 'splash': 23.6, 'static_defence': 5.7}
+ spent common med 15400.0 army common med 10550.0 producers [2.0, 5.0, 8]
+ end tick med 11477.5 hq_moves games 69
+== ['remeasure_p009_p011', 'fire_vs_skai'] fire games 72 wins 9
+ income common per bucket (med, every 2nd 30s?): [190.0, 385.0, 640.0, 790.0, 850.0, 885.0, 920.0, 765, 775, 670]
+ income_60 med: [1350.0, 1712.5, 1680]
+ army_supply med: [12.0, 22.0, 32]
+ workers med: [21.0, 13, 16]
+ worker_losses med, pre-ov: 27.0 9.0
+ overrun_second med (None->excluded), count: 343 67
+ drop-offs: 2nd depot tick med 3560.0  count med 5.0  lost med 4.0
+ trained per game: {'fire.ember_slinger': 27.6, 'fire.magma_mortar': 0.4, 'fire.skyburner': 37.6, 'fire.slagfist': 17.0, 'fire.stoker': 37.4}
+ mechanics per game: {'burnout': 64.9, 'core_capture': 7.2, 'cycle_pick': 0.1, 'expansion': 5.1, 'hq_move': 0.5, 'rare': 253.9, 'scorching': 155.6, 'splash': 13.3, 'static_defence': 3.1}
+ spent common med 13425.0 army common med 9075.0 producers [2.0, 5.0, 6]
+ end tick med 11506.5 hq_moves games 37
+== ['remeasure_p009_p011', 'earth_vs_water'] earth games 72 wins 48
+ income common per bucket (med, every 2nd 30s?): [185.0, 367.5, 625.0, 825.0, 865.0, 1067.5, 1122.5, 937.5, 880, 850]
+ income_60 med: [1335.0, 1785.0, 1932.5]
+ army_supply med: [12.0, 30.0, 52.0]
+ workers med: [25.0, 20.0, 11.0]
+ worker_losses med, pre-ov: 13.5 5.5
+ overrun_second med (None->excluded), count: 376 53
+ drop-offs: 2nd depot tick med 3539.5  count med 5.0  lost med 1.0
+ trained per game: {'earth.bruiser': 37.5, 'earth.guardian': 1.9, 'earth.lancer': 43.1, 'earth.quarrier': 33.9, 'earth.sentinel': 11.0, 'earth.siege_beast': 0.2}
+ mechanics per game: {'core_capture': 7.7, 'cycle_pick': 0.8, 'expansion': 5.2, 'hq_move': 0.9, 'raise_ground': 1.6, 'rare': 361.0, 'shield_dome': 23.2, 'splash': 0.7, 'static_defence': 5.2}
+ spent common med 15325.0 army common med 10600.0 producers [2.0, 5.0, 7.0]
+ end tick med 11923.0 hq_moves games 63
+== ['fire_fm', 'fire_vs_water'] water games 72 wins 1
+ income common per bucket (med, every 2nd 30s?): [187.5, 395.0, 595.0, 785.0, 855.0, 1010.0, 1140.0, 890.0, 670.0, 475]
+ income_60 med: [1280.0, 1735.0, 1950.0]
+ army_supply med: [13.0, 28.0, 32.0]
+ workers med: [25.0, 8, None]
+ worker_losses med, pre-ov: 26.0 4.5
+ overrun_second med (None->excluded), count: 398.5 68
+ drop-offs: 2nd depot tick med 3927.5  count med 5.0  lost med 3.0
+ trained per game: {'water.grasper': 32.8, 'water.ink_lobber': 0.6, 'water.leviathan': 0.3, 'water.reef_runner': 24.7, 'water.shellback': 11.0, 'water.spoutling': 20.3, 'water.tender': 34.3}
+ mechanics per game: {'core_capture': 9.2, 'cycle_pick': 1.0, 'expansion': 5.2, 'flood_source': 9.1, 'hq_move': 0.7, 'rare': 247.1, 'shield_dome': 207.2, 'splash': 3.4, 'static_defence': 3.6}
+ spent common med 13962.5 army common med 9450.0 producers [4.0, 7.0, 10.0]
+ end tick med 11225.5 hq_moves games 51
+== ['fire_fm', 'fire_vs_water'] fire games 72 wins 71
+ income common per bucket (med, every 2nd 30s?): [190.0, 385.0, 645.0, 855.0, 890.0, 1185.0, 1272.5, 982.5, 975.0, 975]
+ income_60 med: [1382.5, 1905.0, 2062.5]
+ army_supply med: [14.0, 38.0, 67.5]
+ workers med: [26.0, 31, None]
+ worker_losses med, pre-ov: 8.5 5.0
+ overrun_second med (None->excluded), count: 381.5 38
+ drop-offs: 2nd depot tick med 3475.0  count med 5.0  lost med 1.0
+ trained per game: {'fire.ember_slinger': 21.3, 'fire.magma_mortar': 1.1, 'fire.pyroclast': 0.0, 'fire.skyburner': 40.0, 'fire.slagfist': 31.6, 'fire.stoker': 32.9}
+ mechanics per game: {'burnout': 74.8, 'core_capture': 8.2, 'cycle_pick': 1.0, 'expansion': 4.9, 'hq_move': 1.0, 'rare': 339.1, 'scorching': 356.7, 'splash': 47.4, 'static_defence': 5.7}
+ spent common med 15025.0 army common med 10250.0 producers [2.0, 5.0, 8.0]
+ end tick med 11225.5 hq_moves games 72
