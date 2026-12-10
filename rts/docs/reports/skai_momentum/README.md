@@ -120,7 +120,7 @@ Wins of the non-Skai faction (slot 0 in the mirror); "shipped" is the committed 
 | D1 | skai_vs_water | 24 | 4 (6.7 to 35.9) | 0 | 4 / 0 | 0.13 | 14042 (12803) | 24 / 32 (22.5 / 32) | 29.9 (24.9) |
 | D2 | earth_vs_skai | 72 | **13** (10.9 to 28.5) | 0 | 13 / 0 | 0.0002 | 13056.5 (11188.5) | 20 / 30 (17 / 30) | 25.0 (17.4) |
 | D2 | fire_vs_skai | 72 | **26** (26.0 to 47.6) | 9 | 22 / 5 | 0.0015 | 12007.5 (11506.5) | 24 / 29 (22 / 29) | 21.9 (20.3) |
-| D2 | skai_vs_water | WATER_N | WATER_ROW |
+| D2 | skai_vs_water | 72 | **9** (6.7 to 22.1) | 4 | 9 / 4 | 0.27 | 13396 (12070.5) | 24.5 / 32 (21.5 / 32) | 28.3 (26.0) |
 | D2 | skai_vs_skai | 24 | slot 0: 11 (27.9 to 64.9) | 12 | 3 / 4 | 1.0 | 11147 (12310) | 25 / 25.5 (26.5 / 25) | 19.6 (21.3) |
 
 The first 24 games of each D2 cell read: Earth 6, Fire 8, Water 4 (shipped 0, 2, 0).
@@ -130,9 +130,10 @@ The first 24 games of each D2 cell read: Earth 6, Fire 8, Water 4 (shipped 0, 2,
 ## 6. Reading
 
 - **Halving Momentum damage (option D, 0.02) is not enough.** Paired on the same 24 games it turned 1 Earth game, 2 Water games and 2 Fire games each way; no cell moves toward 12 of 72. 0.01 (D1) moved Fire (6 of 24) and Water (4 of 24) but not Earth (0 of 24).
-- **Only removing Momentum damage (D2, 0) moves all three cells**, and only just: Earth 13 of 72 (1 over the floor of 12), Fire 26 of 72, Water WATER_SHORT. No cell went to the other side (none above 60). The Skai mirror stayed decided and even (11 of 24, 0 undecided). Games got longer against Earth and Water and the non-Skai army at 300 s rose by 2 to 3 supply; Skai trained more Rocs (Earth cell 17.4 to 25.0 per game), the later-game unit it reaches when the early push no longer ends the game.
-- **Momentum damage is a real share of Skai's AI dominance but not its root.** The fights say the kite wins melee pairs without any Momentum damage; the games say the remaining margin is what Momentum damage adds on top of the kite. D2 is therefore the bound of this lever, not a fine adjustment, and the response is not linear (0.02 and 0.01 did little; 0 moved every cell).
-- **Optimism.** D1 and the choice to extend D2 were made after seeing the first 24 games of the same seed, and the 72-game D2 cells include those 24 games. A value picked and measured on the same games reads better than it will on fresh ones; Earth's 13 of 72 sits one game above the floor and should be expected to land below 12 about as often as above on a fresh seed.
+- **Even removing Momentum damage (D2, 0) does not bring every cell into 12 to 60 of 72.** It moves Earth and Fire: Earth 13 of 72 (1 over the floor of 12), Fire 26 of 72, but Water only 9 of 72 (shipped 4; 9 flips to a win, 4 to a loss, p 0.27), **below the floor of 12**. No cell went to the other side (none above 60). The Skai mirror stayed decided and even (11 of 24, 0 undecided). Games got longer against Earth and Water and the non-Skai army at 300 s rose by 2 to 3 supply; Skai trained more Rocs (Earth cell 17.4 to 25.0 per game), the later-game unit it reaches when the early push no longer ends the game.
+- **Momentum damage is a real share of Skai's AI dominance but not its root.** The fights say the kite wins melee pairs without any Momentum damage; the games say Momentum damage adds a margin on top of the kite that is worth about a dozen Earth games and a dozen-plus Fire games in 72, and a handful of Water games. D2 is the bound of this lever, not a fine adjustment, and the response is not linear (0.02 did nothing measurable, 0.01 moved Fire, only 0 moved Earth).
+- **Smallest change per cell (from these games).** Earth: 0 (D2); neither 0.02 nor 0.01 won a game in 24. Fire: 0.01 already reads 6 of 24 (18 of 72 if it held; not extended), 0 reads 26 of 72. Water: no Momentum damage value reaches 12 of 72; the bound gives 9. **So no Momentum damage number brings all three versus-Skai cells into 12 to 60 of 72**, and the value that comes closest (0) deletes half of a design-doc mechanic.
+- **Optimism.** D1 and the choice to extend D2 were made after seeing the first 24 games of the same seed, and the 72-game D2 cells include those 24 games. A value picked and measured on the same games reads better than it will on fresh ones; Earth's 13 of 72 sits one game above the floor and could easily land below 12 on a fresh seed.
 
 ## Not checked
 

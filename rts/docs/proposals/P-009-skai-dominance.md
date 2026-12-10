@@ -1,4 +1,4 @@
-<!-- rts/docs/proposals/P-009-skai-dominance.md: proposal (4 Dec 2026) on why Skai beats every faction in the 72-game AI cells on prototype_1v1 while passing every fight bar: diagnosis from the committed per-game records and fight sweeps, scratch fight sweeps of the armies the AIs actually train, a 20-game single-game probe on spent seeds, the split into unit numbers, AI behaviour and map; revision 2 (same day) leads with the developer's direction "make the towers stronger, so that early rush fails" (option E): today's towers, why they do not stop the push, exact values, a 112-game single-game probe of six tower and AI variants, what moves, the re-ranked options, bars, the human-player picture, open questions; revision 3 (same day) adds the developer's option F, towers that deal double damage to flyers: air units per faction, shots-to-kill arithmetic, the Gravity Spire grounding rule, a 48-game probe, the proposed E-lite plus F combination. No code, data, test or bar is changed by this file. Index: rts/docs/proposals/README.md. -->
+<!-- rts/docs/proposals/P-009-skai-dominance.md: proposal (4 Dec 2026) on why Skai beats every faction in the 72-game AI cells on prototype_1v1 while passing every fight bar: diagnosis from the committed per-game records and fight sweeps, scratch fight sweeps of the armies the AIs actually train, a 20-game single-game probe on spent seeds, the split into unit numbers, AI behaviour and map; revision 2 (same day) leads with the developer's direction "make the towers stronger, so that early rush fails" (option E): today's towers, why they do not stop the push, exact values, a 112-game single-game probe of six tower and AI variants, what moves, the re-ranked options, bars, the human-player picture, open questions; revision 3 (same day) adds the developer's option F, towers that deal double damage to flyers: air units per faction, shots-to-kill arithmetic, the Gravity Spire grounding rule, a 48-game probe, the proposed E-lite plus F combination; revision 4 (10 Dec 2026) measures the held option D (Momentum damage per stack) with the fight-tool kite control and paired AI games on the re-measure seed (rts/docs/reports/skai_momentum). No code, data, test or bar is changed by this file. Index: rts/docs/proposals/README.md. -->
 # P-009: Why Skai wins every AI cell
 
 Written 4 Dec 2026 against `main` at `a6ecc31`; revision 2 the same day, against `be640a6`, after the developer's direction: **"Make the towers stronger, so that early rush fails."** Revision 3 the same day, against `ec4c6ff`, after his further direction: **"have them [towers] deal extra damage to flying units, that way a ground army has to pave the way for flying harassers."** **Status: approved 4 Dec 2026 (revision 3 parts: E-lite plus F tower values, one build-order tower per AI opening at 12 supply, and the kite-aware AI unit choice, option A).** Built as one data change with one re-pin: `reports/p009_p011/README.md`. **Not built:** the fight-tool kite control (a separate package) and every other option (E alone, E + F, D Momentum, the H, B and C rules). Skai's own unit numbers are unchanged (only the Perch Tower, like the other three towers, changed). One code change was needed: the profile loader now accepts `predictor_kite_factor` under `predictor_model` `sim` and ignores it there, so the Earth and Fire plan blocks stay identical in every profile. Every number is still a placeholder.
@@ -310,3 +310,51 @@ Paired design as `reports/ai_kite`: candidate data and profile against current, 
 - The map: no cell on another map with current data.
 - Kite and Momentum separately; why the counter mix picks Skyburners (`AiCounter` not read).
 - The AI trace pins and data tests in 6.5 and 6.8 were not run with the new values; only `economy_smoke` was.
+
+## Revision 4: option D measured (10 Dec 2026)
+
+Against `main` at `00267c3`, at the developer's request to measure option D before his playtest "so you have the number in hand". Evidence, commands and every table: `rts/docs/reports/skai_momentum/README.md`. Scratch data only; nothing shipped changed.
+
+### R4.1 Result in three lines
+
+1. **Momentum does stay up while a unit kites** (code plus a traced fight): kiting Windrunners and Talons land their hits at 3.2 to 3.7 stacks on average (about +14 percent damage and speed, nearly half the hits at the full +20 percent) against 0.3 to 0.9 in a stand-up fight. Inference 2 of section 4 is now measured.
+2. **Halving Momentum damage (option D, 0.04 to 0.02) is not enough; it measured as no change.** Paired on the re-measure's own games (seed 7701042219, 24 per cell): Earth 1 of 24 (was 0), Fire 2 (was 2; 2 flips each way), Water 2 (was 0). 0.01 gave 0, 6 and 4 of 24.
+3. **Even no Momentum damage at all (0, the bound) does not bring every cell into 12 to 60 of 72**: Earth 13 of 72 (was 0; 13 flips to a win, none back), Fire 26 (was 9; 22 and 5), **Water 9 (was 4; 9 and 4) stays below 12**. Halving the speed bonus does nothing measurable in fights, and the AI's kite rule reads base speed, so speed is not the lever. **Momentum is not the lever for Water, and only its removal moves Earth.**
+
+### R4.2 Why
+
+In the kited fight sweep every melee pair stays a clear Skai win with no Momentum damage at all (Windrunner against Bruiser -0.60 shipped, -0.42 at 0; Talon against Slagfist -0.50, -0.38). Kiting is worth +0.104 to Skai's mean margin over its 228 cross-faction fights at 1500; Momentum damage is 0.045 of that, the speed bonus 0.005. The kite (fast ranged units against slow melee, rule D.6.2 and the speed and range gap in the unit data) is the root; Momentum damage is a multiplier on it.
+
+### R4.3 Recommendation, exact values
+
+- **Do not change Momentum for the playtest.** Keep `tuning/momentum.json` as shipped (`damage_bonus_per_stack` 0.04, `speed_bonus_per_stack` 0.04). Option D (0.02) is measured as no effect on the AI cells; it would cost a design-doc number and a full re-pin for nothing measurable.
+- **If, after the playtest, the developer wants Momentum to carry the fix,** the only value measured to move the AI cells is `damage_bonus_per_stack` **0** with `speed_bonus_per_stack` 0.04 unchanged (Momentum becomes a speed-only mechanic). It takes Earth and Fire into the band (Earth by one game) and leaves Water out. **This changes a design-doc number** ("Each stack adds 4% speed and damage") and needs the developer's explicit decision. These results were chosen and measured on the same games (D1 and the extension of the 0 variant were picked after the first 24 games), so they are optimistic; Earth's 13 of 72 (Wilson 10.9 to 28.5 percent) could easily read below 12 on fresh games.
+- **For Water, look elsewhere.** The re-measure's Water findings (31 workers lost, 1741 `field_depleted` gather rejections against Skai, army 21.5 at 300 s) point at Water's own AI economy and its answer to kiting, not at Skai's numbers.
+- **The next lever for the AI cells is the kite matchup itself**, not Momentum: what the non-Skai AIs build and do against kiters (option A went part of the way), or the speed and range gap in the Windrunner and Talon data. Neither was measured here.
+
+### R4.4 What a Momentum change moves (if the developer chooses 0, or any value)
+
+- **Every state hash.** The state hash holds the data digest, so any edit of `tuning/momentum.json` moves every pinned hash in the three classes of `reports/p009_p011` (scripts with no Skai play: hash only; AI pins with Skai: play changes; "unchanged by package X" pins).
+- **Tests that name the value:** `rts/tests/Sim.Tests/Data/DataLoaderTests.cs` line 68 (asserts 0.04); `rts/tests/Sim.Tests/Factions/MomentumTests.cs` line 35 (`Bonus` 0.04, which reads the shipped tuning; for damage it is used by test 10 `DamageMultiplier_AppliesToHits`, line 402; the speed tests at lines 88, 152, 153, 271 and 309 only move if the speed bonus changes, so a separate damage constant is needed); `rts/tests/Sim.Tests/Ai/FightSimTests.cs` FP2-2-10 `Momentum_AddsDamageAfterApproach` (lines 373 to 391: asserts the shipped text holds 0.04 and compares it with 0, so at 0 it must be rewritten to compare a non-zero value with the shipped 0).
+- **Docs:** the comment and Source line in `momentum.json`, the table and tests 3 and 10 of `specs/momentum.md`.
+- **AI behaviour:** `Rts.Ai.FightSim` reads the Momentum tuning, so every AI fight prediction involving Skai changes (part of what the games measured).
+- **Fights:** every fight with a Skai side (228 of 228 at 1500 in `fire_faction.json`) changes its record; the reduced sweep's design-rule checks read the same in every variant.
+- **A human Skai player:** at 0 a kiting Windrunner loses up to 20 percent of its damage per hit (about 14 percent on average while kiting, 2 to 5 percent in a stand-up fight); Momentum would still make Skai faster but hit-and-run would no longer hit harder, which is the payoff the design doc's intent "strike, pull back and strike again" promises. At 0.02 the loss is half that. The developer will feel this in the playtest, which is a reason to play the shipped value first.
+
+### R4.5 Bars for a re-measure on fresh games (only if a Momentum change is adopted)
+
+Paired design: candidate data against shipped on one **unspent** base seed checked as in `reports/remeasure_p009_p011` (seed freshness against every spent seed), `aggressive_s5` both slots, `prototype_1v1`, 72 games per versus-Skai cell, 24 per mirror.
+
+- **M-1:** `earth_vs_skai` Earth wins 12 to 60 of 72, and paired flips lost-to-won exceed won-to-lost with sign test p below 0.05.
+- **M-2:** `fire_vs_skai` Fire wins 12 to 60 of 72, same sign test.
+- **M-3 (reported, not a pass bar for a Momentum change):** `skai_vs_water` Water wins; this measurement expects about 9 of 72, below 12.
+- **M-4:** `skai_vs_skai` slot 0 share 0.25 to 0.75 of 24 with 0 undecided.
+- **M-5:** the cells without Skai (`earth_vs_water`, `fire_vs_water`, `earth_vs_fire`, the three non-Skai mirrors) play the same games: every winner and end tick identical to shipped (the hash moves with the digest).
+- **M-6 (reported):** Skai's mean margin over its 228 cross-faction fights at 1500 with `fire_faction_kite.json`; this measurement read +0.065 at 0 against +0.110 shipped.
+
+### R4.6 Open questions for the developer (revision 4)
+
+1. Option D measured as no change in the AI cells. Drop it, or keep it held? Default: drop D (0.02); keep Momentum at the design values for the playtest.
+2. Is a speed-only Momentum (damage 0) acceptable as a design, if the playtest shows kiting Skai is too strong for human opponents too? It brings Earth and Fire into the band in AI games but not Water, and it changes the design doc's "4% speed and damage". Default: no; look at the kite matchup first.
+3. Should Momentum keep building from kite steps at all? A rule such as "a move away from an enemy in weapon range does not build stacks" would target kiting without touching the stand-up value; it is a rule change, not a number, and was not measured. Default: no change until the playtest.
+4. Water against Skai stays at 4 to 9 of 72 whatever Momentum does. Treat it as a Water AI task (economy, gather rejections, answer to kiters) rather than a Skai number? Default: yes.
