@@ -180,11 +180,12 @@ namespace Rts.Sim.Tests.Harness
             // Re-pinned for Fire F1 (fire_faction.md F1: Fire data and the fire.json keys change the content digest): smoke b1ce6a7bd9467f9d is now e91629021ebc2502 and economy_smoke fcc1c3c1ff6b32fe is now 40b4d352b3931f29; outcomes unchanged (undecided, ticks 599 and 1499).
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
             // Re-pinned for P-009 and P-011 (tower values, AI profiles and their comment lines change the content digest; old value 64841a3e4b66a196): hash only; end tick and winner unchanged (compared against origin/main data, reports/p009_p011).
-            Assert.That(output, Does.Contain("STATE_HASH=cfd57e23fa35ba91\n"));
+            // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest, Fire hash and hook list grow): hash only; end tick and outcome unchanged. Old value cfd57e23fa35ba91.
+            Assert.That(output, Does.Contain("STATE_HASH=433a4c0c38556d50\n"));
             Assert.That(HarnessTestSupport.Run(new[] { "--data", folder, "--script", System.IO.Path.Combine(folder, "scripts", "economy_smoke.json") }, out string economy, out _), Is.EqualTo(0));
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
             // Re-pinned for P-009 and P-011 (tower values, AI profiles and their comment lines change the content digest; old value 27e0a3f9f318c6ed): the script builds a tower, so the hash moves with the tower values; end tick and winner unchanged (compared against origin/main data, reports/p009_p011).
-            Assert.That(economy, Does.Contain("STATE_HASH=45623cf69a85f8c0\n"));
+            Assert.That(economy, Does.Contain("STATE_HASH=86fb867f29d4bdb9\n"));
         }
 
         /// <summary>The shipped data set.</summary>

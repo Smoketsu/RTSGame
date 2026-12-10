@@ -493,5 +493,122 @@ namespace Rts.Sim.Tests.Fire
             plain.Start();
             Assert.That(plain.DamageModifiers.Select(m => m.Id), Does.Not.Contain("scorching"));
         }
+
+        /// <summary>
+        /// Casts Burnout with a new Slagfist on the tick it appears, then adds one enemy shooter 3 tiles away and steps until 5 ticks before the burst would end (P-012 scenes).
+        /// </summary>
+        /// <param name="data">Data to use, or null for the shipped data.</param>
+        /// <param name="shooter">Definition ID of the shooter. Range: a unit ID with a weapon.</param>
+        /// <param name="owner">Owner of the shooter. Range: a player of the scene.</param>
+        /// <param name="fist">The Slagfist's ID, out.</param>
+        /// <param name="castTick">The tick of the cast, out. Unit: ticks. Range: 1 upward.</param>
+        private static S.Scene DouseScene(DataSet? data, string shooter, PlayerId owner, out EntityId fist, out int castTick)
+        {
+            S.Scene s = FistScene(data, out fist);
+            castTick = s.Sim.Clock.Tick;
+            Cast(s, fist);
+            S.Spawn(s, (shooter, owner, "10.5", "13.5"));
+            s.StepTo(castTick + Burst - 5);
+            return s;
+        }
+
+        /// <summary>P-012: a drench hit on a burning Slagfist ends the burst on that tick (doused then ended event), the ready tick stays at T + 600, and a new cast is still refused.</summary>
+        [Test]
+        public void P012_DrenchHitEndsTheBurstAndKeepsTheCooldown()
+        {
+            S.Scene s = DouseScene(null, "water.spoutling", S.Water, out EntityId fist, out int t);
+            BurnoutDousedEvent doused = s.Log.OfType<BurnoutDousedEvent>().First();
+            Assert.That(doused.Unit, Is.EqualTo(fist));
+            Assert.That(doused.Tick, Is.LessThan(t + Burst), "inside the burst");
+            Assert.That(doused.Tick, Is.EqualTo(s.Log.OfType<UnitDamagedEvent>().First(e => e.Target == fist && e.Attacker != EntityId.None).Tick), "the tick of the first Spoutling hit");
+            Assert.That(s.Log.OfType<BurnoutEndedEvent>().Single().Tick, Is.EqualTo(doused.Tick), "ended on the same tick");
+            Assert.That(s.Log.OfType<BurnoutDousedEvent>().Count(), Is.EqualTo(1), "one douse per burst");
+            Assert.That(s.Mech.IsBurning(s.Sim, S.U(s, fist)), Is.False);
+            Assert.That(s.Mech.TryGetBurnout(fist, out int end, out int ready), Is.True, "entry kept for the cooldown");
+            Assert.That((end, ready), Is.EqualTo((doused.Tick, t + Cooldown)));
+            Assert.That(Reason(Cast(s, fist)), Is.EqualTo("on_cooldown"));
+        }
+
+        /// <summary>P-012: a kinetic hit on a burning Slagfist does not douse: the burst keeps its end tick T + 120.</summary>
+        [Test]
+        public void P012_NonDrenchHitDoesNotDouse()
+        {
+            S.Scene s = DouseScene(null, "skai.windrunner", S.Enemy, out EntityId fist, out int t);
+            Assert.That(s.Log.OfType<UnitDamagedEvent>().Any(e => e.Target == fist && e.Attacker != EntityId.None), Is.True, "a hit landed");
+            Assert.That(s.Log.OfType<BurnoutDousedEvent>(), Is.Empty);
+            Assert.That(s.Mech.TryGetBurnout(fist, out int end, out int ready), Is.True);
+            Assert.That((end, ready), Is.EqualTo((t + Burst, t + Cooldown)));
+        }
+
+        /// <summary>P-012: a drench hit on a Slagfist that has not cast does nothing; an empty key switches dousing off even for a burning unit.</summary>
+        [Test]
+        public void P012_NoBurstAndEmptyKeyDoNothing()
+        {
+            S.Scene idle = FistScene(null, out EntityId fist);
+            S.Spawn(idle, ("water.spoutling", S.Water, "10.5", "13.5"));
+            idle.StepTo(idle.Sim.Clock.Tick + 60);
+            Assert.That(idle.Log.OfType<UnitDamagedEvent>().Any(e => e.Target == fist && e.Attacker != EntityId.None), Is.True, "a drench hit landed");
+            Assert.That(idle.Log.OfType<BurnoutDousedEvent>(), Is.Empty);
+            Assert.That(idle.Mech.BurnoutEntries, Is.Empty);
+            S.Scene off = DouseScene(S.Edited(("tuning/fire.json", "\"burnout_doused_by_damage_type\": \"drench\"", "\"burnout_doused_by_damage_type\": \"\"")),
+                "water.spoutling", S.Water, out EntityId burning, out int t);
+            Assert.That(off.Log.OfType<UnitDamagedEvent>().Any(e => e.Target == burning && e.Attacker != EntityId.None), Is.True, "a drench hit landed");
+            Assert.That(off.Log.OfType<BurnoutDousedEvent>(), Is.Empty);
+            Assert.That(off.Mech.TryGetBurnout(burning, out int end, out _), Is.True);
+            Assert.That(end, Is.EqualTo(t + Burst));
+        }
+
+        /// <summary>P-012: two Spoutlings whose hits land on the burning Slagfist in the same tick give exactly one douse; the douse buffer is empty (hash count 0) after the step.</summary>
+        [Test]
+        public void P012_TwoHitsInOneTickGiveOneEventAndTheBufferIsEmpty()
+        {
+            S.Scene s = FistScene(null, out EntityId fist);
+            Cast(s, fist);
+            S.Spawn(s, ("water.spoutling", S.Water, "10.5", "13.5"), ("water.spoutling", S.Water, "9.5", "13.5"));
+            s.StepTo(s.Sim.Clock.Tick + 60);
+            // Tick of the first douse. Unit: ticks. Range: 1 upward.
+            int douseTick = s.Log.OfType<BurnoutDousedEvent>().First().Tick;
+            Assert.That(s.Log.OfType<UnitDamagedEvent>().Count(e => e.Target == fist && e.Attacker != EntityId.None && e.Tick == douseTick), Is.GreaterThanOrEqualTo(2), "two hits in the douse tick");
+            Assert.That(s.Log.OfType<BurnoutDousedEvent>().Count(), Is.EqualTo(1));
+            // The buffer is hashed (count written after the request count) and is drained in step 8.5.
+            Assert.That(s.Mech.DouseBufferCount, Is.EqualTo(0));
+        }
+
+        /// <summary>P-012: a lethal drench hit on a burning Slagfist gives no burnout_doused and removes the Burnout entry.</summary>
+        [Test]
+        public void P012_LethalDrenchHitGivesNoDouseAndDropsTheEntry()
+        {
+            S.Scene s = FistScene(null, out EntityId fist);
+            Cast(s, fist);
+            S.U(s, fist).SetHealth(Fix64.One);
+            S.Spawn(s, ("water.spoutling", S.Water, "10.5", "13.5"));
+            s.StepTo(s.Sim.Clock.Tick + 60);
+            Assert.That(s.Log.OfType<UnitKilledEvent>().Any(e => e.Victim == fist), Is.True, "the Spoutling killed it");
+            Assert.That(s.Log.OfType<BurnoutDousedEvent>(), Is.Empty);
+            Assert.That(s.Mech.TryGetBurnout(fist, out _, out _), Is.False);
+        }
+
+        /// <summary>The state hash after each of 100 ticks of the drench scene (a Slagfist casting Burnout next to a Spoutling). Range: 100 entries.</summary>
+        private static List<ulong> DouseHashes()
+        {
+            S.Scene s = FistScene(null, out EntityId fist);
+            Cast(s, fist);
+            S.Spawn(s, ("water.spoutling", S.Water, "10.5", "13.5"));
+            // Hashes, one per tick. Range: 100 entries.
+            List<ulong> hashes = new List<ulong>();
+            for (int i = 0; i < 100; i++)
+            {
+                s.Step();
+                hashes.Add(s.Sim.ComputeStateHash());
+            }
+            return hashes;
+        }
+
+        /// <summary>P-012: the drench scene played twice gives the same hash at every tick.</summary>
+        [Test]
+        public void P012_Determinism()
+        {
+            Assert.That(DouseHashes(), Is.EqualTo(DouseHashes()));
+        }
     }
 }

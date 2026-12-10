@@ -1,5 +1,5 @@
 // rts/src/Sim/Factions/Fire/BurnoutEvents.cs
-// The events of Burnout: a unit started its burst, a burst ended (spec: rts/docs/specs/fire_faction.md 2b.8). The health cost is also reported as a UnitDamagedEvent with no attacker.
+// The events of Burnout: a unit started its burst, a burst was doused or ended (spec: rts/docs/specs/fire_faction.md 2b.8). The health cost is also reported as a UnitDamagedEvent with no attacker.
 // They live in the Rts.Sim.Events namespace like every other event so hosts find them in one place. Part of Rts.Sim.Factions.Fire.
 using Rts.Sim.Core;
 
@@ -38,6 +38,25 @@ namespace Rts.Sim.Events
 
         /// <summary>One-line description for logs.</summary>
         public override string Describe() => Unit + " started Burnout for " + HealthCost + " health until tick " + EndTick + ".";
+    }
+
+    /// <summary>A burning Fire unit took a hit of the burnout_doused_by_damage_type and its burst was ended early (step 8.5); a <see cref="BurnoutEndedEvent"/> for the same unit and tick follows.</summary>
+    public sealed class BurnoutDousedEvent : SimEvent
+    {
+        /// <summary>The unit whose burst was doused. Range: any EntityId.</summary>
+        public EntityId Unit { get; }
+
+        /// <summary>Builds the event from its fields.</summary>
+        public BurnoutDousedEvent(int tick, EntityId unit) : base(tick)
+        {
+            Unit = unit;
+        }
+
+        /// <summary>Machine-readable kind name: "burnout_doused".</summary>
+        public override string Kind => "burnout_doused";
+
+        /// <summary>One-line description for logs.</summary>
+        public override string Describe() => Unit + " Burnout doused.";
     }
 
     /// <summary>A Burnout burst ended (step 8.5). Not reported for a unit that left the world first.</summary>

@@ -71,6 +71,7 @@ namespace Rts.Sim.Tests.Fire
             Assert.That(t.BurnoutUnits, Is.EqualTo(new[] { "fire.ember_slinger", "fire.magma_mortar", "fire.pyroclast", "fire.skyburner", "fire.slagfist" }));
             Assert.That((t.BurnoutHealthCostFraction, t.BurnoutDurationSeconds, t.BurnoutCooldownSeconds, t.BurnoutSpeedMultiplier, t.BurnoutDamageMultiplier),
                 Is.EqualTo((F("0.25"), F("6"), F("30"), F("1.3"), F("1.5"))));
+            Assert.That(t.BurnoutDousedByDamageType, Is.EqualTo("drench"));
             Assert.That(t.BurnoutDescription, Is.EqualTo("Burn a quarter of this unit's health to run hot for a few seconds: faster, harder hitting, and its shots scorch the ground."));
             // The unit-file numbers of spec 3.1: (health, speed, supply, common, rare, build seconds).
             (string Id, string Health, string Speed, int Supply, int Common, int Rare, string Build)[] roster =
@@ -164,6 +165,7 @@ namespace Rts.Sim.Tests.Fire
                 ("burnout_cooldown_seconds", "30", new[] { "0.5", "301" }),
                 ("burnout_speed_multiplier", "1.3", new[] { "0.9", "3.1" }),
                 ("burnout_damage_multiplier", "1.5", new[] { "0.9", "4.1" }),
+                ("burnout_doused_by_damage_type", "\"drench\"", new[] { "\"acid\"", "5" }),
                 ("scorch_boils_water", "true", new[] { "0", "\"yes\"" }),
                 ("scorch_display_name", "\"Scorching\"", new[] { "\"\"", "\"" + new string('x', 41) + "\"" }),
                 ("scorch_description", "\"Ground hit by heavy fire weapons burns for a while: enemies on it are slowed and singed, and shallow water on it boils away.\"", new[] { "\"\"", "\"" + new string('x', 201) + "\"" }),
@@ -208,7 +210,7 @@ namespace Rts.Sim.Tests.Fire
             return sim;
         }
 
-        /// <summary>F1-3: a match with a Fire player creates the Scorching mechanic and its hash writes the three zero counts; Skai against Water, and Earth against Skai, do not create it.</summary>
+        /// <summary>F1-3: a match with a Fire player creates the Scorching mechanic and its hash writes the four zero counts (tiles, requests, douse buffer, Burnout entries); Skai against Water, and Earth against Skai, do not create it.</summary>
         [Test]
         public void F13_MechanicIsCreatedOnlyForFire()
         {
@@ -216,10 +218,11 @@ namespace Rts.Sim.Tests.Fire
             Simulation fire = StartMatch(data, "fire", "water");
             Assert.That(fire.Mechanics.ContainsKey(ScorchingMechanic.MechanicId), Is.True);
             Assert.That(fire.Mechanics[ScorchingMechanic.MechanicId], Is.InstanceOf<ScorchingMechanic>());
-            // The mechanic's hash and a hasher fed three zero ints give the same hash; one fed two do not.
+            // The mechanic's hash and a hasher fed four zero ints give the same hash.
             StateHasher actual = new StateHasher();
             fire.Mechanics[ScorchingMechanic.MechanicId].WriteHash(actual);
             StateHasher expected = new StateHasher();
+            expected.Write(0);
             expected.Write(0);
             expected.Write(0);
             expected.Write(0);
@@ -331,7 +334,8 @@ namespace Rts.Sim.Tests.Fire
             Assert.That(first, Does.Contain("OUTCOME undecided tick=2399"));
             // First pinned for Fire F1 (fire_faction.md F1): Fire against Water on greybox_1v1, 2400 ticks, seed 6150241. Re-pinned in F2 (51ee17d9f1a4384a to 1a7152f1dd9d293f: the shot hook and speed modifier are registered and the mechanic hash holds scorched tiles) and in F3 (to this value: the damage modifier Id is in the hash, and the script has a burnout line on tick 1300). Re-pinned in P-010 (a74f57dcf9e98b72 to this value: scorch_burn_damage 1 to 2 and its edited comment line, both inside the data content digest).
             // Re-pinned for P-009 and P-011 (tower values, AI profiles and their comment lines change the content digest; old value 06777f6668e9e46e): hash only; end tick and winner unchanged (compared against origin/main data, reports/p009_p011).
-            Assert.That(first, Does.Contain("STATE_HASH=30d3169524cf5609\n"));
+            // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest, Fire hash and hook list grow): hash only; end tick and outcome unchanged. Old value 30d3169524cf5609.
+            Assert.That(first, Does.Contain("STATE_HASH=bf332a6ec5ee029e\n"));
         }
 
         /// <summary>F1-6: the Fire smoke script plays as written: no command is rejected, the Fire units appear in order, a Slagfist blow lands on the Water unit and kills it.</summary>

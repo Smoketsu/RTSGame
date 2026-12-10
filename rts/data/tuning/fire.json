@@ -36,6 +36,8 @@
   "burnout_speed_multiplier": 1.3,
   // Multiplier of the outgoing damage of every shot a burning unit fires. Unit: multiplier of damage. Range: 1 to 4. Source: fire_faction.md 2b.7 (P-008); placeholder.
   "burnout_damage_multiplier": 1.5,
+  // Damage type whose hit on a burning Fire unit ends its Burnout burst at once (the cooldown keeps running, health paid is not refunded). Unit: damage type name. Range: empty text (off) or a name in damage_types of combat.json. Source: P-012 option A (developer approval 10 Dec 2026); placeholder.
+  "burnout_doused_by_damage_type": "drench",
   // Name of the Burnout ability shown to players. Unit: text. Range: 1 to 40 characters. Source: fire_faction.md 2b.7 (FD1).
   "burnout_display_name": "Burnout",
   // One-line description of Burnout shown to players. Unit: text. Range: 1 to 200 characters. Source: fire_faction.md 2b.7 (P-008); placeholder.

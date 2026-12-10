@@ -124,6 +124,9 @@ namespace Rts.Tools.BalanceHarness
             new MechanicDetector("burnout", "BurnoutStartedEvent (the unit's owner; fire_faction.md F4)",
                 (c, f, core) => c.Factions.TryGetValue(f, out FactionDefinition? fd) && string.Equals(fd.MechanicId, ScorchingMechanic.MechanicId, StringComparison.Ordinal),
                 (e, x, o) => { if (e is BurnoutStartedEvent b) { Add(o, b.Owner); } }),
+            new MechanicDetector("burnout_doused", "BurnoutDousedEvent (the unit's owner; P-012)",
+                (c, f, core) => c.Factions.TryGetValue(f, out FactionDefinition? fd) && string.Equals(fd.MechanicId, ScorchingMechanic.MechanicId, StringComparison.Ordinal),
+                (e, x, o) => { if (e is BurnoutDousedEvent b) { Add(o, x.OwnerOf(b.Unit)); } }),
         };
 
         /// <summary>The detector with ID <paramref name="id"/>; throws <see cref="HarnessException"/> when there is none.</summary>

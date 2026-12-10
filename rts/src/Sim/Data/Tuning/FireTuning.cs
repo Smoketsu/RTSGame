@@ -68,6 +68,9 @@ namespace Rts.Sim.Data
         /// <summary>Multiplier of the outgoing damage of a burning unit's shots. Unit: multiplier of damage. Range: 1 to 4. Source: fire_faction.md 2b.7 (P-008); placeholder.</summary>
         public Fix64 BurnoutDamageMultiplier { get; }
 
+        /// <summary>Damage type whose hit on a burning Fire unit ends its burst at once. Unit: damage type name. Range: empty text (off) or a name in damage_types of combat.json (checked by <see cref="CheckReferences"/>). Source: P-012 option A; placeholder.</summary>
+        public string BurnoutDousedByDamageType { get; }
+
         /// <summary>Name of the Burnout ability shown to players. Unit: text. Range: 1 to 40 characters. Source: fire_faction.md 2b.7 (FD1).</summary>
         public string BurnoutDisplayName { get; }
 
@@ -81,7 +84,7 @@ namespace Rts.Sim.Data
             root.RejectUnknownKeys("scorch_units", "scorch_radius_tiles", "scorch_duration_seconds", "scorch_enemy_speed_multiplier", "scorch_burn_damage",
                 "scorch_burn_interval_seconds", "scorch_burn_min_health", "scorch_boils_water", "scorch_boil_deep_remaining_depth", "scorch_display_name", "scorch_description",
                 "burnout_units", "burnout_health_cost_fraction", "burnout_duration_seconds", "burnout_cooldown_seconds", "burnout_speed_multiplier",
-                "burnout_damage_multiplier", "burnout_display_name", "burnout_description");
+                "burnout_damage_multiplier", "burnout_doused_by_damage_type", "burnout_display_name", "burnout_description");
             ScorchUnits = EarthTuning.ReadIdList(root, "scorch_units");
             ScorchRadiusTiles = root.RequireInt("scorch_radius_tiles", 0, 2);
             ScorchDurationSeconds = root.RequireFix64("scorch_duration_seconds", "1", "60");
@@ -100,6 +103,7 @@ namespace Rts.Sim.Data
             BurnoutCooldownSeconds = root.RequireFix64("burnout_cooldown_seconds", "1", "300");
             BurnoutSpeedMultiplier = root.RequireFix64("burnout_speed_multiplier", "1", "3");
             BurnoutDamageMultiplier = root.RequireFix64("burnout_damage_multiplier", "1", "4");
+            BurnoutDousedByDamageType = root.RequireString("burnout_doused_by_damage_type");
             BurnoutDisplayName = EarthTuning.ReadText(root, "burnout_display_name", 40);
             BurnoutDescription = EarthTuning.ReadText(root, "burnout_description", 200);
             if (BurnoutCooldownSeconds < BurnoutDurationSeconds)
@@ -110,13 +114,14 @@ namespace Rts.Sim.Data
 
         /// <summary>
         /// Cross-checks the lists and the boil depth against the loaded content (fire_faction.md 2.7 and 2b.7): every listed ID is a mobile armed unit (speed above 0, footprint 0, a weapon)
-        /// of a faction whose mechanic_id is "scorching"; a Burnout unit is also neither an HQ nor a worker; the boil depth is below the deep-water threshold and a whole multiple of 1/256.
+        /// of a faction whose mechanic_id is "scorching"; a Burnout unit is also neither an HQ nor a worker; the douse damage type is empty or a damage type of the combat tuning; the boil depth is below the deep-water threshold and a whole multiple of 1/256.
         /// Throws <see cref="DataValidationException"/> naming the file and key.
         /// </summary>
         /// <param name="content">The catalog with every unit and faction loaded.</param>
         /// <param name="terrain">The terrain tuning, for the deep-water threshold.</param>
+        /// <param name="combat">The combat tuning, for the damage type names.</param>
         /// <param name="filePath">Data-root-relative path of the tuning file, for messages. Range: normally <see cref="FilePath"/>.</param>
-        public void CheckReferences(ContentCatalog content, TerrainTuning terrain, string filePath)
+        public void CheckReferences(ContentCatalog content, TerrainTuning terrain, CombatTuning combat, string filePath)
         {
             foreach (string id in ScorchUnits)
             {
@@ -134,6 +139,10 @@ namespace Rts.Sim.Data
                 {
                     throw new DataValidationException(filePath, "burnout_units", "names '" + id + "', which can gather; Burnout is for combat units, not workers");
                 }
+            }
+            if (BurnoutDousedByDamageType.Length > 0 && !System.Linq.Enumerable.Contains(combat.DamageTypes, BurnoutDousedByDamageType))
+            {
+                throw new DataValidationException(filePath, "burnout_doused_by_damage_type", "must be empty or one of the damage types of " + CombatTuning.FilePath + " (found \"" + BurnoutDousedByDamageType + "\")");
             }
             if (ScorchBoilDeepRemainingDepth >= terrain.DeepWaterDepthThreshold)
             {

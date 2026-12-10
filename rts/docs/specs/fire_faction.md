@@ -191,7 +191,7 @@ A unit whose owner changes (team hand-over to a non-Fire teammate) keeps its ent
 
 ### 2b.4 Bookkeeping (step 8.5, after 8.4)
 
-On every tick T, entries in ascending entity ID:
+On every tick T, first the dousing pass of 2b.10, then entries in ascending entity ID:
 1. If the unit is not live: the entry is removed (no event).
 2. Otherwise, if `T == EndTick`: one `BurnoutEndedEvent(T, unit)`.
 3. Then, if `T >= ReadyTick`: the entry is removed (absent means ready; `TryGetBurnout` returns false).
@@ -200,7 +200,7 @@ Removals are collected in a list and applied after the walk (the 8.3 pattern of 
 
 ### 2b.5 State hash
 
-Appended to `ScorchingMechanic.WriteHash` after the request-buffer count (2.5): `_burnout.Count`, then per entry ascending ID: ID, `EndTick`, `ReadyTick`. The damage modifier Id joins the core's modifier list, which `Simulation.ComputeStateHash` already writes; that is why F3 re-pins `fire_smoke` and nothing else.
+Appended to `ScorchingMechanic.WriteHash` after the request-buffer count (2.5) and the douse-buffer count (2b.10, 0 at hash time): `_burnout.Count`, then per entry ascending ID: ID, `EndTick`, `ReadyTick`. The damage modifier Id joins the core's modifier list, which `Simulation.ComputeStateHash` already writes; that is why F3 re-pins `fire_smoke` and nothing else.
 
 ### 2b.6 Replacement and lesson 4
 
@@ -218,6 +218,7 @@ Loader checks in `FireTuning.CheckReferences`, in addition to 2.7: every `burnou
 | `burnout_cooldown_seconds` | seconds, counted from the cast | `burnout_duration_seconds` to 300 | 30 | P-008; placeholder |
 | `burnout_speed_multiplier` | multiplier of speed | 1 to 3 | 1.3 | P-008; placeholder |
 | `burnout_damage_multiplier` | multiplier of outgoing damage | 1 to 4 | 1.5 | P-008; placeholder |
+| `burnout_doused_by_damage_type` | damage type name | empty (off) or a name in `damage_types` of `tuning/combat.json` (checked in `FireTuning.CheckReferences`) | "drench" | P-012 option A (developer approval 10 Dec 2026); placeholder |
 | `burnout_display_name` | text | 1 to 40 characters | "Burnout" | FD1 |
 | `burnout_description` | text | 1 to 200 characters | "Burn a quarter of this unit's health to run hot for a few seconds: faster, harder hitting, and its shots scorch the ground." | P-008; placeholder |
 
@@ -227,7 +228,12 @@ Comment line example: `// Share of the unit's maximum health that Burnout costs,
 
 - `BurnoutStartedEvent(int tick, EntityId unit, PlayerId owner, Fix64 healthCost, int endTick, int readyTick)`, kind `burnout_started`.
 - `BurnoutEndedEvent(int tick, EntityId unit)`, kind `burnout_ended`.
+- `BurnoutDousedEvent(int tick, EntityId unit)`, kind `burnout_doused` (2b.10); the `burnout_ended` of the same unit and tick follows it.
 - The health cost is also reported as `UnitDamagedEvent` with attacker `None` (2b.2).
+
+### 2b.10 Dousing (P-012 option A; the mechanic is also an `IIncomingHitHook`, Id `scorching`, registered in `OnMatchStart`)
+
+Water puts fire out: a hit whose damage type equals `burnout_doused_by_damage_type` ends the burst of a burning unit at once. `IncomingDamageMultiplier` always returns 1 (damage is never changed). `OnHitLanded(sim, target, damageType)` appends the target's ID to the douse buffer when the type equals the key and the target is burning (an empty key never matches, because the core skips hooks for an empty type). In step 8.5, before the walk of 2b.4, the buffer is sorted ascending; for each ID whose entry still has `T < EndTick` and whose unit is alive: `EndTick = T` and one `BurnoutDousedEvent(T, unit)`; duplicates act once; the buffer is cleared. The walk then reports the usual `BurnoutEndedEvent` (`T == EndTick`). `ReadyTick` is untouched, so the cooldown keeps running from the cast; health paid at the cast is not refunded. Speed and damage bonuses are gone from the next tick on (the hit lands in step 6, after movement of the same tick). Hash: the buffer count is written after the request count (always 0 at hash time), see 2b.5. A hit on a unit with no burst, or of another damage type, does nothing.
 
 ### 2b.9 Interactions
 
