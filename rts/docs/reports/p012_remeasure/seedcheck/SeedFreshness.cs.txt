@@ -1,0 +1,25 @@
+// rts/docs/reports/p012_remeasure/seedcheck/SeedFreshness.cs.txt
+// Scratch program (compiled with seedchk.csproj.txt, renamed to .cs/.csproj) that links the real rts/tools/BalanceHarness/SeedDerivation.cs and checks that the derived game seeds of the new base seed overlap none of the spent base seeds, cell by cell. Usage: dotnet run -- <new base seed>.
+using System; using System.Collections.Generic;
+class P { static void Main(string[] args) {
+ // New base seed under test. Unit: seed. Range: any ulong.
+ ulong nb = ulong.Parse(args[0]);
+ // Spent base seeds. Unit: seed. Range: any ulong.
+ ulong[] spent = {5551,20261117,20261127,20261201,20261203,20261205,20261207,20261209,20261211,20261213,31337,8086,6150241,20261026,20261118,7701042219,20261128,20261219,20261223};
+ // Cells and their game counts. Range: games 1..256.
+ var cells = new (string,int)[]{("fire_vs_water",72),("fire_vs_skai",24),("earth_vs_fire",24),("fire_vs_fire",24)};
+ // Total overlaps found. Range: 0 or more.
+ int bad=0;
+ foreach (var (c,n) in cells) {
+  // Derived seeds of the new base seed in this cell. Range: n distinct ulongs.
+  var fresh = new HashSet<ulong>(); for(int g=0;g<n;g++) fresh.Add(Rts.Tools.BalanceHarness.SeedDerivation.GameSeed(nb,"prototype_1v1",c,g));
+  // Overlaps for this cell. Range: 0 or more.
+  int ov=0;
+  foreach (var s in spent) for(int g=0;g<256;g++) if (fresh.Contains(Rts.Tools.BalanceHarness.SeedDerivation.GameSeed(s,"prototype_1v1",c,g))) ov++;
+  Console.WriteLine($"{c}: games={n} distinct={fresh.Count} overlaps_with_spent(game idx 0..255)={ov}"); bad+=ov; }
+ // Positive control: 20261207 against 20261205 differ in low bits, overlap expected (72).
+ var a=new HashSet<ulong>(); for(int g=0;g<72;g++) a.Add(Rts.Tools.BalanceHarness.SeedDerivation.GameSeed(20261207,"prototype_1v1","earth_vs_skai",g));
+ // Positive-control overlap count. Range: 0..72.
+ int ctl=0; for(int g=0;g<256;g++) if(a.Contains(Rts.Tools.BalanceHarness.SeedDerivation.GameSeed(20261205,"prototype_1v1","earth_vs_skai",g))) ctl++;
+ Console.WriteLine($"positive control 20261207 vs 20261205 earth_vs_skai overlaps={ctl}");
+ Console.WriteLine(bad==0?"FRESH":"OVERLAP"); } }

@@ -1,0 +1,3 @@
+<!-- rts/docs/reports/p012_remeasure/seedcheck/seedchk.csproj.txt: project file for SeedFreshness.cs.txt (copy to a scratch folder as seedchk.csproj and Program.cs); links the real SeedDerivation.cs. -->
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup>
+<ItemGroup><Compile Include="/home/user/RTSGame/rts/tools/BalanceHarness/SeedDerivation.cs" /></ItemGroup></Project>

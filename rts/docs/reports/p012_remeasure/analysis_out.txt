@@ -1,0 +1,24 @@
+fire_vs_water shipped: games 72 Fire wins 66 Wilson (83.0, 96.1) Water wins 6 undecided 0
+median end tick 11290.0
+burnout_doused per Fire slot-game: mean 18.93 median 18.5 min 1 max 52; games with >=1: 72 of 72 (bar 3: >=54)
+Burnout casts per Fire slot-game: mean 74.0 median 71.5 min 42; use share 1.000
+doused per cast (sum): 0.256
+doused events on the Water slot (should be 0): 0
+on army supply at 450 s (median): Water 29.0 Fire 65.0
+off army supply at 450 s (median): Water 28.0 Fire 66.0
+Fire wins by opening (shipped / dousing off):
+  on {'fire_artillery_tech': '22 of 24', 'fire_pressure': '19 of 22', 'fire_standard': '25 of 26'}
+  off {'fire_artillery_tech': '23 of 24', 'fire_pressure': '19 of 22', 'fire_standard': '26 of 26'}
+rejected commands, Fire: {'tile_blocked': 6, 'tile_occupied': 5, 'field_depleted': 975}  Water: {'tile_blocked': 6}  trace winner mismatches vs record: 0 of 72
+
+Paired, fire_vs_water, shipped against dousing off
+Fire wins off 68 Wilson (86.6, 97.8) | shipped 66
+games Fire won only with dousing off (douse flips Fire->Water): 4 ; Fire won only with dousing on: 2 ; sign p 0.6875
+identical result in 66 of 72 ; identical end tick 0 ; identical play signature 0
+median end tick off 11207.5 ; Burnout casts median off 68.5 ; doused in off run 0
+content digests on/off: {'c659d87052519dd5'} {'bda54fc40126139f'}
+
+Collateral, shipped against dousing off
+fire_vs_skai games 24 differing (result, end tick, play signature): [] ; state hashes differing 24 ; doused events (shipped) 0 ; first-named wins 5
+earth_vs_fire games 24 differing (result, end tick, play signature): [] ; state hashes differing 24 ; doused events (shipped) 0 ; first-named wins 11
+fire_vs_fire games 24 differing (result, end tick, play signature): [] ; state hashes differing 24 ; doused events (shipped) 0 ; first-named wins 9
