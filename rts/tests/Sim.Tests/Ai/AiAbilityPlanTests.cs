@@ -417,7 +417,7 @@ namespace Rts.Sim.Tests.Ai
                 Assert.That(MechanicDetectors.Require(id).Applicable(Data.Content, "skai", true), Is.False, id);
                 Assert.That(MechanicDetectors.Require(id).Applicable(Data.Content, "water", true), Is.False, id);
             }
-            Assert.That(MechanicDetectors.All.Select(d => d.Id).TakeLast(4), Is.EqualTo(new[] { "raise_ground", "recast", "scorching", "burnout" }));
+            Assert.That(MechanicDetectors.All.Select(d => d.Id).TakeLast(5), Is.EqualTo(new[] { "raise_ground", "recast", "scorching", "burnout", "burnout_doused" }));
             Assert.That(MechanicDetectors.All.Select(d => d.Id).Take(4), Is.EqualTo(new[] { "downdraft", "wave", "drench", "splash" }));
         }
     }

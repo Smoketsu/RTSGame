@@ -99,7 +99,8 @@ namespace Rts.Sim.Tests.Combat
             // Re-pinned for Earth E1 (earth_faction.md C2: the incoming-hit hook count is written in the state hash, and earth.json text is in the tuning digest): hash only. Old value 13985676956117752642, new 4514408334221372326.
             // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): hash only. Old value 4514408334221372326, new 5671758511433450875.
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-            Assert.That(first, Is.EqualTo(8126462976992256998UL), "pin");
+            // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest; Fire mechanic hash and hook list grow): hash only. Old value 8126462976992256998.
+            Assert.That(first, Is.EqualTo(11038480240885674165UL), "pin");
         }
     }
 }

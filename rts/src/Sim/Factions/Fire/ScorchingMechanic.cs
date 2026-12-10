@@ -5,7 +5,7 @@
 // on scorched ground once per interval (8.3, never to death) and empties the buffer (8.4). The mechanic is also an ISpeedModifier that slows enemy ground and water units on scorched
 // tiles. Scorch lives here, not in TerrainTile.Surface, so scorching never invalidates a flow field (spec 2).
 // Burnout (F3, spec 2b): BurnoutCommand (step 2) calls StartBurnout, which pays health and opens a burst; while a unit is burning (tick below its EndTick) the mechanic multiplies its speed
-// (ISpeedModifier, after the scorch slow) and its outgoing damage (IDamageModifier, at fire time), and the unit's shots scorch like a scorch_units shot. Step 8.5 reports the end of a burst and
+// (ISpeedModifier, after the scorch slow) and its outgoing damage (IDamageModifier, at fire time), and the unit's shots scorch like a scorch_units shot. Step 8.5 first ends doused bursts (P-012: an IIncomingHitHook buffers hits of burnout_doused_by_damage_type on burning units), then reports the end of a burst and
 // drops entries that are ready again or whose unit is gone. The hash writes the Burnout entries after the request-buffer count (spec 2.5, 2b.5).
 // Fire unit: a unit whose owner's faction has mechanic_id equal to <see cref="MechanicId"/>; the core never names Fire, it compares IDs.
 // Every number comes from rts/data/tuning/fire.json (<see cref="Rts.Sim.Data.FireTuning"/>). Determinism: SortedDictionary state visited in ascending key order, the request buffer in
@@ -23,7 +23,7 @@ using Rts.Sim.Units;
 namespace Rts.Sim.Factions.Fire
 {
     /// <summary>The Fire faction's Scorching mechanic plug-in (F2: Scorching; F3: Burnout).</summary>
-    public sealed class ScorchingMechanic : IFactionMechanic, IShotFiredHook, ISpeedModifier, IDamageModifier
+    public sealed class ScorchingMechanic : IFactionMechanic, IShotFiredHook, ISpeedModifier, IDamageModifier, IIncomingHitHook
     {
         /// <summary>The mechanic ID that faction data names in mechanic_id. Range: fixed text "scorching".</summary>
         public const string MechanicId = "scorching";
@@ -45,6 +45,12 @@ namespace Rts.Sim.Factions.Fire
 
         /// <summary>Unit definition IDs that may cast Burnout (ordinal), copied from burnout_units at match start. Membership test only.</summary>
         private readonly SortedSet<string> _burnoutUnits = new SortedSet<string>(StringComparer.Ordinal);
+
+        /// <summary>Damage type that douses a burning unit, copied from burnout_doused_by_damage_type at match start. Range: empty (off) or a damage type name.</summary>
+        private string _dousedBy = "";
+
+        /// <summary>IDs of burning Fire units hit by the dousing damage type this tick, in hit order (duplicates allowed). Filled in step 6 by OnHitLanded, emptied in step 8.5, empty at hash time. Unit: unit IDs.</summary>
+        private readonly List<EntityId> _douse = new List<EntityId>();
 
         /// <summary>Ticks a burst lasts. Unit: ticks. Range: 1 or more. Set at match start from burnout_duration_seconds.</summary>
         private int _burnDurationTicks = 1;
@@ -128,6 +134,7 @@ namespace Rts.Sim.Factions.Fire
             _burnoutCostFraction = fire.BurnoutHealthCostFraction;
             _burnoutSpeed = fire.BurnoutSpeedMultiplier;
             _burnoutDamage = fire.BurnoutDamageMultiplier;
+            _dousedBy = fire.BurnoutDousedByDamageType;
             _burnoutUnits.Clear();
             // id: one unit definition ID of burnout_units. Range: every listed ID.
             foreach (string id in fire.BurnoutUnits)
@@ -152,6 +159,28 @@ namespace Rts.Sim.Factions.Fire
             sim.RegisterShotFiredHook(this);
             sim.RegisterSpeedModifier(this);
             sim.RegisterDamageModifier(this);
+            sim.RegisterIncomingHitHook(this);
+        }
+
+        /// <summary>Incoming-hit hook (P-012): never changes damage. Unit: fraction. Range: always 1.</summary>
+        /// <param name="sim">The running simulation.</param>
+        /// <param name="target">The unit being hit.</param>
+        /// <param name="damageType">Damage type of the weapon. Not used.</param>
+        public Fix64 IncomingDamageMultiplier(Simulation sim, Unit target, string damageType)
+        {
+            return Fix64.One;
+        }
+
+        /// <summary>Incoming-hit hook (P-012): a hit of the dousing damage type on a burning unit buffers its ID; step 8.5 ends the burst. Writes only this mechanic's own buffer.</summary>
+        /// <param name="sim">The running simulation.</param>
+        /// <param name="target">The unit that was hit.</param>
+        /// <param name="damageType">Damage type of the weapon. Range: non-empty (the core skips hooks for "").</param>
+        public void OnHitLanded(Simulation sim, Unit target, string damageType)
+        {
+            if (string.Equals(damageType, _dousedBy, StringComparison.Ordinal) && IsBurning(sim, target))
+            {
+                _douse.Add(target.Id);
+            }
         }
 
         /// <summary>True when the unit's owner is a player of a Scorching faction (spec 2: "Fire unit"). Read-only.</summary>
@@ -212,6 +241,21 @@ namespace Rts.Sim.Factions.Fire
             if (_burnout.Count == 0)
             {
                 return;
+            }
+            // Doused burst first (P-012): end each buffered, still burning unit's burst now (ready tick unchanged), once, ascending ID; the ended event follows in the walk below.
+            if (_douse.Count > 0)
+            {
+                _douse.Sort();
+                // id: one buffered unit ID, ascending, duplicates adjacent. Range: every buffered ID.
+                foreach (EntityId id in _douse)
+                {
+                    if (_burnout.TryGetValue(id, out BurnoutState? state) && tick < state.EndTick && sim.Units.TryGet(id, out Unit? doused) && doused.Health > Fix64.Zero)
+                    {
+                        state.EndTick = tick;
+                        sim.Events.Add(new BurnoutDousedEvent(tick, id));
+                    }
+                }
+                _douse.Clear();
             }
             // IDs of the entries to remove, ascending; applied after the walk. Range: 0 or more keys of the entries.
             List<EntityId> remove = new List<EntityId>();
@@ -478,7 +522,7 @@ namespace Rts.Sim.Factions.Fire
         }
 
         /// <summary>
-        /// Writes the hash layout of spec 2.5 and 2b.5: scorched-tile count and per tile ascending index, team and expiry; the request-buffer count (0 at hash time); then the Burnout entry
+        /// Writes the hash layout of spec 2.5 and 2b.5: scorched-tile count and per tile ascending index, team and expiry; the request-buffer count and the douse-buffer count (both 0 at hash time); then the Burnout entry
         /// count and per entry ascending unit ID, end tick and ready tick.
         /// </summary>
         /// <param name="hasher">The hasher to write to.</param>
@@ -493,6 +537,7 @@ namespace Rts.Sim.Factions.Fire
                 hasher.Write(tile.Value.Expiry);
             }
             hasher.Write(_requests.Count);
+            hasher.Write(_douse.Count);
             hasher.Write(_burnout.Count);
             // entry: one Burnout entry (unit ID, state), ascending ID. Range: every entry.
             foreach (KeyValuePair<EntityId, BurnoutState> entry in _burnout)

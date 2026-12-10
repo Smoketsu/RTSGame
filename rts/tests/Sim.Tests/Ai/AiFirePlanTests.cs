@@ -72,15 +72,15 @@ namespace Rts.Sim.Tests.Ai
         public void Ai1_PinsAreUnchanged()
         {
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-            Assert.That(Play("skai_vs_water", "600", out string _), Does.Contain("\"result\":\"undecided\",\"end_tick\":11999,\"state_hash\":\"a2260ccbbb1bb473\""));
+            Assert.That(Play("skai_vs_water", "600", out string _), Does.Contain("\"result\":\"undecided\",\"end_tick\":11999,\"state_hash\":\"5496ab1eb595e234\""));
             // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: skai_vs_water 600 s was slot0 10557 hash 3df2da0079a111cc, now undecided at 11999 (the Skai side no longer wins inside 600 s); the Earth rows are those of A5-4 (compared against origin/main data, reports/p009_p011).
             // The Earth pins are those of A5-4 (GameRunner with the raw seed 20261026, not the harness command line's derived game seed).
             GameRecord skai = GameRunner.Play(Data, "prototype_1v1", "earth_vs_skai", 0, 20261026UL, "aggressive_s5", "aggressive_s5", 2400);
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-            Assert.That(skai.StateHash.ToString("x16") + "/" + skai.EndTick, Is.EqualTo("a44f96a1a0ddb9a0/8745"));
+            Assert.That(skai.StateHash.ToString("x16") + "/" + skai.EndTick, Is.EqualTo("fe9bf0bf02c46851/8745"));
             GameRecord water = GameRunner.Play(Data, "prototype_1v1", "earth_vs_water", 0, 20261026UL, "aggressive_s5", "aggressive_s5", 2400);
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
-            Assert.That(water.StateHash.ToString("x16") + "/" + water.EndTick, Is.EqualTo("a317eeb2a5bca676/10599"));
+            Assert.That(water.StateHash.ToString("x16") + "/" + water.EndTick, Is.EqualTo("8e4d9ba818b07215/10599"));
         }
 
         /// <summary>Rejected commands by reason in the trace's rejected= columns, summed over both players. Unit: commands. Range: 0 upward each.</summary>

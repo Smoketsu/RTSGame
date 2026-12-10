@@ -211,17 +211,18 @@ namespace Rts.Sim.Tests.Ai
             // Re-pinned for roster_numbers_2 (Shellback build 28 to 20 s, Spoutling damage 5 to 10 and health 70 to 90): old skai_vs_water 0x7ff001b72095a475 (end tick 11531), skai_vs_skai 0x53c785498c77ec59 (9559) and water_vs_water 0xa0b95b56e61cf63a (14764); new 0x65408b2a603bf005 (end tick 10475, slot 0), 0x48c9ed39b11e71a3 (9559, slot 0) and 0xd0e16f06d017b2e7 (12303, slot 1).
             // Re-pinned for Earth E1 (Earth data and earth.json change the content digest, air_damage_multiplier is in the weapon digest, the incoming-hit hook count is in the state hash): hashes only, end ticks and winners unchanged. Old skai_vs_water 0x65408b2a603bf005 (10475, slot 0), skai_vs_skai 0x48c9ed39b11e71a3 (9559, slot 0), water_vs_water 0xd0e16f06d017b2e7 (12303, slot 1).
             // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): hashes only, end ticks and winners unchanged (10475 slot 0, 9559 slot 0, 12303 slot 1). Old skai_vs_water 0x3381f5044d3b1b38, skai_vs_skai 0x6705403522d85c40, water_vs_water 0x3b161e2ecd2442a3.
+            // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest, Fire hash and hook list grow): hash only; end tick, winner and play signature unchanged (compared against origin/main data).
             (string Matchup, int Game, ulong Hash)[] recorded =
             {
                 // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
                 // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed (only towers, the ablation profile is not edited): was slot0 10475 hash b2b1f6cba39b73e1, now slot0 11208 (compared against origin/main data, reports/p009_p011).
-                ("skai_vs_water", 2, 0xae1782e06d863704UL),
+                ("skai_vs_water", 2, 0xf9dc313c77463707UL),
                 // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
                 // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: was slot0 9559 hash fcb727f03bad9743, now slot0 15900 (compared against origin/main data, reports/p009_p011).
-                ("skai_vs_skai", 3, 0x3f4582b9b8a79cc9UL),
+                ("skai_vs_skai", 3, 0x7863a658f9f65dc4UL),
                 // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
                 // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: was slot1 12303 hash 554bdcecb75d85a4, now slot1 12167 (compared against origin/main data, reports/p009_p011).
-                ("water_vs_water", 2, 0x7191e9face0770d2UL),
+                ("water_vs_water", 2, 0x6767fc9ede770a85UL),
             };
             foreach ((string matchup, int game, ulong hash) in recorded)
             {

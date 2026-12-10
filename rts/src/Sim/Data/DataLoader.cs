@@ -221,7 +221,7 @@ namespace Rts.Sim.Data
             // The Earth tuning lists (recast stations, raisers) name units; they can only be checked once the catalog is complete.
             tuning.Earth.CheckReferences(content, EarthTuning.FilePath);
             // The Fire tuning lists (scorching and Burnout units) name units, and the boil depth is bounded by the terrain tuning; checked once the catalog is complete.
-            tuning.Fire.CheckReferences(content, tuning.Terrain, FireTuning.FilePath);
+            tuning.Fire.CheckReferences(content, tuning.Terrain, tuning.Combat, FireTuning.FilePath);
             CheckRequirementCycles(content, unitFiles);
             content.SetCombatRules(tuning.Combat.CreateRules());
             return new DataSet(content, tuning, maps, cycles, aiProfiles, aiWallLines);
