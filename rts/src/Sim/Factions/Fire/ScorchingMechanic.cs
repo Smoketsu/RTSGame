@@ -100,6 +100,9 @@ namespace Rts.Sim.Factions.Fire
         /// <summary>The Burnout entries, for the hash-coverage tests only (the test assembly sees internals); production code never writes them outside this class.</summary>
         internal SortedDictionary<EntityId, BurnoutState> BurnoutEntries => _burnout;
 
+        /// <summary>Entries in the douse buffer, for tests. Unit: hits. Range: 0 upward; 0 after every step.</summary>
+        internal int DouseBufferCount => _douse.Count;
+
         /// <summary>Derived burst length, for tests. Unit: ticks. Range: 1 or more.</summary>
         internal int BurnDurationTicks => _burnDurationTicks;
 
@@ -177,6 +180,10 @@ namespace Rts.Sim.Factions.Fire
         /// <param name="damageType">Damage type of the weapon. Range: non-empty (the core skips hooks for "").</param>
         public void OnHitLanded(Simulation sim, Unit target, string damageType)
         {
+            if (!sim.IsStepping)
+            {
+                throw new InvalidOperationException("ScorchingMechanic.OnHitLanded can only run inside Simulation.Step.");
+            }
             if (string.Equals(damageType, _dousedBy, StringComparison.Ordinal) && IsBurning(sim, target))
             {
                 _douse.Add(target.Id);
@@ -240,6 +247,7 @@ namespace Rts.Sim.Factions.Fire
         {
             if (_burnout.Count == 0)
             {
+                _douse.Clear();
                 return;
             }
             // Doused burst first (P-012): end each buffered, still burning unit's burst now (ready tick unchanged), once, ascending ID; the ended event follows in the walk below.
