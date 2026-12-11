@@ -2,11 +2,11 @@
 <!-- Evidence for proposal P-013 (Is Water too weak?): the developer's hypothesis of 11 Dec 2026 tested on four suspects (units, economy, the flooding mechanic, the AI's Water plan) with the committed re-measure records, a scratch fight sweep with the real game mixes, a read-only flood observer, and paired --balance probes of Water roster variants, split-profile arms (one side's counter-mix off) and mechanic probes on base seed 9317408256421. Measurement only; nothing under rts/src, rts/data or rts/tests changed. Part of rts/docs/reports/water_strength. -->
 # Is Water too weak? Evidence for P-013 (11 Dec 2026)
 
-Run on `main` at `8be860f` (no change under `rts/src`, `rts/data` or `rts/tools` since the P-012 re-measure's `dc66932`), Release build (`dotnet build rts/RtsGame.sln -c Release -v q`, 0 errors; `dotnet test` not run), .NET 8, 4 cores. **No code, data, test, bar or threshold changed; nothing was tuned toward a bar.** Every variant is a scratch copy of `rts/data` under the session scratchpad (`p013/data_<variant>`). Machine time about 5 h 15 min (games about 4 h 50 min, the rest the fight sweep and the flood observer).
+Run on `main` at `8be860f` (no change under `rts/src`, `rts/data` or `rts/tools` since the P-012 re-measure's `dc66932`), Release build (`dotnet build rts/RtsGame.sln -c Release -v q`, 0 errors; `dotnet test` not run), .NET 8, 4 cores. **No code, data, test, bar or threshold changed; nothing was tuned toward a bar.** Every variant is a scratch copy of `rts/data` under the session scratchpad (`p013/data_<variant>`). Machine time about 5 h 40 min (16:36 to 22:14 on 4 cores; the 5-hour budget was exceeded to run the Earth and Skai cells of the dry-speed probe after its Fire cell moved).
 
 ## Result in one paragraph
 
-Water is not starved and its units are not plainly weaker: its income, workers, producers and spending match every opponent's, and with the real game mixes its army beats Skai's (+0.19) and Fire's (+0.09) in the equal-value fight tool. What beats it in games is different per opponent. **Against Fire and Earth the losses are carried by the opponent's counter-mix**, the AI rule that re-weights its army against what it has seen: with only the opponent's counter-mix switched off (Water unchanged), Water wins 21 of 24 against Fire and 24 of 24 against Earth (control 2 and 6). Those counter-mixes buy ranged armies (Skyburner, Ember Slinger; Lancer), and Water fights 85 to 99 percent of its damage off its own flood, where its units are slowed and have no long-range answer it actually builds. **Changing Water's own roster moves little**: six roster variants of the Water plan change Water's wins by -2 to +2 of 24 in every cell; taking only Water off the counter-mix (fixed plan weights) gives +4 against Fire and +5 against Earth (not significant at 24 games each). **Against Skai nothing measured moves Water**: 0 to 2 of 24 in every variant and every AI setting, including both counter-mixes off.
+Water is not starved and its units are not plainly weaker: its income, workers, producers and spending match every opponent's, and with the real game mixes its army beats Skai's (+0.19) and Fire's (+0.09) in the equal-value fight tool. What beats it in games differs per opponent. **Against Fire and Earth the losses are carried by the opponent's counter-mix**, the AI rule that re-weights its army against what it has seen: with only the opponent's counter-mix switched off (Water unchanged), Water wins 21 of 24 against Fire and 24 of 24 against Earth (control 2 and 6). Those counter-mixes buy ranged armies (Skyburner, Ember Slinger; Lancer), and before 450 s Water deals 94 to 99 percent of its damage off its own flood, where its units are slowed and short-ranged; with Water units unslowed on dry ground Water wins 11 of 24 against Fire (p 0.012). **Changing Water's own roster moves little**: of six Water-side AI variants only the anti-air plan matters, and only against Fire (8 of 24; 21 of 72 on extension against 6, p 0.0026). **Against Skai nothing measured moves Water**: 0 to 3 of 24 in every variant, every AI setting and both mechanic probes.
 
 ## Commands
 
@@ -71,7 +71,7 @@ Flood observer, shipped data, games 0 to 11 of each cell (`obs_out.txt`; damage 
 - Water's army stands on its own flood a third to a half of the time, but that is idle time at home: before 450 s, when the games are decided, **only 1 to 6 percent of Water's damage against Earth and Fire, and 26 percent against Skai, is dealt from its own water**. The flood's bonuses (speed x1.15 to x1.3, healing 2 per second, enemy slow, Reef Runner and Shellback anti-air) mostly do not reach the fights. `prototype_1v1` has no water of its own; all water is Water's flood near its Tidepools.
 - Against Skai, 58 percent of Water's damage to flyers is dealt on the flood (Reef Runners and Shellbacks shooting air only there).
 - The wave is never cast: the AI trains no Tidecaller in any committed Water cell (`wave` 0 in every record).
-- Probe `floodoff` (every flood source output 0: Tidepool, Grand Shell, Tidecaller): PENDING_FLOODOFF.
+- Probe `floodoff` (every flood source output 0: Tidepool, Grand Shell, Tidecaller), `skai_vs_water` only: Water **0 of 24** (control 2; 0 flips to Water, 2 away, p 0.5); Water army 23.5 / 12 at 300 / 450 s (control 22 / 14). At this floor it cannot show how much the flood is worth; it shows that removing it does not cost Water a measurable amount against Skai. The `--balance` run's closing fight sweep refused the data (its settings name the Tidepool as the flood source, which now has output 0), so the 24 records were taken from the run's worker cache, the same lines `--balance` writes; its determinism spot check did not run.
 
 ## 4. Suspect (d), the AI's Water plan: roster variants (main probe)
 
@@ -92,30 +92,65 @@ Each edits only the Water plan of the scratch `ai/aggressive_s5.json` (the plan 
 | `cmoff` | shipped | the same switches in the one profile, **both seats** | counter-mix off for everyone |
 | `cmbest` | as `best` | as `cmoff` (both seats) | fixed best roster |
 
-Dropped for machine time: a Grasper-heavy and a Shellback-heavy plan (their units lead `best`), and the Earth cell of `dry100`. Every Water unit appears in at least one variant (Tidecaller in `even`, Brinecaster in `spout`, `even`, `noreef`, Leviathan in `best`, `aa`, `even`).
+Dropped for machine time: a Grasper-heavy and a Shellback-heavy plan (their units lead `best`; both in the fight sweep), and `even` against Fire and Earth. Every Water unit appears in at least one plan (Tidecaller in `even`, Brinecaster in `spout`, `even`, `noreef`, Leviathan in `best`, `aa`, `even`), but the **Tidecaller was never trained**: it is reachable only through rule SU, which is off for every faction in `aggressive_s5` (`use_support_units` false). `dry100` (`water_unit_dry_speed_multiplier` 0.85 to 1.0 in `tuning/terrain.json`) and `floodoff` are the probes of suspects (a) and (c).
 
 ### 4.2 Results, 24 paired games per cell (Water wins)
 
 `variants_out.txt` (full rows with end ticks and both trained mixes). Flips are games won by Water only in the variant / only in the control.
 
-PENDING_VARIANT_TABLE
+| Variant | `skai_vs_water` | `fire_vs_water` | `earth_vs_water` | Water army at 450 s (Skai / Fire / Earth cell) |
+| --- | --- | --- | --- | --- |
+| `ctl` | 2 (2.3 to 25.8) | 2 (2.3 to 25.8) | 6 (12.0 to 44.9) | 14 / 29.5 / 40.5 |
+| `spout` | 1; 0 / 1 (1.0) | 3; 3 / 2 (1.0) | 8; 5 / 3 (0.73) | 14.5 / 30.5 / 45 |
+| `best` | 0; 0 / 2 (0.5) | 2; 2 / 2 (1.0) | 6; 5 / 5 (1.0) | 17 / 34.5 / 41.5 |
+| `aa` | 3; 3 / 2 (1.0) | **8; 7 / 1 (0.070)** | 9; 7 / 4 (0.55) | 26 / 39.5 / 38 |
+| `even` | 0; 0 / 2 (0.5) | not run | not run | 12 / - / - |
+| `noreef` | 0; 0 / 2 (0.5) | 1; 1 / 2 (1.0) | 5; 4 / 5 (1.0) | 16.5 / 38 / 43 |
+| `wcm` (Water's counter-mix off) | 1; 0 / 1 (1.0) | 6; 5 / 1 (0.22) | 11; 7 / 2 (0.18) | 17 / 35.5 / 45.5 |
+| `ocm` (opponent's counter-mix off) | not run | **21; 19 / 0 (0.000004)** | **24; 18 / 0 (0.000008)** | - / 50.5 / 62.5 |
+| `cmoff` (both off) | 0; 0 / 2 (0.5) | **19; 17 / 0 (0.00002)** | **24; 18 / 0 (0.000008)** | 27 / 52 / 61.5 |
+| `cmbest` (both off, best roster) against `cmoff` | 0; 0 / 0 | 5; 1 / 15 (0.0005) | 24; 0 / 0 | 24.5 / 44 / 62 |
+| `floodoff` (mechanic probe) | 0; 0 / 2 (0.5) | not run | not run | 12 / - / - |
+| `dry100` (Water units not slowed on dry ground) | 2; 2 / 2 (1.0) | **11; 10 / 1 (0.012)** | 10; 7 / 3 (0.34) | 19.5 / 36.5 / 40.5 |
+
+Each cell: Water wins of 24 (Wilson 95 percent interval for the control), then flips to Water / away from Water against the control and the sign-test p. Opponent army at 450 s, end ticks and both trained mixes are in `variants_out.txt`. **Picking the best of these on the same games is optimistic.**
+
+- **No Water plan roster lifts Water into 12 to 60 of 72 against Skai** (0 to 3 of 24 everywhere).
+- **Against Fire only `aa` moves Water by more than noise** among the roster plans (8 of 24, p 0.07; 21 of 72 on extension, section 5). `wcm` (+4) and the others (-1 to +1) do not.
+- **Against Earth Water is already inside 12 to 60 of 72 in the re-measure (24 of 72)**; on this seed the control is 6 of 24, and no roster plan moves it significantly (+3 to +5 at best, p 0.18 to 0.55).
+- The opponent's counter-mix carries the Fire and Earth results (`ocm`, `cmoff`). The fixed best-of-fight-tool roster is **worse** than the shipped weights once nobody counters (`cmbest` against `cmoff`: 1 flip to Water, 15 away against Fire).
 
 ### 4.3 What the AI actually trains
 
-PENDING_TRAINED
+- **The plan's weights barely reach the army.** With the counter-mix on, the plan composition is only the base share: once the AI has seen 8 enemy supply, 70 percent of the mix comes from the counter-mix's predictor (`counter_weight` 0.7, `AiCounter.Integers`). `spout` (Spoutling 50, Reef Runner 10) still trains Reef Runners 35 and Spoutlings 21 per game against Skai (control 43 and 18); `best` (no Reef Runner at all) still trains 24 to 32 Reef Runners; Leviathans stay at 1 to 3 per game in every variant that weights them (the unlock comes late, `reports/water_ai_diagnosis`). Removing the Reef Runner from the Tidepool (`noreef`) moves its share to Pummelers (41 to 42 per game) and changes nothing in the results.
+- **The anti-air floor does reach the army**: `aa` trains 27 Spoutlings per game against Skai (control 18), 36 against Fire (26) and 44.5 against Earth (36); rule AI-1 is applied after the counter-mix.
+- **The opponent's counter-mix answers Water with range.** Fire trains Skyburner 37 and Ember Slinger 36 per game with its counter-mix, Slagfist 49 without it; Earth trains Lancer 44 and Bruiser 38 with it, Bruiser 62 to 69 without. Skai trains 80 to 90 Windrunners whatever either side does (56 to 65 when its own counter-mix is off).
 
 ## 5. Extension to 72 games
 
-PENDING_EXT
+Two variants were extended to all 72 games of `fire_vs_water` (games 24 to 71 played with the split runner, which equals `--balance` record for record: checked on game 0 of `ctl` and of `aa`). The control's 72 games are the P-012 re-measure's shipped run (its games 0 to 23 equal this report's control exactly). `variants72_out.txt`:
+
+| Variant | Water wins of 72 (Wilson 95 %) | Flips to / away from Water (sign p) | Games 24 to 71 only (not used to pick the variant): variant / control, flips | Water army 300 / 450 s | Fire army 300 / 450 s |
+| --- | --- | --- | --- | --- | --- |
+| `ctl` | 6 (3.9 to 17.0) | - | 4 of 48 | 28 / 29 | 34 / 65 |
+| `aa` | **21** (19.9 to 40.5) | 19 / 4 (**0.0026**) | **13** / 4 of 48, 12 / 3 (0.035) | 29 / 35.5 | 32 / 58 |
+| `wcm` | 11 (8.8 to 25.3) | 10 / 5 (0.30) | 5 / 4 of 48, 5 / 4 (1.0) | 27 / 33 | 34 / 64 |
+
+`aa` was picked as the best of eight Water-side variants on games 0 to 23; on the 48 games it was not picked on it still wins 13 against 4, so the effect is not only selection, but these are still games of one seed. `wcm`'s 24-game gain (+4) does not hold on the other 48 games. Neither was extended against Earth or Skai.
 
 ## 6. Reading
 
-PENDING_READING
+- **Economy (b): not the cause** (high confidence). Same income, workers, producers and spending to 300 s; the gap opens after Water loses its army.
+- **The AI's Water roster (d): worth a few games, not the gap** (high confidence). Five roster plans and the Water-only counter-mix switch move Water by -2 to +5 of 24 per cell, none significant; the plan weights barely reach the army because the counter-mix sets 70 percent of it. The one roster that matters is the anti-air floor (`aa`), and only against Fire: 21 of 72 against 6, and 13 against 4 on the 48 games it was not chosen on. Its likely mechanism is more Spoutlings, hence more drench hits that end Burnout (P-012 option A); `burnout_doused` was not tabulated here.
+- **The units under game conditions (a), with the flood mechanic (c): the main cause against Fire and Earth** (medium confidence). Fire's and Earth's counter-mixes answer Water with range (Skyburner, Ember Slinger, Lancer); with only the opponent's counter-mix off Water wins 21 and 24 of 24. Water fights 94 to 99 percent of its damage off its flood before 450 s, at 0.85 speed, with short-ranged units; letting Water units move at full speed on dry ground (`dry100`) gives +9 of 24 against Fire (p 0.012) and +4 against Earth. A human opponent can build the same ranged army, so this is the faction against massed range on dry ground, not only the AI. The fight tool at 1500 still gives Water the edge against Fire's real mix, so part of the game effect is something the fight tool lacks (Burnout; larger armies; waves of reinforcement).
+- **Skai (separate)**: no Water-side change moves it, including the dry speed, the flood off, the anti-air floor and both counter-mixes off (0 to 3 of 24). Skai trains 80 to 90 Windrunners and about 24 Rocs per game against Water whatever Water does. This is P-009's cell (kiting, Momentum; Momentum damage 0 gave Water 9 of 72 there).
+- **The mechanic's active part is never used**: no Tidecaller is trained in any committed Water cell, and in `even` (Tidecaller asked for as a support unit) none was trained either, because rule SU is off profile-wide (`use_support_units` false). The wave is unmeasured.
 
 ## Not checked
 
 - Fresh seeds: every game here is on base seed 9317408256421, the P-012 re-measure's, and the variants were chosen and compared on the same games.
-- The Grasper-heavy and Shellback-heavy plans in games (fight tool only), `dry100` against Earth and Skai, `floodoff` against Fire and Earth, `even` against Fire and Earth.
+- The Grasper-heavy and Shellback-heavy plans in games (fight tool only), `floodoff` against Fire and Earth, `even` against Fire and Earth, `ocm` against Skai; the extension of anything but `aa` and `wcm` against Fire.
+- The wave and the Tidecaller (never trained; rule SU is off profile-wide), `burnout_doused` per game in `aa`, the anti-air plan combined with `dry100`.
 - A per-plan counter-mix switch as real code: `wcm` is measured with a scratch runner that gives Water its own profile object; the AI has no such key today.
 - Why the opponent's ranged counter-mix wins in games while the fight tool at 1500 gives Water the edge against Fire's real mix: Burnout (P-012), army size (games reach 50 to 65 supply), reinforcement in waves and where the fights happen are candidates; no probe isolates them.
 - Skai's win against Water: no Water-side change measured here moves it; the P-009 levers (Momentum, kiting) were not re-run.
