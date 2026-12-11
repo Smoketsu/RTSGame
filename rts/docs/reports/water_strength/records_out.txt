@@ -1,0 +1,39 @@
+| Faction against | Source | Slot-games | Wins | Income/60 s 180 / 300 / 450 | Workers 180 / 300 / 450 | Producers 180 / 300 / 450 | Army supply 180 / 300 / 450 | Non-worker spend by 180 / 300 / 450 | First depot s | First army unit s | Workers lost (pre-overrun) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| earth vs earth (mirror) | remeasure | 48 | 24 | 1242.5 / 1750 / 2010 | 16 / 25.5 / 26 | 2 / 5 / 7 | 12 / 32 / 48 | 1550 / 4662.5 / 10032.5 | 88.45 | 68.4 | 17.5 (4.0) |
+| earth vs fire | remeasure | 72 | 37 | 1270 / 1745 / 1945 | 16 / 25 / 25 | 2 / 5 / 7 | 12 / 29 / 44 | 1650 / 4575 / 10160 | 88.45 | 68.4 | 16.0 (5.0) |
+| earth vs skai | remeasure | 72 | 0 | 1295 / 1590 / 1522.5 | 17 / 18.5 / 20 | 2 / 4 / 5.5 | 12 / 17 / 18 | 1550 / 4274.5 / 8363.5 | 88.45 | 68.4 | 35.0 (9.0) |
+| earth vs water | remeasure | 72 | 48 | 1335 / 1785 / 1932.5 | 17 / 25 / 26 | 2 / 5 / 7 | 12 / 30 / 52 | 1550 / 4825 / 10190 | 88.45 | 68.4 | 13.5 (5.5) |
+| fire vs earth | remeasure | 72 | 35 | 1275 / 1785 / 1980 | 16 / 25 / 27 | 2 / 5 / 8 | 14 / 36 / 56 | 1587.5 / 4475 / 10050 | 111.7 | 87.45 | 12.5 (5.0) |
+| fire vs fire (mirror) | remeasure | 48 | 24 | 1285 / 1807.5 / 1927.5 | 16 / 25 / 26 | 2 / 5 / 8 | 14 / 32 / 48 | 1600 / 4725 / 10337.5 | 111.7 | 87.45 | 16.5 (5.0) |
+| fire vs skai | remeasure | 72 | 9 | 1350 / 1712.5 / 1680 | 17.5 / 21 / 22 | 2 / 5 / 6 | 12 / 22 / 32 | 1675 / 4687.5 / 9250 | 101.025 | 77.925 | 27.0 (9.0) |
+| fire vs water | remeasure | 72 | 67 | 1370 / 1920 / 2145 | 17 / 26 / 28 | 2 / 5 / 8 | 12 / 33 / 64 | 1675 / 4750 / 10125 | 111.7 | 87.45 | 9.5 (6.0) |
+| skai vs earth | remeasure | 72 | 72 | 1255 / 1772.5 / 2140 | 16 / 23 / 28 | 4 / 7 / 12 | 12.5 / 30 / 60 | 1750 / 4837.5 / 9852.5 | 102.3 | 68.9 | 3.0 (2.0) |
+| skai vs fire | remeasure | 72 | 63 | 1305 / 1785 / 2165 | 16 / 24 / 29 | 4 / 7 / 11 | 12 / 29 / 52 | 1750 / 4975 / 10700 | 114.65 | 68.9 | 2.0 (2.0) |
+| skai vs skai (mirror) | remeasure | 48 | 24 | 1380 / 1787.5 / 1902.5 | 17 / 24.5 / 24 | 4 / 7 / 11 | 11 / 25.5 / 44 | 1750 / 5187.5 / 10675 | 114.65 | 68.9 | 16.5 (5.0) |
+| skai vs water | remeasure | 72 | 68 | 1365 / 1925 / 2165 | 17 / 25 / 28 | 4 / 7 / 12 | 12 / 32 / 60 | 1825 / 4850 / 10207.5 | 89.95 | 68.9 | 3.0 (3.0) |
+| water vs earth | remeasure | 72 | 24 | 1255 / 1740 / 2025 | 16 / 24 / 27 | 4 / 7 / 11 | 14 / 32 / 43 | 1700 / 4675 / 10265 | 102.55 | 90.4 | 16.0 (2.0) |
+| water vs fire | remeasure | 72 | 5 | 1330 / 1740 / 1940 | 16 / 25 / 25 | 3 / 7 / 10 | 11 / 28 / 29 | 1650 / 5070 / 10200 | 102.5 | 90.425 | 20.0 (3.5) |
+| water vs skai | remeasure | 72 | 4 | 1352.5 / 1715 / 1657.5 | 17 / 23 / 20 | 4 / 6 / 8 | 12 / 21.5 / 14 | 1650 / 5100 / 9505 | 102.55 | 90.4 | 31.0 (4.0) |
+| water vs water (mirror) | remeasure | 48 | 24 | 1375 / 1772.5 / 2020 | 17 / 25 / 27 | 3 / 7 / 11 | 12 / 30.5 / 46 | 1637.5 / 5100 / 10802.5 | 102.5 | 90.4 | 13.5 (2.0) |
+
+Trained army per slot-game (mean), army value trained per game and value per supply (common + rare):
+
+| Faction against | Source | Trained per game | Army value per game | Value per supply |
+| --- | --- | --- | --- | --- |
+| earth vs earth (mirror) | remeasure | lancer 48.7, bruiser 29.8, sentinel 17.8, guardian 2.2, siege_beast 0.1 | 12060 | 60.4 |
+| earth vs fire | remeasure | lancer 46.5, bruiser 24.6, sentinel 18.9, guardian 1.8, siege_beast 0.2 | 11177 | 60.1 |
+| earth vs skai | remeasure | lancer 24.4, sentinel 21.7, bruiser 17.2, guardian 0.7, siege_beast 0.1 | 7538 | 58.4 |
+| earth vs water | remeasure | lancer 43.1, bruiser 37.5, sentinel 11.0, guardian 1.9, siege_beast 0.2 | 11595 | 61.2 |
+| fire vs earth | remeasure | skyburner 52.0, ember_slinger 25.7, slagfist 21.8, magma_mortar 0.5 | 11881 | 59.3 |
+| fire vs fire (mirror) | remeasure | skyburner 53.7, ember_slinger 26.6, slagfist 20.8, magma_mortar 0.4 | 12051 | 59.2 |
+| fire vs skai | remeasure | skyburner 37.6, ember_slinger 27.6, slagfist 17.0, magma_mortar 0.4 | 9665 | 58.3 |
+| fire vs water | remeasure | skyburner 39.9, ember_slinger 34.6, slagfist 24.1, magma_mortar 1.0, pyroclast 0.0 | 11650 | 58.2 |
+| skai vs earth | remeasure | windrunner 63.6, roc_rider 17.4, talon_archer 13.0, thunderhead 1.7, stormcaller 0.6 | 10131 | 67.2 |
+| skai vs fire | remeasure | windrunner 74.7, roc_rider 20.3, talon_archer 17.6, thunderhead 0.7, stormcaller 0.5 | 11705 | 66.8 |
+| skai vs skai (mirror) | remeasure | windrunner 69.4, roc_rider 21.3, talon_archer 18.0, thunderhead 2.0, stormcaller 0.3 | 11849 | 66.5 |
+| skai vs water | remeasure | windrunner 82.3, roc_rider 26.0, talon_archer 15.6, thunderhead 2.0, stormcaller 0.5 | 13558 | 67.4 |
+| water vs earth | remeasure | reef_runner 38.6, spoutling 32.7, grasper 27.8, shellback 7.3, ink_lobber 1.5, leviathan 0.1 | 11356 | 61.4 |
+| water vs fire | remeasure | reef_runner 42.1, spoutling 27.4, grasper 20.8, shellback 6.0, leviathan 1.2, ink_lobber 1.1 | 10380 | 63.5 |
+| water vs skai | remeasure | reef_runner 43.5, spoutling 18.2, grasper 17.5, shellback 6.3, leviathan 2.4, ink_lobber 0.7 | 9429 | 65.1 |
+| water vs water (mirror) | remeasure | reef_runner 37.1, grasper 30.6, spoutling 27.6, shellback 6.9, leviathan 1.9, ink_lobber 1.0 | 11424 | 62.1 |

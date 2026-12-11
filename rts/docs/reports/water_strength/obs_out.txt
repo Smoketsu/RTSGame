@@ -1,0 +1,5 @@
+| Cell | Games (equal to batch record) | Water wins | Damage dealt on own flood, share (before 450 s) | Damage taken on own flood, share (before 450 s) | Damage to flyers on / off flood | Army time on own flood, median share (before 450 s) |
+| --- | --- | --- | --- | --- | --- | --- |
+| earth_vs_water | 12 (12) | 3 | 0.030 (0.014) | 0.059 (0.009) | 0 / 0 | 0.318 (0.372) |
+| fire_vs_water | 12 (12) | 1 | 0.147 (0.056) | 0.091 (0.030) | 0 / 0 | 0.445 (0.484) |
+| skai_vs_water | 12 (12) | 1 | 0.340 (0.258) | 0.229 (0.174) | 11179 / 8184 | 0.563 (0.531) |

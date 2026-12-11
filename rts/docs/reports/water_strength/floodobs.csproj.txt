@@ -1,0 +1,9 @@
+<!-- rts/docs/reports/water_strength/floodobs.csproj.txt: scratch project file for floodobs_Program.cs.txt (rename to .csproj in a scratch folder; the HintPaths point at this session's Release build). -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>disable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Rts.Sim"><HintPath>/home/user/RTSGame/rts/build/bin/Rts.Tools.BalanceHarness/Release/net8.0/Rts.Sim.dll</HintPath></Reference>
+    <Reference Include="Rts.Ai"><HintPath>/home/user/RTSGame/rts/build/bin/Rts.Tools.BalanceHarness/Release/net8.0/Rts.Ai.dll</HintPath></Reference>
+    <Reference Include="Rts.Tools.BalanceHarness"><HintPath>/home/user/RTSGame/rts/build/bin/Rts.Tools.BalanceHarness/Release/net8.0/Rts.Tools.BalanceHarness.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

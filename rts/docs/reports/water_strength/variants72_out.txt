@@ -1,0 +1,6 @@
+Reproduction check fire_vs_water: 24 of 72 control games equal the reference in result, end tick and state hash
+
+| Variant | Cell | Games | Water wins (Wilson 95 %) | Flips to / away from Water vs baseline (sign p) | Median end tick | Water army 300 / 450 s | Opponent army 300 / 450 s | Water trained per game | Opponent trained per game |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ctl | fire_vs_water | 72 | 6 (3.9 to 17.0) | - | 11290 | 28 / 29 | 34 / 65 | reef_runner 41.1, spoutling 26.7, grasper 21.6, shellback 6.0, ink_lobber 1.2, leviathan 1.0 | skyburner 38.6, ember_slinger 34.7, slagfist 24.6, magma_mortar 1.0, pyroclast 0.0 |
+| wcm | fire_vs_water | 72 | 11 (8.8 to 25.3) | 10 / 5 (0.302) vs ctl | 11473.5 | 27 / 33 | 34 / 64 | reef_runner 46.5, grasper 29.7, spoutling 15.2, shellback 7.8, ink_lobber 4.2, leviathan 0.0 | ember_slinger 33.3, skyburner 33.2, slagfist 24.5, magma_mortar 1.0, pyroclast 0.0 |

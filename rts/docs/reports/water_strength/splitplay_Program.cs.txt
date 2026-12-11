@@ -1,0 +1,46 @@
+// rts/docs/reports/water_strength/splitplay_Program.cs.txt
+// Committed copy (as .txt, not compiled by the solution) of the P-013 scratch split-profile runner; build it in a scratch folder with floodobs.csproj.txt (rename the project to splitplay). It only calls the harness's public GameRunner.Play with two profile objects; it changes no code.
+// splitplay/Program.cs (scratch, P-013; committed copy: rts/docs/reports/water_strength/splitplay_Program.cs.txt)
+// Plays --balance games through the harness's own public GameRunner.Play, but with a different AI profile per faction: the Water seat's
+// aggressive_s5 is read from one scratch data copy and the opponent's from another, while the simulation uses a third (normally the
+// shipped copy). Same seed derivation, setup and summary observer as --balance, so with both profiles from the shipped copy every record
+// equals the --balance record. Prints one record line (GameRecord.ToJsonLine) per game.
+// Usage: splitplay <sim data> <water profile data> <opponent profile data> <base seed> <matchup> <first game> <count>
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using Rts.Ai;
+using Rts.Sim.Data;
+using Rts.Tools.BalanceHarness;
+
+internal static class P
+{
+    // Reads every json file under the data folder in ordinal order (copy of Program.ReadDataFolder).
+    static DataSet Load(string dir)
+    {
+        string[] paths = Directory.GetFiles(dir, "*.json", SearchOption.AllDirectories);
+        Array.Sort(paths, StringComparer.Ordinal);
+        var files = new List<DataSourceFile>();
+        foreach (string p in paths) files.Add(new DataSourceFile(Path.GetRelativePath(dir, p).Replace('\\', '/'), File.ReadAllText(p)));
+        return DataLoader.Load(files);
+    }
+
+    static void Main(string[] a)
+    {
+        DataSet sim = Load(a[0]);
+        AiProfile water = AiProfile.FromDataSet(Load(a[1]), "aggressive_s5");
+        AiProfile other = AiProfile.FromDataSet(Load(a[2]), "aggressive_s5");
+        ulong baseSeed = ulong.Parse(a[3], CultureInfo.InvariantCulture);
+        string matchup = a[4];
+        int first = int.Parse(a[5]), count = int.Parse(a[6]);
+        AiEvalSettings eval = AiEvalSettings.Load(a[0]);
+        for (int g = first; g < first + count; g++)
+        {
+            bool waterFirst = GameRunner.FactionInSlot(matchup, g, 0) == "water";
+            GameRecord rec = GameRunner.Play(sim, "prototype_1v1", matchup, g, SeedDerivation.GameSeed(baseSeed, "prototype_1v1", matchup, g),
+                waterFirst ? water : other, waterFirst ? other : water, "aggressive_s5", "aggressive_s5", 2400, null, -1, -1, string.Empty, eval.NewObserver());
+            Console.WriteLine(rec.ToJsonLine());
+        }
+    }
+}

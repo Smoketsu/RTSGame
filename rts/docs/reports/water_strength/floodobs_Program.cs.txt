@@ -1,0 +1,125 @@
+// rts/docs/reports/water_strength/floodobs_Program.cs.txt
+// Committed copy (as .txt, not compiled by the solution) of the P-013 scratch flood observer; build it in a scratch folder with floodobs.csproj.txt, which references the Release Rts.Sim, Rts.Ai and Rts.Tools.BalanceHarness DLLs. Read-only: it plays the game exactly as GameRunner.Play and never submits a command of its own.
+// floodobs/Program.cs (scratch, P-013; committed copy: rts/docs/reports/water_strength/floodobs_Program.cs.txt)
+// Replays --balance games exactly as GameRunner.Play does (same seed derivation, setup, think and step order) and, read-only, classifies every
+// hit dealt or taken by a mobile armed Water unit by the tile the Water unit stands on: its own team's flood or not. Also samples every second
+// the share of Water army units standing on their own flood. One JSON line per game. Uses floating point only for output (tool, not sim).
+// Usage: floodobs <data dir> <base seed> <matchup> <first game> <count> <profile id>
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using Rts.Ai;
+using Rts.Sim;
+using Rts.Sim.Core;
+using Rts.Sim.Data;
+using Rts.Sim.Events;
+using Rts.Sim.Factions;
+using Rts.Sim.Teams;
+using Rts.Sim.Units;
+using Rts.Tools.BalanceHarness;
+
+internal static class P
+{
+    // Reads every json file under the data folder in ordinal order (copy of Program.ReadDataFolder).
+    static List<DataSourceFile> Read(string dir)
+    {
+        string[] paths = Directory.GetFiles(dir, "*.json", SearchOption.AllDirectories);
+        Array.Sort(paths, StringComparer.Ordinal);
+        var files = new List<DataSourceFile>();
+        foreach (string p in paths) files.Add(new DataSourceFile(Path.GetRelativePath(dir, p).Replace('\\', '/'), File.ReadAllText(p)));
+        return files;
+    }
+
+    // True for a mobile armed non-worker non-HQ unit.
+    static bool Army(UnitDefinition d) => d.Weapon != null && d.Economy.FootprintTiles == 0 && !d.Economy.CanGather && d.Hq == null;
+
+    static void Main(string[] a)
+    {
+        DataSet data = DataLoader.Load(Read(a[0]));
+        ulong baseSeed = ulong.Parse(a[1], CultureInfo.InvariantCulture);
+        string matchup = a[2];
+        int first = int.Parse(a[3]), count = int.Parse(a[4]);
+        AiProfile profile = AiProfile.FromDataSet(data, a[5]);
+        const string mapId = "prototype_1v1";
+        for (int game = first; game < first + count; game++)
+        {
+            ulong seed = SeedDerivation.GameSeed(baseSeed, mapId, matchup, game);
+            MapDefinition map = data.RequireMap(mapId);
+            var players = new List<PlayerSetup>();
+            for (int slot = 0; slot < 2; slot++)
+            {
+                string f = GameRunner.FactionInSlot(matchup, game, slot);
+                players.Add(new PlayerSetup(new PlayerId((byte)slot), new TeamId((byte)slot), f, f + " AI"));
+            }
+            var sim = new Simulation(new SimulationConfig(data.CreateMatchSettings(seed), data.Content, players, BuiltInMechanics.CreateRegistry(), data.Tuning, map, data.Cycles.Values));
+            sim.Start();
+            foreach (var c in StandardMatchStart.Commands(data, map, players)) sim.Submit(c);
+            var ctl = new List<IPlayerController>();
+            foreach (var p in players) ctl.Add(new SkirmishAiController(p.Id, profile));
+            AiHost.StartAll(sim, ctl);
+            int waterSlot = players[0].FactionId == "water" ? 0 : 1;
+            var waterTeam = new TeamId((byte)waterSlot);
+            // [own flood, not] damage dealt by Water army, taken by Water army; and the same split before 450 s.
+            double[] dealt = new double[2], taken = new double[2], dealt450 = new double[2], taken450 = new double[2];
+            // Water army damage dealt to air targets, [own flood, not].
+            double[] dealtAir = new double[2];
+            long samples = 0, onFlood = 0, samples450 = 0, onFlood450 = 0;
+            // Tile and flood flag of each unit at the end of the last step (units killed this step are looked up here).
+            var cache = new Dictionary<EntityId, (bool water, bool army, bool own, bool air)>();
+            int maxTicks = sim.Clock.SecondsToTicks(Fix64.FromInt(2400));
+            MatchOutcome outcome = MatchOutcome.Evaluate(sim.Players);
+            int last = 0;
+            for (int i = 0; i < maxTicks; i++)
+            {
+                AiHost.ThinkAll(sim, ctl);
+                last = sim.Clock.Tick;
+                sim.Step();
+                bool early = last < 450 * 20;
+                foreach (SimEvent e in sim.Events.Current)
+                {
+                    if (e is UnitDamagedEvent h && cache.TryGetValue(h.Attacker, out var at) && cache.TryGetValue(h.Target, out var tg))
+                    {
+                        double dmg = (double)h.Damage.Raw / (1L << 32);
+                        if (at.water && at.army)
+                        {
+                            dealt[at.own ? 0 : 1] += dmg; if (early) dealt450[at.own ? 0 : 1] += dmg;
+                            if (tg.air) dealtAir[at.own ? 0 : 1] += dmg;
+                        }
+                        if (tg.water && tg.army && !at.water)
+                        {
+                            taken[tg.own ? 0 : 1] += dmg; if (early) taken450[tg.own ? 0 : 1] += dmg;
+                        }
+                    }
+                }
+                cache.Clear();
+                bool sample = sim.Clock.Tick % 20 == 0;
+                foreach (Unit u in sim.Units.All)
+                {
+                    bool w = sim.Players.TeamOf(u.Owner).Equals(waterTeam);
+                    bool army = Army(u.Definition);
+                    var tile = sim.Terrain.TileOf(u.Position);
+                    var t = sim.Terrain.At(tile % sim.Terrain.Width, tile / sim.Terrain.Width);
+                    bool own = t.IsFlooded && t.WaterTeam.Equals(waterTeam);
+                    cache[u.Id] = (w, army, own, u.EffectiveLayer == MovementLayer.Air);
+                    if (sample && w && army && u.Definition.Layer == MovementLayer.Water)
+                    {
+                        samples++; if (own) onFlood++;
+                        if (early) { samples450++; if (own) onFlood450++; }
+                    }
+                }
+                outcome = MatchOutcome.Evaluate(sim.Players);
+                if (outcome.IsDecided) break;
+            }
+            string result = !outcome.IsDecided ? "undecided" : outcome.Winner.Value == 0 ? "slot0" : "slot1";
+            string F(double x) => x.ToString("0", CultureInfo.InvariantCulture);
+            string R(long n, long d) => d == 0 ? "null" : ((double)n / d).ToString("0.000", CultureInfo.InvariantCulture);
+            Console.WriteLine("{\"matchup\":\"" + matchup + "\",\"game\":" + game + ",\"result\":\"" + result + "\",\"end_tick\":" + last + ",\"water_slot\":" + waterSlot
+                + ",\"state_hash\":\"" + sim.ComputeStateHash() + "\""
+                + ",\"dealt_own\":" + F(dealt[0]) + ",\"dealt_dry\":" + F(dealt[1]) + ",\"taken_own\":" + F(taken[0]) + ",\"taken_dry\":" + F(taken[1])
+                + ",\"dealt450_own\":" + F(dealt450[0]) + ",\"dealt450_dry\":" + F(dealt450[1]) + ",\"taken450_own\":" + F(taken450[0]) + ",\"taken450_dry\":" + F(taken450[1])
+                + ",\"dealt_air_own\":" + F(dealtAir[0]) + ",\"dealt_air_dry\":" + F(dealtAir[1])
+                + ",\"on_flood_share\":" + R(onFlood, samples) + ",\"on_flood_share450\":" + R(onFlood450, samples450) + "}");
+        }
+    }
+}
