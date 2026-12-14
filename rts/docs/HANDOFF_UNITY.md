@@ -222,3 +222,12 @@ Putting the build on any website makes it public or at least shareable, so where
 ### When you finish
 
 Report: the files you changed, the two hashes from check 2 beside the harness hash, the numbers from checks 4 and 8, the lost bindings from check 5 and what replaced them, what you hid, and what you did not check. Update `rts/docs/UNITY_SETUP.md` (the data paragraph and the "Desktop players only" sentence) and `rts/docs/CHANGELOG.md` in the same commit.
+
+## Art integration V11 and V16, and the Wave effect (14 Dec 2026, Astra's plan)
+
+The plan is `rts/docs/reports/skirmish_cpu/CLAUDE_IMPLEMENTATION_PLAN.md`. The PC session owns these parts; the cloud session does the headless CPU work (items 1, 2, 5 and the CPU half of 4).
+
+- **Work item 3, steps 1 and "Unity verification":** apply V11's `Playback.patch`, merge V11 Assets, apply V16's `V11-to-V16.patch`, merge V16 Assets, on a clean integration branch (`review/art-v16`), then run the three menu checks and the pause, speed and destruction tests the plan lists. The two archives (`RTSGame-Unity-V11.zip`, `Solstice-Unity-V16.zip`) are not in the repository and the cloud session does not have them.
+- **Do not merge the 18 unit JSON timing changes to `main`.** They change when damage lands (`CombatSystem.cs` schedules it from that value), so they move every state hash and the balance. Push them on the integration branch as a separate commit. The cloud session compares the two timing tables in the harness (work item 3, steps 2 to 5) and the developer chooses.
+- **Work item 4, presentation:** play the Tidecaller support take on `WaveCastEvent`, with no simulated shot and no extra flood.
+- **Report back:** imported counts against the plan's (63 models, 202 clips, nine pools, 33 destruction plans, 18 ranged profiles), which checks passed, and the branch name.
