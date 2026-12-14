@@ -31,7 +31,7 @@ From concept to 3D (trialled 16 Nov 2026, see `models/trial2/README.md`): each u
 
 Design-doc names for the approved units: pelican worker is the Fledgling, secretary-bird scout the Windrunner, heron trooper the Talon Marksman (was Talon Archer), owl storm-caller the Stormcaller; octopus worker is the Tender, giant clam the Shellback, mantis shrimp the Pummeler (was Grasper), cuttlefish the Spoutling, sea snail the Brinecaster (was Ink Lobber; fires water-energy, not ink).
 
-Not yet drawn: the fire faction. The rest of the earth roster is in review (round 21).
+The fire faction has no concept round; its first art is the 3D model set of 14 Dec 2026 (`models/earth_fire_v2`, obsidian and lava), delivered by the developer. The rest of the earth roster is in review (round 21).
 
 ## Style
 

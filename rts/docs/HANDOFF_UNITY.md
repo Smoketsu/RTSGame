@@ -166,3 +166,6 @@ Unit models, rigs and art import; Steam transport and lobby; the campaign layer;
 - The profile ID that reaches `SimulationHost` (the `aiSlots` entry) is `aggressive_s5`, not only the label.
 - Left for the PC session: hide profiles without `skirmish_difficulty` from the profile button unless a developer control is held, show "Standard" beside the ID, and write the difficulty and profile ID to the match log.
 
+## Earth and Fire models (14 Dec 2026)
+
+31 static FBX files were added to `rts/src/Game/Assets/Resources/Models` (`earth.*.fbx`, `fire.*.fbx`, including `earth.titan.uprooted` and `fire.caldera.uprooted`) without `.meta` files. `ModelLibrary` picks them up by data ID, so Earth and Fire stop drawing as cubes once Unity has imported them. Steps and checks for the PC session are in `rts/docs/art/models/earth_fire_v2/README.md` ("For the PC session"): import, run RTS > Apply Model Import Settings, review its changes to the existing models, commit the new `.meta` and material files, then check HQ state swap, facing, wall spacing and selection rings in a skirmish. The models have no rig or clips.
