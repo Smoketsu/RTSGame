@@ -1139,5 +1139,148 @@ namespace Rts.Sim.Tests.Ai
             Assert.That(runs[0], Does.Contain("AttackMove"), runs[0]);
             Assert.That(runs[1], Is.EqualTo(runs[0]));
         }
+
+        // ------------------------------------------------------------------ Sight warning (skirmish_cpu PLAN step 2, raid_sight)
+
+        /// <summary>The raid profile with the sight warning on at <paramref name="margin"/> tiles (aggressive_s5_pd plus the two optional keys).</summary>
+        /// <param name="margin">Value of raid_sight_margin_tiles. Unit: tiles. Range: 0 to 20.</param>
+        private static AiProfile SightHand(int margin = 4)
+        {
+            return Hand("\"use_raid_workers\": true", "\"use_raid_workers\": true, \"use_raid_sight_warning\": true, \"raid_sight_margin_tiles\": " + margin);
+        }
+
+        /// <summary>RSW-1: a Windrunner seen beside the workers that has hit nothing opens the raid at the depot in this think, with the sighting tick and the worker's position; the workers on closed fields are ordered to field 1 at once.</summary>
+        [Test]
+        public void RSW1_SightingOpensTheRaidBeforeAnyHit()
+        {
+            Simulation sim = RaidScene(500);
+            Spawn(sim, "skai.windrunner", P1, "21.5", "12.5");
+            AiMemory memory = NewMemory();
+            Assert.That(AiWorldView.Build(sim, P0, memory.KnownFieldRemaining).VisibleEnemies.Count, Is.EqualTo(1), "the raider is seen");
+            List<AiIntent> intents = Decide(sim, SightHand(), memory);
+            Assert.That(memory.RecentDamage, Is.Empty, "nothing has been hit");
+            EntityId depot = Own(sim, "skai.perch_depot")[0];
+            Assert.That(memory.RaidHits.ContainsKey(depot), Is.True);
+            Assert.That(memory.RaidHits[depot].Tick, Is.EqualTo(sim.Clock.Tick));
+            List<string> expected = new List<string>();
+            foreach (EntityId worker in Own(sim, "skai.fledgling"))
+            {
+                expected.Add(worker.Value + ">1");
+            }
+            Assert.That(Gathers(intents), Is.EqualTo(expected));
+        }
+
+        /// <summary>RSW-2: with the switch off (absent, or explicitly false with another margin) the same sighting plays exactly as before: no raid, same intents and memory.</summary>
+        [Test]
+        public void RSW2_SwitchOffIsIdentical()
+        {
+            // Intents and raid memory of each run: 0 the shipped raid profile, 1 the switch false with margin 9.
+            string[] runs = new string[2];
+            for (int run = 0; run < 2; run++)
+            {
+                Simulation sim = RaidScene(500);
+                Spawn(sim, "skai.windrunner", P1, "21.5", "12.5");
+                AiMemory memory = NewMemory();
+                AiProfile profile = run == 0 ? Hand() : Hand("\"use_raid_workers\": true", "\"use_raid_workers\": true, \"use_raid_sight_warning\": false, \"raid_sight_margin_tiles\": 9");
+                runs[run] = Key(Decide(sim, profile, memory)) + "|" + RaidKey(memory);
+            }
+            Assert.That(runs[1], Is.EqualTo(runs[0]));
+            Assert.That(runs[0], Does.Contain("|scan"));
+        }
+
+        /// <summary>RSW-3: a seen Windrunner outside its range plus the margin opens nothing and orders no one; the same Windrunner inside it does. Fledglings see 8 tiles, so with margin 4 (reach 8) a worker can only see enemies inside the reach: the distant case is margin 0 (reach 4) against a raider 6 tiles from the nearest worker.</summary>
+        [Test]
+        public void RSW3_DistantSightingOpensNothing()
+        {
+            // The raider is 6 tiles east of the nearest worker (21.5, 11.5): seen, but beyond 4 + 0 tiles of every worker and field.
+            Simulation sim = RaidScene(500);
+            Spawn(sim, "skai.windrunner", P1, "27.5", "11.5");
+            AiMemory memory = NewMemory();
+            Assert.That(AiWorldView.Build(sim, P0, memory.KnownFieldRemaining).VisibleEnemies.Count, Is.EqualTo(1), "the raider is seen");
+            List<AiIntent> intents = Decide(sim, SightHand(0), memory);
+            Assert.That(memory.RaidHits, Is.Empty);
+            Assert.That(Gathers(intents), Is.Empty);
+            AiMemory wide = NewMemory();
+            Decide(sim, SightHand(4), wide);
+            Assert.That(wide.RaidHits.Count, Is.EqualTo(1), "margin 4 reaches it (4 + 4 = 8 tiles)");
+        }
+
+        /// <summary>RSW-4: a sighting at the depot opens the depot's raid only: the HQ has no raid and the HQ's fields 0 and 1 are not closed.</summary>
+        [Test]
+        public void RSW4_SightingIsLocal()
+        {
+            Simulation sim = RaidScene(500, 0, 2, 2);
+            Spawn(sim, "skai.windrunner", P1, "21.5", "12.5");
+            AiMemory memory = NewMemory();
+            Decide(sim, SightHand(), memory);
+            EntityId depot = Own(sim, "skai.perch_depot")[0];
+            Assert.That(new List<EntityId>(memory.RaidHits.Keys), Is.EqualTo(new List<EntityId> { depot }));
+            Assert.That(memory.RaidClosedFields[depot].Contains(0), Is.False);
+            Assert.That(memory.RaidClosedFields[depot].Contains(1), Is.False);
+            Assert.That(memory.RaidClosedFields[depot].Contains(6), Is.True);
+        }
+
+        /// <summary>RSW-5: the sight warning without use_raid_workers fails to load and names the key.</summary>
+        [Test]
+        public void RSW5_NeedsRaidWorkers()
+        {
+            DataValidationException error = Expect.Throws<DataValidationException>(() => Hand("\"use_raid_workers\": true", "\"use_raid_workers\": false, \"use_raid_sight_warning\": true"));
+            Assert.That(error.Message, Does.Contain("use_raid_sight_warning"));
+        }
+
+        /// <summary>RSW-6: the same sighting run twice gives identical intents and raid memory.</summary>
+        [Test]
+        public void RSW6_SightingTwice()
+        {
+            string[] runs = new string[2];
+            for (int run = 0; run < 2; run++)
+            {
+                Simulation sim = RaidScene(500);
+                Spawn(sim, "skai.windrunner", P1, "21.5", "12.5");
+                AiMemory memory = NewMemory();
+                runs[run] = Key(Decide(sim, SightHand(), memory)) + "|" + RaidKey(memory);
+            }
+            Assert.That(runs[0], Does.Contain("Gather"));
+            Assert.That(runs[1], Is.EqualTo(runs[0]));
+        }
+
+        /// <summary>RSW-7: aggressive_s5_rs differs from aggressive_s5 only in the id, the missing skirmish_difficulty line, use_raid_workers true and the two sight keys (comment lines ignored).</summary>
+        [Test]
+        public void RSW7_CandidateDiffersOnlyInTheSightKeys()
+        {
+            // The data lines of a profile file without comment lines. Unit: trimmed text lines.
+            List<string> baseline = DataLines("aggressive_s5");
+            // The candidate's data lines.
+            List<string> candidate = DataLines("aggressive_s5_rs");
+            baseline.Remove("\"skirmish_difficulty\": \"standard\",");
+            baseline[baseline.IndexOf("\"id\": \"aggressive_s5\",")] = "\"id\": \"aggressive_s5_rs\",";
+            baseline[baseline.IndexOf("\"use_raid_workers\": false,")] = "\"use_raid_workers\": true,";
+            baseline.InsertRange(baseline.IndexOf("\"raid_hq_cover_margin_tiles\": 2,") + 1, new[] { "\"use_raid_sight_warning\": true,", "\"raid_sight_margin_tiles\": 4," });
+            Assert.That(candidate, Is.EqualTo(baseline));
+            AiProfile profile = AiProfile.FromDataSet(Data, "aggressive_s5_rs");
+            Assert.That(profile.UseRaidWorkers && profile.UseRaidSightWarning && !profile.UseRaidResponse, Is.True);
+            Assert.That(profile.RaidSightMarginTiles, Is.EqualTo(Fix64.FromInt(4)));
+            // Every other shipped profile has the switch off.
+            foreach (string id in Data.AiProfiles.Keys)
+            {
+                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidSightWarning, Is.EqualTo(id == "aggressive_s5_rs"), id);
+            }
+        }
+
+        /// <summary>The non-comment, non-blank lines of a shipped profile file, trimmed.</summary>
+        /// <param name="id">Profile ID.</param>
+        private static List<string> DataLines(string id)
+        {
+            List<string> lines = new List<string>();
+            foreach (string line in File.ReadAllLines(Path.Combine(TestData.FindDataDirectory(), "ai", id + ".json")))
+            {
+                string trimmed = line.Trim();
+                if (trimmed.Length > 0 && !trimmed.StartsWith("//", StringComparison.Ordinal))
+                {
+                    lines.Add(trimmed);
+                }
+            }
+            return lines;
+        }
     }
 }

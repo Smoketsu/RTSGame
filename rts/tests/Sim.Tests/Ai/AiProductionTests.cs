@@ -592,7 +592,7 @@ namespace Rts.Sim.Tests.Ai
                 Assert.That(profile.ProductionCapacityTarget, Is.EqualTo(Fix64.One), id);
                 Assert.That(profile.UseSupplyAhead, Is.EqualTo(id == "aggressive_s5_pd"), id);
                 Assert.That(profile.SupplyAheadMaxPending, Is.EqualTo(id == "aggressive_s5_pd" ? 3 : 1), id);
-                Assert.That(profile.UseRaidWorkers, Is.EqualTo(id == "aggressive_s5_pd"), id);
+                Assert.That(profile.UseRaidWorkers, Is.EqualTo(id == "aggressive_s5_pd" || id == "aggressive_s5_rs"), id);
                 Assert.That(profile.RaidActiveSeconds, Is.EqualTo(Fix64.FromInt(10)), id);
                 Assert.That(profile.RaidFieldRadiusTiles, Is.EqualTo(Fix64.FromInt(8)), id);
                 Assert.That(profile.RaidEvacuateMaxCommandsPerThink, Is.EqualTo(12), id);
@@ -665,6 +665,14 @@ namespace Rts.Sim.Tests.Ai
             Assert.That(twin.RaidHoldRadiusTiles, Is.EqualTo(Fix64.FromInt(15)));
             Assert.That(twin.RaidHqCoverMarginTiles, Is.EqualTo(Fix64.FromInt(9)));
             Assert.That(Trace(twin, twin), Is.EqualTo(Trace(baseline, baseline)));
+        }
+
+        /// <summary>RSW-8: the sight-warning candidate plays the same 4000-tick Skai versus Water game twice with the same commands, draws and final state hash.</summary>
+        [Test]
+        public void Rsw8_CandidateGameTwice()
+        {
+            AiProfile profile = AiProfile.Parse(ProfileText("aggressive_s5_rs"), "ai/aggressive_s5_rs.json", Data.Content);
+            Assert.That(Trace(profile, profile), Is.EqualTo(Trace(profile, profile)));
         }
     }
 }
