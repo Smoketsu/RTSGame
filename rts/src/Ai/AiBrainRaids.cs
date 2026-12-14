@@ -1,6 +1,6 @@
 // rts/src/Ai/AiBrainRaids.cs
 // Raid sites and raid-aware workers of the skirmish AI (rts/docs/specs/ai_production_defence.md packages PD-3: rule RS, with use_raid_workers or use_raid_response, and rule RW, only with use_raid_workers; PD-4: the raid helpers of rule RA). Part of Rts.Ai (a partial of AiBrain's Turn).
-// Rule RS (Raids) turns hits on own workers and structures, and worker losses, near an own drop-off into raid sites held in AiMemory.RaidHits; a raid is recognised from hits and losses only, never from a sighting.
+// Rule RS (Raids) turns hits on own workers and structures, and worker losses, near an own drop-off into raid sites held in AiMemory.RaidHits; a raid is recognised from hits and losses only, never from a sighting unless use_raid_sight_warning is on. Sight warning (use_raid_sight_warning, skirmish_cpu PLAN step 2): a visible armed enemy near an own gathering worker or served field opens a raid at that drop-off as a first hit would.
 // Rule RW closes the fields near an active raid: no worker is sent to one or trained for one (CapOf is 0), workers on one are ordered to an open field or home (EvacuateClosedFields), at most raid_evacuate_max_commands_per_think per think.
 // Revision 2 (R2.1): fields stay closed for the whole raid (RaidClosedFields), visible raiders keep an existing raid alive (RaidSeenTick), hits on units that died between thinks count (RaidCarriedHits), the defence answers one raid at a time (RaidOrder, RaidAnswered), and the common-full test is redone after the scan.
 // Reads only the view, the profile and memory (the AI's own damage reports and own worker positions). No random draw. Integers and Fix64 only; own units, drop-offs and fields walked in ascending ID or index order.
@@ -101,6 +101,10 @@ namespace Rts.Ai
                         _memory.RaidHits[nearest.Id] = (tick, position);
                     }
                 }
+                if (_profile.UseRaidSightWarning)
+                {
+                    SightWarning(dropOffs, now);
+                }
                 // Squared raid_field_radius_tiles: a field or sighting this near a raid position belongs to the raid (revision 2). Unit: squared tiles. Range: 1 to 900.
                 Fix64 fieldRadiusSquared = _profile.RaidFieldRadiusTiles * _profile.RaidFieldRadiusTiles;
                 // Rule RS (R2.1.1): every field within the radius of an active raid's newest position stays closed for the raid's life.
@@ -173,6 +177,66 @@ namespace Rts.Ai
                 {
                     // Revision 2 (R2.1.5): the caps now read this think's raid state.
                     UpdateCommonFull();
+                }
+            }
+
+            /// <summary>
+            /// Rule RS sight warning (use_raid_sight_warning): for each own drop-off with no raid yet, opens a raid at (<paramref name="now"/>, position) when a visible enemy armed unit is within its weapon range plus raid_sight_margin_tiles
+            /// of an own gathering worker (ascending ID) or of a served field (ascending index) whose nearest drop-off within defend_radius_tiles it is. Local: other drop-offs are untouched. Changes only AiMemory.RaidHits.
+            /// </summary>
+            /// <param name="dropOffs">The own drop-offs, ascending ID.</param>
+            /// <param name="now">The tick of this think. Unit: ticks. Range: 0 upward.</param>
+            private void SightWarning(List<AiUnitView> dropOffs, int now)
+            {
+                // Squared defend radius a position must be within of its drop-off. Unit: squared tiles. Range: 1 to 900.
+                Fix64 radiusSquared = _profile.DefendRadiusTiles * _profile.DefendRadiusTiles;
+                // Positions to protect: own gathering workers by ID, then served fields by index. Unit: tiles (inside the map).
+                List<FixVec2> sites = new List<FixVec2>();
+                foreach (AiUnitView unit in _view.OwnUnits)
+                {
+                    if (unit.IsWorker && unit.GatherFieldIndex >= 0)
+                    {
+                        sites.Add(unit.Position);
+                    }
+                }
+                foreach (AiFieldView field in _served)
+                {
+                    sites.Add(field.Centre);
+                }
+                foreach (FixVec2 site in sites)
+                {
+                    // Nearest drop-off within the radius (ties to the lower ID), or null.
+                    AiUnitView? nearest = null;
+                    // Squared distance of the nearest drop-off. Unit: squared tiles. Range: 0 to the squared radius.
+                    Fix64 nearestSquared = Fix64.Zero;
+                    foreach (AiUnitView dropOff in dropOffs)
+                    {
+                        // Squared distance from this drop-off to the site. Unit: squared tiles. Range: 0 upward.
+                        Fix64 squared = (dropOff.Position - site).LengthSquared();
+                        if (squared <= radiusSquared && (nearest == null || squared < nearestSquared))
+                        {
+                            nearest = dropOff;
+                            nearestSquared = squared;
+                        }
+                    }
+                    if (nearest == null || _memory.RaidHits.ContainsKey(nearest.Id))
+                    {
+                        continue;
+                    }
+                    foreach (AiUnitView enemy in _view.VisibleEnemies)
+                    {
+                        if (!enemy.IsArmy || enemy.Definition.Weapon == null)
+                        {
+                            continue;
+                        }
+                        // Reach of the enemy's weapon plus the margin. Unit: tiles. Range: 0 to about 60.
+                        Fix64 reach = enemy.Definition.Weapon.RangeTiles + _profile.RaidSightMarginTiles;
+                        if ((enemy.Position - site).LengthSquared() <= reach * reach)
+                        {
+                            _memory.RaidHits[nearest.Id] = (now, site);
+                            break;
+                        }
+                    }
                 }
             }
 
