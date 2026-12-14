@@ -36,7 +36,7 @@ namespace Rts.Sim.Tests.Ai
         /// <summary>Adds every leaf of a parsed tree to <paramref name="into"/> as path = text, leaving out the root id and $doc and every Water composition.</summary>
         private static void Flatten(JsonValue node, string path, SortedDictionary<string, string> into)
         {
-            if (path == "id" || path == "$doc" || (path.StartsWith("factions/water", StringComparison.Ordinal) && path.EndsWith("/composition", StringComparison.Ordinal)))
+            if (path == "id" || path == "$doc" || path == "skirmish_difficulty" || (path.StartsWith("factions/water", StringComparison.Ordinal) && path.EndsWith("/composition", StringComparison.Ordinal)))
             {
                 return;
             }

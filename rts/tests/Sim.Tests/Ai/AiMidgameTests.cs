@@ -242,7 +242,7 @@ namespace Rts.Sim.Tests.Ai
         /// <param name="into">Receives path to text.</param>
         private static void Flatten(JsonValue node, string path, SortedDictionary<string, string> into)
         {
-            if (path == "id" || path == "$doc")
+            if (path == "id" || path == "$doc" || path == "skirmish_difficulty")
             {
                 return;
             }

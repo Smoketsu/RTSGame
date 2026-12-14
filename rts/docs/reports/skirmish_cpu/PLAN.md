@@ -88,3 +88,21 @@ Reuse the existing code. The [older mechanics experiment](https://github.com/Smo
 | Humans repeatedly win with one trick despite even CPU mirror games | Add the tactic to the response suite before further numerical tuning |
 
 **First handoff to Claude Code.** Implement step 1 and the observation-only part of step 2 in separate commits. Return the menu test matrix and a timeline of the first worker death for each of the four Skai variants. Use those timelines to choose the first behavior change. Keep the remaining steps as separate experiments.
+
+## Coordinator review (14 Dec 2026)
+
+Reviewed against the code at `94231cb` before building. The plan's order and its "observe first, one change at a time" rule stand. Changes and cautions, by step:
+
+| Step | Change to the plan | Why |
+|---|---|---|
+| 1 | The mapping is a profile key, `skirmish_difficulty` (only `aggressive_s5` carries `"standard"`), resolved by `AiDifficulty.ProfileFor` in `rts/src/Ai`; the menu calls it. No list in `SkirmishSetup.cs`. | Tuning lives in data (architecture rule 3), and the rule is then tested headlessly in NUnit, which a cloud session can run; Unity cannot be run there. Profiles are not part of the content digest, so no state hash moves. |
+| 1 | An unsupported faction returns null: the menu already shows "(no profile for this faction)" and disables Start. The profile button still cycles every profile by ID; it is the developer control until a second public level exists. | Smallest change that removes the silent fallback. Hiding the button's test profiles and writing the difficulty to the match log are left to the PC session, which can run Unity. |
+| 2 | Read `reports/ai_pd` first. `use_raid_workers` and `use_raid_response` were measured in November and parked by the developer on 23 Nov ("stop here and return to the raid rules later"). Step 2 is that return, so it starts from those findings. | Avoids re-deriving a known result. |
+| 2, 6 | "Fresh seeds" means fresh derived game seeds, checked with `SeedDerivation.GameSeed`. Base seeds that differ only in low bits replay the same games (20261205 and 20261207 gave the same 72). The spent list is in `reports/p012_remeasure`. | This has already produced one false "fresh" result in this project. |
+| 2 to 5 | The gates are the plan's own proposals. A 6-of-8 gate cannot tell a 50% pass rate from a 90% one, so each gate is read together with the paired comparison against the unchanged CPU on the same seeds, and confirmed once on fresh seeds. No threshold is changed after results are seen. | Standing project rule: no tuning toward a bar. |
+| 3 to 5 | Each behaviour change is AI code plus profile switches, default off in a candidate profile, promoted to `aggressive_s5` only after its gate. Any change that needs a tuning file (not a profile) is batched, because every tuning edit moves every pinned state hash once and costs a full suite run (about 1.5 hours). | Keeps `main` playable and the hash check stable for the PC session. |
+| 4 | P-013 option A (the anti-air Water plan: 21 of 72 against Fire, control 6) is a data-only change awaiting the developer; it is the plan's "separate arm" and can ship independently of the Tidecaller work. The Tidecaller needs `support_units` on for Water only; today that switch is profile-wide. | P-013 found the Tidecaller is never trained for exactly this reason. |
+| 4, 6 | A water-rich map is a developer decision: the standing rule is that AI evaluation runs on `prototype_1v1` only. Until that changes, water-rich results are reported as information, not as a gate. | Standing decision of the developer. |
+| 6 | The Windrunner range probe (8 games per cell) is too small to act on, as the review says. Skai stays last; Momentum stays as shipped (developer, 10 Dec). | Agreed with the plan; recorded so a later session does not reopen it. |
+
+Not in the plan and still open: Fire against Water (66 of 72 after P-012), which step 4 may or may not move, and the Unity work for Earth and Fire abilities (`HANDOFF_UNITY.md`), which gates any human playtest of those two factions.

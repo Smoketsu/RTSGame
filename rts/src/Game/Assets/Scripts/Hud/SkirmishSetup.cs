@@ -187,7 +187,7 @@ namespace Rts.Game.Hud
             ResetSlots();
         }
 
-        /// <summary>One slot per spawn of the chosen map: slot 0 Human, the rest AI; team = slot; factions in turn; the first fitting profile.</summary>
+        /// <summary>One slot per spawn of the chosen map: slot 0 Human, the rest AI; team = slot; factions in turn; the Standard-difficulty profile.</summary>
         private void ResetSlots()
         {
             _slots.Clear();
@@ -219,12 +219,11 @@ namespace Rts.Game.Hud
             return ids;
         }
 
-        /// <summary>The first AI profile ID for a faction, or null when none has a plan for it.</summary>
+        /// <summary>The Standard-difficulty AI profile ID for a faction (AiDifficulty, profile key skirmish_difficulty), or null when none has a plan for it; never the first profile by ID, which is a test profile (docs/reports/skirmish_cpu).</summary>
         /// <param name="factionId">A faction ID.</param>
         private string FirstProfile(string factionId)
         {
-            List<string> ids = ProfilesFor(factionId);
-            return ids.Count > 0 ? ids[0] : null;
+            return AiDifficulty.ProfileFor(_profiles.Values, AiDifficulty.Standard, factionId);
         }
 
         /// <summary>Writes every label and enables Start when the slots are valid (else names the reason).</summary>
@@ -382,7 +381,7 @@ namespace Rts.Game.Hud
             _slots[index].Team = (_slots[index].Team + 1) % _slots.Count;
         }
 
-        /// <summary>Next faction; the AI profile moves to the first one with a plan for it.</summary>
+        /// <summary>Next faction; the AI profile returns to the Standard-difficulty profile for it.</summary>
         /// <param name="index">Slot index.</param>
         private void CycleFaction(int index)
         {

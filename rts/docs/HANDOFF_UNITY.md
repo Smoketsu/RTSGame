@@ -157,3 +157,12 @@ These are in `CLAUDE.md` and section 1 of the interface spec; they are repeated 
 ## 10. Not for this handoff
 
 Unit models, rigs and art import; Steam transport and lobby; the campaign layer; Earth and Fire. None of them blocks making the existing features usable.
+
+## Skirmish menu default profile (14 Dec 2026, skirmish CPU plan step 1)
+
+`SkirmishSetup.FirstProfile` now returns `AiDifficulty.ProfileFor(_profiles.Values, AiDifficulty.Standard, factionId)` (new file `rts/src/Ai/AiDifficulty.cs`, profile key `skirmish_difficulty`). Before, Skai and Water CPU slots defaulted to the test profile `abl_s2_blind`. The edit was made from the cloud session and has not been compiled or run in Unity. For the PC session to check, in Play Mode:
+
+- A new skirmish shows `aggressive_s5` on every CPU slot for all four factions; cycling a slot's faction away and back, changing the map, and switching a slot from Human to CPU all keep `aggressive_s5`.
+- The profile ID that reaches `SimulationHost` (the `aiSlots` entry) is `aggressive_s5`, not only the label.
+- Left for the PC session: hide profiles without `skirmish_difficulty` from the profile button unless a developer control is held, show "Standard" beside the ID, and write the difficulty and profile ID to the match log.
+

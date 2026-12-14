@@ -74,7 +74,7 @@ namespace Rts.Sim.Tests.Ai
         /// <summary>Adds every leaf of a parsed tree to <paramref name="into"/> as path = text, leaving out the root id, $doc and Water's predictor_kite_factor.</summary>
         private static void Flatten(JsonValue node, string path, SortedDictionary<string, string> into)
         {
-            if (path == "id" || path == "$doc" || path == "factions/water/predictor_kite_factor")
+            if (path == "id" || path == "$doc" || path == "skirmish_difficulty" || path == "factions/water/predictor_kite_factor")
             {
                 return;
             }

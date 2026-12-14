@@ -470,6 +470,9 @@ namespace Rts.Ai
         /// <summary>Data-root-relative file the profile came from, for error messages, for example "ai/aggressive.json".</summary>
         public string SourceName { get; }
 
+        /// <summary>Public skirmish difficulty this profile is offered as in the menu (key "skirmish_difficulty"), or null for a test or candidate profile that only a developer picks by ID. Unit: text ID. Range: null, or 1 to 24 lower-case letters, digits or underscores; not read by any decision.</summary>
+        public string? SkirmishDifficulty { get; }
+
         /// <summary>The validated JSON tree every scalar was read from; kept so <see cref="WithForcedOpenings"/> can build a copy with other plans. Read only.</summary>
         private readonly JsonValue _root;
 
@@ -1132,6 +1135,14 @@ namespace Rts.Ai
             _root = root;
             SourceName = root.SourceName;
             Factions = factions;
+            if (root.Members.ContainsKey("skirmish_difficulty"))
+            {
+                SkirmishDifficulty = root.RequireNonEmptyString("skirmish_difficulty");
+                if (SkirmishDifficulty.Length > 24 || !IsOpeningId(SkirmishDifficulty))
+                {
+                    throw root.Require("skirmish_difficulty").Fail("must be 1 to 24 lower-case letters, digits or underscores (found '" + SkirmishDifficulty + "')");
+                }
+            }
             ThinkIntervalSeconds = root.RequireFix64("think_interval_seconds", "0.1", "5");
             MaxCommandsPerThink = root.RequireInt("max_commands_per_think", 1, 200);
             WorkersPerField = root.RequireInt("workers_per_field", 1, 8);
@@ -1521,7 +1532,7 @@ namespace Rts.Ai
                 throw root.Require(DataLoader.SchemaVersionKey).Fail("must be " + DataLoader.SupportedSchemaVersion);
             }
             root.RequireNonEmptyString(DataLoader.DocKey);
-            root.RejectUnknownKeys("id", "think_interval_seconds", "max_commands_per_think", "workers_per_field", "max_workers",
+            root.RejectUnknownKeys("id", "skirmish_difficulty", "think_interval_seconds", "max_commands_per_think", "workers_per_field", "max_workers",
                 "field_max_distance_tiles", "supply_buffer", "build_retry_seconds", "build_ring_min_tiles", "build_ring_max_tiles",
                 "field_clearance_tiles", "rally_distance_tiles", "attack_army_supply", "attack_supply_jitter", "retreat_army_fraction",
                 "retreat_power_ratio", "engagement_radius_tiles", "stage_distance_tiles", "stage_radius_tiles", "stage_gather_fraction",
