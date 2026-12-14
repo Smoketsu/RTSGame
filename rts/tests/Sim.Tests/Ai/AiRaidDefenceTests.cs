@@ -1511,5 +1511,133 @@ namespace Rts.Sim.Tests.Ai
             }
             Assert.That(runs[1], Is.EqualTo(runs[0]));
         }
+
+        // ------------------------------------------------------------------ Rule RX, revision 2 ("continue" instead of "stay at the position")
+
+        /// <summary>Spawns <paramref name="count"/> P0 fledglings at (21.5 + i, 9.5) in reach of a raider at (21.5, 12.5) and orders them to gather <paramref name="field"/>; returns their IDs (ascending).</summary>
+        /// <param name="sim">The scene.</param>
+        /// <param name="count">Number of workers. Unit: workers. Range: 1 to 3.</param>
+        /// <param name="field">Field index they are ordered to. Range: a served field (0, 1, 6, 7).</param>
+        private List<EntityId> WalkersTo(Simulation sim, int count, int field)
+        {
+            // The new workers' IDs.
+            List<EntityId> ids = new List<EntityId>();
+            for (int i = 0; i < count; i++)
+            {
+                EntityId id = Spawn(sim, "skai.fledgling", P0, (20 + i).ToString() + ".5", "9.5");
+                sim.Submit(new GatherCommand(sim.Clock.Tick, P0, _sequence++, id, field));
+                ids.Add(id);
+            }
+            sim.Step();
+            return ids;
+        }
+
+        /// <summary>Submits the Gather and Move intents of a think as commands of P0 on the current tick (the other intents are not needed by these tests).</summary>
+        private void Apply(Simulation sim, List<AiIntent> intents)
+        {
+            foreach (AiIntent intent in intents)
+            {
+                if (intent.Kind == AiIntentKind.Gather)
+                {
+                    sim.Submit(new GatherCommand(sim.Clock.Tick, P0, _sequence++, intent.Unit, intent.Field));
+                }
+                else if (intent.Kind == AiIntentKind.Move)
+                {
+                    sim.Submit(new MoveUnitCommand(sim.Clock.Tick, P0, _sequence++, intent.Unit, intent.Point));
+                }
+            }
+        }
+
+        /// <summary>RX-11 (a): workers ordered to the open field 7 stand inside a raider's reach on the way (the raider is at (21.5, 12.5), field 7 at (21, 4) is out of reach). At the next think none of them gets a second order, also when field 7 is at its cap counting them (three workers on it).</summary>
+        [Test]
+        public void RX11_WorkersOnASafeWayThroughReachAreNotReordered()
+        {
+            Simulation sim = RaidScene(500);
+            Spawn(sim, "skai.windrunner", P1, "21.5", "12.5");
+            // Three workers, which fill field 7 to its cap when counted on it.
+            List<EntityId> walkers = WalkersTo(sim, 3, 7);
+            AiMemory memory = NewMemory();
+            AiWorldView view = AiWorldView.Build(sim, P0, memory.KnownFieldRemaining);
+            foreach (AiUnitView unit in view.OwnUnits)
+            {
+                if (walkers.Contains(unit.Id))
+                {
+                    Assert.That(unit.GatherFieldIndex, Is.EqualTo(7), "ordered to field 7");
+                }
+            }
+            List<ulong> ordered = Ordered(Decide(sim, RxHand(), memory));
+            foreach (EntityId id in walkers)
+            {
+                Assert.That(ordered, Does.Not.Contain(id.Value), "worker " + id.Value);
+            }
+            // The same think a second and third time (the workers have walked on) still gives them nothing.
+            for (int think = 0; think < 2; think++)
+            {
+                for (int i = 0; i < 10; i++)
+                {
+                    sim.Step();
+                }
+                foreach (EntityId id in walkers)
+                {
+                    Assert.That(Ordered(Decide(sim, RxHand(), memory)), Does.Not.Contain(id.Value), "worker " + id.Value + " think " + think);
+                }
+            }
+        }
+
+        /// <summary>RX-12 (b): workers that gather the closed field 6 (the raider at (21.5, 12.5) reaches its centre) are ordered to a field out of reach, never back to field 6.</summary>
+        [Test]
+        public void RX12_WorkersOnAClosedFieldAreStillSentToTheLeastExposedPlace()
+        {
+            Simulation sim = RaidScene(500);
+            Spawn(sim, "skai.windrunner", P1, "21.5", "12.5");
+            AiMemory memory = NewMemory();
+            List<AiIntent> intents = Decide(sim, RxHand(), memory);
+            List<string> gathers = Gathers(intents);
+            Assert.That(gathers.Count + Moves(intents).Count, Is.EqualTo(3), "all three workers of field 6 are ordered");
+            foreach (string gather in gathers)
+            {
+                Assert.That(gather, Does.Not.EndWith(">6"), gather);
+            }
+        }
+
+        /// <summary>RX-13 (c): a worker walking to the far field 1 inside a raider's reach is not turned to the nearer open field 7: both have the same exposure pair (0 at the field, 1 on the way, since the worker starts inside reach), distance only decides among alternatives.</summary>
+        [Test]
+        public void RX13_ANearerAlternativeWithTheSamePairDoesNotReplaceContinue()
+        {
+            Simulation sim = RaidScene(500);
+            Spawn(sim, "skai.windrunner", P1, "21.5", "12.5");
+            List<EntityId> walkers = WalkersTo(sim, 1, 1);
+            AiMemory memory = NewMemory();
+            List<ulong> ordered = Ordered(Decide(sim, RxHand(), memory));
+            Assert.That(ordered, Does.Not.Contain(walkers[0].Value));
+        }
+
+        /// <summary>RX-14 (d): over 20 thinks (0.5 s apart, orders applied) with a raider beside the base, no worker gets more than one order.</summary>
+        [Test]
+        public void RX14_NoWorkerIsOrderedTwiceOverManyThinks()
+        {
+            Simulation sim = RaidScene(500, 0, 3, 3);
+            Spawn(sim, "skai.windrunner", P1, "21.5", "12.5");
+            AiMemory memory = NewMemory();
+            // Orders per worker ID over the whole sequence. Unit: orders.
+            SortedDictionary<ulong, int> counts = new SortedDictionary<ulong, int>();
+            for (int think = 0; think < 20; think++)
+            {
+                List<AiIntent> intents = Decide(sim, RxHand(), memory);
+                foreach (ulong id in Ordered(intents))
+                {
+                    counts[id] = counts.TryGetValue(id, out int n) ? n + 1 : 1;
+                }
+                Apply(sim, intents);
+                for (int i = 0; i < 10; i++)
+                {
+                    sim.Step();
+                }
+            }
+            foreach (KeyValuePair<ulong, int> pair in counts)
+            {
+                Assert.That(pair.Value, Is.LessThanOrEqualTo(1), "worker " + pair.Key);
+            }
+        }
     }
 }
