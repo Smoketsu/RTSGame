@@ -687,5 +687,25 @@ namespace Rts.Sim.Tests.Ai
             AiProfile twin = AiProfile.Parse(ProfileText("aggressive_s5").Replace("\"use_raid_workers\": false,", "\"use_raid_workers\": false, \"use_raid_exposure\": false, \"raid_exposure_margin_tiles\": 9, \"raid_exposure_max_commands_per_think\": 1,"), "ai/aggressive_s5.json", Data.Content);
             Assert.That(Trace(twin, twin), Is.EqualTo(Trace(baseline, baseline)));
         }
+
+        /// <summary>The final state hash of the 4000-tick Skai versus Water game of <see cref="Trace"/> with aggressive_s5 on both sides, measured on origin/main (a07e97b) before the depot-defence change. Range: any 16-digit hex text.</summary>
+        private const string PinnedS5Hash = "5865c21561f4eb86";
+
+        /// <summary>DD-7: aggressive_s5_dd and aggressive_s5_rxdd play the same 4000-tick game twice with the same commands, draws and final state hash; aggressive_s5 still ends in the hash it had before the change; and aggressive_s5 with the key written false plays the same game.</summary>
+        [Test]
+        public void Dd7_CandidateGameTwiceAndSwitchOffIdentical()
+        {
+            foreach (string id in new[] { "aggressive_s5_dd", "aggressive_s5_rxdd" })
+            {
+                AiProfile candidate = AiProfile.Parse(ProfileText(id), "ai/" + id + ".json", Data.Content);
+                Assert.That(Trace(candidate, candidate), Is.EqualTo(Trace(candidate, candidate)), id);
+            }
+            AiProfile baseline = AiProfile.Parse(ProfileText("aggressive_s5"), "ai/aggressive_s5.json", Data.Content);
+            // The baseline game's text, ending in "|hash <16 hex digits>".
+            string played = Trace(baseline, baseline);
+            Assert.That(played, Does.EndWith("|hash " + PinnedS5Hash));
+            AiProfile twin = AiProfile.Parse(ProfileText("aggressive_s5").Replace("\"use_static_defence\": true,", "\"use_static_defence\": true, \"use_raided_depot_defence\": false,"), "ai/aggressive_s5.json", Data.Content);
+            Assert.That(Trace(twin, twin), Is.EqualTo(played));
+        }
     }
 }

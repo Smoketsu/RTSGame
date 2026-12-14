@@ -2979,15 +2979,25 @@ namespace Rts.Ai
                     }
                     else
                     {
-                        if (!_bq && !WithinValueCap(_profile.StaticDefenceMaxValueShare))
+                        // True when the value cap would refuse a defence here (never with budget queues). Unit: boolean.
+                        bool capRefuses = !_bq && !WithinValueCap(_profile.StaticDefenceMaxValueShare);
+                        // True when the raided-depot exception lets this drop-off ignore the cap: it has no own static defence near it. Unit: boolean.
+                        bool exempt = capRefuses && _profile.UseRaidedDepotDefence && StaticDefencesNear(dropOff.Position) == 0;
+                        if (capRefuses && !exempt)
                         {
+                            if (_profile.UseRaidedDepotDefence)
+                            {
+                                // Raided, already defended, over the cap: skip it so later drop-offs are still examined.
+                                NoteDefence(dropOff.Id, "value_cap_skipped");
+                                continue;
+                            }
                             // C2.4 step 2: the defences would outweigh the army; no build this think (step 3 is still tried).
                             NoteDefence(dropOff.Id, "value_cap");
                             NoteRest(dropOffs, "not_reached_after_value_cap");
                             break;
                         }
                         BuildDefence(dropOff.Position, _memory.RaidPosition[dropOff.Id], new List<MovementLayer>());
-                        NoteDefence(dropOff.Id, _buildRefusal);
+                        NoteDefence(dropOff.Id, exempt && _buildRefusal == "ordered" ? "ordered_cap_exempt" : _buildRefusal);
                         NoteRest(dropOffs, "not_reached_after_build_order");
                         return;
                     }
