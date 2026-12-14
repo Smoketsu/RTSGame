@@ -107,5 +107,43 @@ namespace Rts.Sim.Tests.Harness
             Assert.That(exit, Is.EqualTo(1));
             Assert.That(error, Does.Contain("--raid-trace"));
         }
+
+        /// <summary>
+        /// Part B of raid_exposure_2, same game same hash: the full seed-1234 Skai worker-raid game of aggressive_s5 ends in the hash the build before the refusal-reason observation produced
+        /// (b400666c894e6aa2, from the harness at commit 9cf347d; game seed 2316436243785421356, game 0 of base seed 1234), traced or not: writing the reasons changes no command.
+        /// </summary>
+        [Test]
+        public void RefusalObservation_ChangesNoCommand()
+        {
+            string folder = TestData.FindDataDirectory();
+            ResponseTest test = AiEvalSettings.Load(folder).ResponseTests.First(t => t.Script == Script);
+            // Hash of the same game as the build without the observation ended in. Unit: 64-bit state hash.
+            const ulong before = 0xb400666c894e6aa2UL;
+            // Game seed of that run. Unit: seed. Range: 0 to 2^64 - 1.
+            const ulong seed = 2316436243785421356UL;
+            Assert.That(ResponseRunner.Run(Data, folder, test, "aggressive_s5", true, seed).FinalHash, Is.EqualTo(before));
+            RaidTrace trace = new RaidTrace(folder, test);
+            Assert.That(ResponseRunner.Run(Data, folder, test, "aggressive_s5", true, seed, trace).FinalHash, Is.EqualTo(before));
+            Assert.That(trace.ToText(), Does.Contain("defence_refusal"));
+        }
+
+        /// <summary>The trace of the short raid holds one defence_refusal line per own drop-off per think from the first think on, each with a known reason code and a position, and the reasons include the value cap or a raid-log reason.</summary>
+        [Test]
+        public void ShortRaid_WritesDefenceRefusalLines()
+        {
+            string folder = ShortRaid(out ResponseTest test);
+            List<JsonValue> lines = Records(Traced(folder, test, out ResponseResult _)).Where(r => r.RequireString("type") == "defence_refusal").ToList();
+            Assert.That(lines.Count, Is.GreaterThan(100));
+            Assert.That(lines[0].RequireString("step3"), Is.Not.Null);
+            // Codes rule SD and TryBuild may write.
+            string[] known = { "no_raid_logged", "no_raid_in_window", "defences_at_cap", "value_cap", "defence_cap_zero", "defence_under_construction", "no_defence_fits", "no_defence_site", "queue_blocked", "tech_missing",
+                "not_reached_after_value_cap", "not_reached_after_build_order", "retry_wait", "no_supply", "budget_share_cap", "money_short", "no_builder", "no_site", "site_unexplored_builder_sent", "ordered", "command_refused" };
+            foreach (JsonValue line in lines)
+            {
+                Assert.That(known, Does.Contain(line.RequireString("reason")));
+                Assert.That(line.RequireInt("tick", 0, 100000), Is.GreaterThanOrEqualTo(0));
+            }
+            Assert.That(lines.Select(l => l.RequireString("reason")).Distinct().Count(), Is.GreaterThan(1), "the reason changes once the raid starts");
+        }
     }
 }

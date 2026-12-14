@@ -1,7 +1,7 @@
 // rts/tools/BalanceHarness/RaidTrace.cs
 // Worker-raid trace of the response mode (plan: rts/docs/reports/skirmish_cpu/PLAN.md step 2, observation only). For a "raid" scenario it records, per wave, when the AI under test (slot 0)
 // first could see raiders near a drop-off, the first hit and every death of a worker (with the worker's order and its last seconds of positions), every order that sends workers elsewhere
-// (with whether the straight line crosses the raiders' weapon reach), when a defender first reached a raider, when gathering recovered, idle worker time and income around the wave.
+// (with whether the straight line crosses the raiders' weapon reach), when a defender first reached a raider, when gathering recovered, idle worker time and income around the wave. Part B of raid_exposure_2 adds one "defence_refusal" line per own drop-off per think: the reason code rule SD recorded in AiMemory.DefenceRefusals (read only).
 // It only reads: events and state after each step, and the commands the AI submits (through <see cref="TracingController"/>, which forwards them unchanged). It never submits, steps or
 // writes to the simulation, so a traced run ends in the same state hash as an untraced one. Harness-only: positions and distances are doubles (tiles) because nothing feeds back into a
 // simulation. Visibility uses the AI's team vision (Simulation.Vision), never omniscient state, except for "raiders at the site" in the defender arrival, which is a fact about the
@@ -57,6 +57,11 @@ namespace Rts.Tools.BalanceHarness
         public void Think(Simulation sim, ICommandSink sink)
         {
             _inner.Think(sim, new TracingSink(sink, _trace));
+            if (_inner is SkirmishAiController controller)
+            {
+                // Read-only: the reasons rule SD gave at each drop-off in the think that just ran.
+                _trace.OnThink(sim, controller.Memory);
+            }
         }
 
         /// <summary>A sink that forwards to another sink and shows each command to the trace.</summary>
@@ -307,6 +312,12 @@ namespace Rts.Tools.BalanceHarness
         /// <summary>Worker deaths in the order they happened.</summary>
         private readonly List<DeathRecord> _deaths = new List<DeathRecord>();
 
+        /// <summary>Finished "defence_refusal" JSON lines, one per own drop-off per think, in the order they happened (part B of raid_exposure_2).</summary>
+        private readonly List<string> _refusals = new List<string>();
+
+        /// <summary>The own static defences and complete drop-offs as of the last "static_defences" line, as text; a new line is written when it changes.</summary>
+        private string _defenceKey = string.Empty;
+
         /// <summary>Common deposits of the AI under test as (tick, amount).</summary>
         private readonly List<KeyValuePair<int, int>> _deposits = new List<KeyValuePair<int, int>>();
 
@@ -414,6 +425,52 @@ namespace Rts.Tools.BalanceHarness
             // Position of the closest point along the segment. Unit: fraction. Range: 0 to 1.
             double t = length2 <= 0 ? 0 : Math.Max(0, Math.Min(1, ((p.X - a.X) * dx + (p.Y - a.Y) * dy) / length2));
             return p.DistanceSquared(new TilePoint(a.X + t * dx, a.Y + t * dy));
+        }
+
+        /// <summary>
+        /// Called by <see cref="TracingController"/> after each think: writes one line per own drop-off for which rule SD recorded a reason in this very think (AiMemory.DefenceRefusals), with the drop-off's position
+        /// and the number of raids in its raid log, plus a "static_defences" line whenever the AI's own static defences (or one's state) or its complete drop-offs change. Reads only; the memory and the simulation are not changed.
+        /// </summary>
+        /// <param name="sim">The simulation between steps.</param>
+        /// <param name="memory">The AI's memory, read only.</param>
+        public void OnThink(Simulation sim, AiMemory memory)
+        {
+            // The AI's static defences now: "id:definition:x:y:state" parts (state c complete, u under construction), ascending ID.
+            List<string> defences = new List<string>();
+            foreach (Unit unit in sim.Units.All)
+            {
+                if (unit.Owner.Value == UnderTestSlot && unit.Definition.Economy.IsStaticDefence)
+                {
+                    defences.Add(Int((int)unit.Id.Value) + ":" + unit.Definition.Id + ":" + Num(HarnessStats.ToDouble(unit.Position.X)) + ":" + Num(HarnessStats.ToDouble(unit.Position.Y)) + ":" + (unit.IsUnderConstruction ? "u" : "c"));
+                }
+            }
+            // The AI's complete drop-offs (the harness's check uses the same test): "id:x:y" parts, ascending ID.
+            List<string> dropOffs = new List<string>();
+            foreach (Unit unit in sim.Units.All)
+            {
+                if (unit.Owner.Value == UnderTestSlot && !unit.IsUnderConstruction && EconomyRules.IsDropOff(unit))
+                {
+                    dropOffs.Add(Int((int)unit.Id.Value) + ":" + Num(HarnessStats.ToDouble(unit.Position.X)) + ":" + Num(HarnessStats.ToDouble(unit.Position.Y)));
+                }
+            }
+            // The text of the sets, to detect a change. Range: any text.
+            string key = string.Join(",", defences) + "|" + string.Join(",", dropOffs);
+            if (key != _defenceKey)
+            {
+                _defenceKey = key;
+                _refusals.Add("{\"type\":\"static_defences\"," + When(sim.Clock.Tick) + ",\"list\":\"" + string.Join(",", defences) + "\",\"dropoffs\":\"" + string.Join(",", dropOffs) + "\"}");
+            }
+            foreach (KeyValuePair<EntityId, (int Tick, string Reason, string Step3)> note in memory.DefenceRefusals)
+            {
+                if (note.Value.Tick != sim.Clock.Tick || !sim.Units.TryGet(note.Key, out Unit? dropOff))
+                {
+                    continue;
+                }
+                // Raids in this drop-off's raid log (the log keeps the last few raid starts). Unit: raids. Range: 0 upward.
+                int logged = memory.RaidLog.TryGetValue(note.Key, out List<int>? log) ? log.Count : 0;
+                _refusals.Add("{\"type\":\"defence_refusal\"," + When(note.Value.Tick) + ",\"drop_off\":" + Int((int)note.Key.Value) + ",\"x\":" + Num(HarnessStats.ToDouble(dropOff.Position.X))
+                    + ",\"y\":" + Num(HarnessStats.ToDouble(dropOff.Position.Y)) + ",\"reason\":\"" + note.Value.Reason + "\",\"step3\":\"" + note.Value.Step3 + "\",\"raid_log_entries\":" + Int(logged) + "}");
+            }
         }
 
         /// <summary>Called by <see cref="TracingController"/> for each command the AI submits (state is the state after the previous step).</summary>
@@ -822,7 +879,7 @@ namespace Rts.Tools.BalanceHarness
         {
             StringBuilder sb = new StringBuilder();
             sb.Append("{\"type\":\"header\",\"script\":\"").Append(_script).Append("\",\"ticks_per_second\":").Append(Int(_tps)).Append(",\"raid_radius_tiles\":").Append(Num(_radius))
-                .Append(",\"last_tick\":").Append(Int(_lastTick)).Append(",\"tower_decisions\":\"not_exposed_by_the_ai\"}\n");
+                .Append(",\"last_tick\":").Append(Int(_lastTick)).Append(",\"tower_decisions\":\"defence_refusal_lines\"}\n");
             for (int i = 0; i < _waves.Count; i++)
             {
                 WaveRecord w = _waves[i];
@@ -850,6 +907,10 @@ namespace Rts.Tools.BalanceHarness
             foreach (DeathRecord death in _deaths)
             {
                 sb.Append(death.Line).Append('\n');
+            }
+            foreach (string refusal in _refusals)
+            {
+                sb.Append(refusal).Append('\n');
             }
             return sb.ToString();
         }

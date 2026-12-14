@@ -1909,6 +1909,17 @@ namespace Rts.Ai
                 return count;
             }
 
+            /// <summary>Observation only (part B of raid_exposure_2): the reason of the last TryBuild call (a short code; "ordered" when it emitted the build). Written by TryBuild, copied to AiMemory.DefenceRefusals by rule SD, read by no decision. Not hashed.</summary>
+            private string _buildRefusal = string.Empty;
+
+            /// <summary>Records why TryBuild declined and returns false, so a refusal reads <c>return Refuse("code")</c>; changes no decision.</summary>
+            /// <param name="reason">Short reason code, for example "tech_missing". Range: non-empty text.</param>
+            private bool Refuse(string reason)
+            {
+                _buildRefusal = reason;
+                return false;
+            }
+
             /// <summary>
             /// Places <paramref name="definition"/> if the retry time passed, it is affordable, a builder and a site exist; reserves its cost
             /// when only money is short and the player has income (rule R). With <paramref name="site"/> given the structure goes on that
@@ -1925,21 +1936,21 @@ namespace Rts.Ai
                 bool queued = _bq && queue >= 0;
                 if (queued && BqBlocked(queue))
                 {
-                    return false;
+                    return Refuse("queue_blocked");
                 }
                 if (!RequirementsMet(definition))
                 {
-                    return false;
+                    return Refuse("tech_missing");
                 }
                 // Ticks between attempts at one structure. Unit: ticks.
                 int retryTicks = _view.SecondsToTicks(_profile.BuildRetrySeconds);
                 if (_memory.LastBuildAttemptTick.TryGetValue(definition.Id, out int last) && _view.Tick < last + retryTicks)
                 {
-                    return false;
+                    return Refuse("retry_wait");
                 }
                 if (!HasSupply(definition))
                 {
-                    return false;
+                    return Refuse("no_supply");
                 }
                 // True when the queue's account cannot pay (package B): the item is the queue's head if nothing else stops it.
                 bool moneyShort = false;
@@ -1947,7 +1958,7 @@ namespace Rts.Ai
                 {
                     if (queue == AiBudget.Defence && !DefenceAllows(definition))
                     {
-                        return false;
+                        return Refuse("budget_share_cap");
                     }
                     moneyShort = !BqCanPay(queue, definition);
                 }
@@ -1963,12 +1974,12 @@ namespace Rts.Ai
                         }
                         _reserveRare += definition.CostRare;
                     }
-                    return false;
+                    return Refuse("money_short");
                 }
                 // A worker without a build order must exist; the one that goes is chosen once the site is known.
                 if (PickBuilder(_hq.Position) == null)
                 {
-                    return false;
+                    return Refuse("no_builder");
                 }
                 if (!moneyShort)
                 {
@@ -1985,13 +1996,13 @@ namespace Rts.Ai
                 }
                 else if (!(producer && _profile.UseForwardProducers && TryFindProducerSite(out x, out y)) && !TryFindSite(out x, out y))
                 {
-                    return false;
+                    return Refuse("no_site");
                 }
                 if (moneyShort)
                 {
                     // Only money was missing: the item is the head of its queue (a builder and a site exist).
                     BqWant(queue, definition);
-                    return false;
+                    return Refuse("money_short");
                 }
                 // Worker that places the structure: the nearest free one to the site, never null here.
                 AiUnitView builder = PickBuilder(_view.CentreOf(x, y))!;
@@ -2002,16 +2013,17 @@ namespace Rts.Ai
                     {
                         _pickedBuilders.Add(builder.Id);
                     }
-                    return false;
+                    return Refuse("site_unexplored_builder_sent");
                 }
                 if (Emit(AiIntent.Build(builder.Id, definition.Id, x, y)))
                 {
                     Pay(definition, queue);
                     _pickedBuilders.Add(builder.Id);
                     _reservedSites.Add(_view.IndexOf(x, y));
+                    Refuse("ordered");
                     return true;
                 }
-                return false;
+                return Refuse("command_refused");
             }
 
             /// <summary>
@@ -2874,9 +2886,49 @@ namespace Rts.Ai
             {
                 // The defence to build, or null when none fits.
                 UnitDefinition? defence = PickDefence(layers);
-                if (defence != null && TryFindDefenceSite(origin, toward, out int x, out int y))
+                if (defence == null)
+                {
+                    _buildRefusal = "no_defence_fits";
+                }
+                else if (!TryFindDefenceSite(origin, toward, out int x, out int y))
+                {
+                    _buildRefusal = "no_defence_site";
+                }
+                else
                 {
                     _defenceOrdered |= TryBuild(defence, (x, y), false, AiBudget.Defence);
+                }
+            }
+
+            /// <summary>Observation only: records the reason rule SD gave at a drop-off in this think (AiMemory.DefenceRefusals); read by no decision.</summary>
+            /// <param name="dropOff">The drop-off's entity ID.</param>
+            /// <param name="reason">Short reason code. Range: non-empty text.</param>
+            private void NoteDefence(EntityId dropOff, string reason)
+            {
+                _memory.DefenceRefusals[dropOff] = (_view.Tick, reason, dropOff == _hq.Id ? "not_reached" : string.Empty);
+            }
+
+            /// <summary>Observation only: gives every drop-off that rule SD did not reach in this think (no note stamped with this tick yet) the code <paramref name="reason"/>; read by no decision.</summary>
+            /// <param name="dropOffs">The own drop-offs, ascending ID.</param>
+            /// <param name="reason">Short reason code. Range: non-empty text.</param>
+            private void NoteRest(List<AiUnitView> dropOffs, string reason)
+            {
+                foreach (AiUnitView rest in dropOffs)
+                {
+                    if (!_memory.DefenceRefusals.TryGetValue(rest.Id, out (int Tick, string Reason, string Step3) note) || note.Tick != _view.Tick)
+                    {
+                        NoteDefence(rest.Id, reason);
+                    }
+                }
+            }
+
+            /// <summary>Observation only: records the code of the unanswered-layer step (step 3) on the HQ's note of this think, when the HQ is a noted drop-off; read by no decision.</summary>
+            /// <param name="reason">Short reason code. Range: non-empty text.</param>
+            private void NoteStep3(string reason)
+            {
+                if (_memory.DefenceRefusals.TryGetValue(_hq.Id, out (int Tick, string Reason, string Step3) note) && note.Tick == _view.Tick)
+                {
+                    _memory.DefenceRefusals[_hq.Id] = (note.Tick, note.Reason, reason);
                 }
             }
 
@@ -2896,6 +2948,10 @@ namespace Rts.Ai
                 UpdateRaids(dropOffs);
                 if (DefenceCap == 0 || StaticDefenceUnderConstruction())
                 {
+                    foreach (AiUnitView noted in dropOffs)
+                    {
+                        NoteDefence(noted.Id, DefenceCap == 0 ? "defence_cap_zero" : "defence_under_construction");
+                    }
                     return;
                 }
                 // Oldest raid start that still counts. Unit: ticks.
@@ -2904,6 +2960,7 @@ namespace Rts.Ai
                 {
                     if (!_memory.RaidLog.TryGetValue(dropOff.Id, out List<int>? log))
                     {
+                        NoteDefence(dropOff.Id, "no_raid_logged");
                         continue;
                     }
                     // Raids in the window. Unit: raids.
@@ -2912,14 +2969,26 @@ namespace Rts.Ai
                     {
                         raids += start >= windowStart ? 1 : 0;
                     }
-                    if (raids >= _profile.StaticDefenceAfterRaids && StaticDefencesNear(dropOff.Position) < DefenceCap)
+                    if (raids < _profile.StaticDefenceAfterRaids)
+                    {
+                        NoteDefence(dropOff.Id, "no_raid_in_window");
+                    }
+                    else if (StaticDefencesNear(dropOff.Position) >= DefenceCap)
+                    {
+                        NoteDefence(dropOff.Id, "defences_at_cap");
+                    }
+                    else
                     {
                         if (!_bq && !WithinValueCap(_profile.StaticDefenceMaxValueShare))
                         {
                             // C2.4 step 2: the defences would outweigh the army; no build this think (step 3 is still tried).
+                            NoteDefence(dropOff.Id, "value_cap");
+                            NoteRest(dropOffs, "not_reached_after_value_cap");
                             break;
                         }
                         BuildDefence(dropOff.Position, _memory.RaidPosition[dropOff.Id], new List<MovementLayer>());
+                        NoteDefence(dropOff.Id, _buildRefusal);
+                        NoteRest(dropOffs, "not_reached_after_build_order");
                         return;
                     }
                 }
@@ -2932,9 +3001,18 @@ namespace Rts.Ai
                         unanswered.Add(layer);
                     }
                 }
-                if (unanswered.Count > 0 && StaticDefencesNear(_hq.Position) < DefenceCap)
+                if (unanswered.Count == 0)
+                {
+                    NoteStep3("no_unanswered_layer");
+                }
+                else if (StaticDefencesNear(_hq.Position) >= DefenceCap)
+                {
+                    NoteStep3("defences_at_cap");
+                }
+                else
                 {
                     BuildDefence(_hq.Position, EnemySpawn(), unanswered);
+                    NoteStep3(_buildRefusal);
                 }
                 // SD-4 (AI-P P2): only when no raid or unanswered-layer defence was ordered this think.
                 if (_profile.UseThreatDefence && !_defenceOrdered)

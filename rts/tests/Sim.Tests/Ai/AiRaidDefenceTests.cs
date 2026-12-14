@@ -1639,5 +1639,20 @@ namespace Rts.Sim.Tests.Ai
                 Assert.That(pair.Value, Is.LessThanOrEqualTo(1), "worker " + pair.Key);
             }
         }
+
+        /// <summary>DR-1 (raid_exposure_2 part B): with rule SD on, a think after a hit records a reason for the depot and the HQ in AiMemory.DefenceRefusals stamped with the think's tick; the first think logs the raid and reads "ordered" or a refusal, never an empty text.</summary>
+        [Test]
+        public void DR1_RuleSdWritesItsReasonPerDropOff()
+        {
+            AiMemory memory = NewMemory();
+            Simulation sim = RaidedScene(500, memory);
+            AiProfile profile = Hand("\"use_static_defence\": false", "\"use_static_defence\": true");
+            Decide(sim, profile, memory);
+            EntityId depot = Own(sim, "skai.perch_depot")[0];
+            Assert.That(memory.DefenceRefusals.ContainsKey(depot), Is.True);
+            Assert.That(memory.DefenceRefusals[depot].Tick, Is.EqualTo(sim.Clock.Tick));
+            Assert.That(memory.DefenceRefusals[depot].Reason, Is.Not.Empty);
+            Assert.That(memory.DefenceRefusals.Count, Is.EqualTo(2), "the Rooted HQ and the depot");
+        }
     }
 }
