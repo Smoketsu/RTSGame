@@ -1493,7 +1493,7 @@ namespace Rts.Sim.Tests.Ai
             }
             foreach (string id in Data.AiProfiles.Keys)
             {
-                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidExposure, Is.EqualTo(id == "aggressive_s5_rx" || id == "aggressive_s5_rxr" || id == "aggressive_s5_rxdd"), id);
+                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidExposure, Is.EqualTo(id == "aggressive_s5_rx" || id == "aggressive_s5_rxr" || id == "aggressive_s5_rxdd" || id == "aggressive_s5_rxdb"), id);
             }
         }
 
@@ -1822,7 +1822,7 @@ namespace Rts.Sim.Tests.Ai
             Assert.That(Hand("\"use_static_defence\": false", "\"use_static_defence\": false, \"use_raided_depot_defence\": false").UseRaidedDepotDefence, Is.False);
             foreach (string id in Data.AiProfiles.Keys)
             {
-                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidedDepotDefence, Is.EqualTo(id == "aggressive_s5_dd" || id == "aggressive_s5_rxdd"), id);
+                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidedDepotDefence, Is.EqualTo(id == "aggressive_s5_dd" || id == "aggressive_s5_rxdd" || id == "aggressive_s5_rxdb"), id);
             }
         }
 
@@ -1839,6 +1839,135 @@ namespace Rts.Sim.Tests.Ai
                 baseline.Insert(baseline.IndexOf("\"use_static_defence\": true,") + 1, "\"use_raided_depot_defence\": true,");
                 Assert.That(DataLines(pair[1]), Is.EqualTo(baseline), pair[1]);
             }
+        }
+
+        // ------------------------------------------------------------------ Builder safety (builder_safety, BS-1 to BS-6)
+
+        /// <summary>A profile for the BS tests: rule SD on with the raided-depot exception (the value cap always refuses here, no army), rule RX on with margin 1 (reach = weapon range 4 + 1 = 5 tiles for a Windrunner), builder safety on or off.</summary>
+        /// <param name="safety">True writes use_builder_safety true.</param>
+        private static AiProfile BsHand(bool safety)
+        {
+            return Hand("\"use_static_defence\": false", "\"use_static_defence\": true, \"use_raided_depot_defence\": true",
+                "\"use_raid_workers\": true", "\"use_raid_workers\": false, \"use_raid_exposure\": true, \"raid_exposure_margin_tiles\": 1, \"raid_exposure_max_commands_per_think\": 12" + (safety ? ", \"use_builder_safety\": true" : ""));
+        }
+
+        /// <summary>
+        /// The BS scene (greybox map, all explored): P0's Great Aerie at (8, 8), depot A at (18.5, 7.5), three Roosts for supply, a complete tower beside the HQ (so only depot A is undefended), 2000 common, one idle fledgling at
+        /// (<paramref name="workerX"/>, <paramref name="workerY"/>) and three enemy Windrunners at (<paramref name="raiderX"/>, <paramref name="raiderY"/>), which must be within 12 tiles of depot A (raid supply 3 is met by sighting).
+        /// Nobody is stepped after the spawns, so every position is the one given.
+        /// </summary>
+        /// <param name="workerX">The only worker's x. Unit: tiles. Range: 0 to map width.</param>
+        /// <param name="workerY">The only worker's y. Unit: tiles. Range: 0 to map height.</param>
+        /// <param name="raiderX">The raiders' x. Unit: tiles. Range: 0 to map width.</param>
+        /// <param name="raiderY">The raiders' y. Unit: tiles. Range: 0 to map height.</param>
+        private Simulation BsScene(string workerX, string workerY, string raiderX, string raiderY)
+        {
+            List<PlayerSetup> players = new List<PlayerSetup>
+            {
+                new PlayerSetup(P0, new TeamId(0), "skai", "A"),
+                new PlayerSetup(P1, new TeamId(1), "water", "B"),
+            };
+            Simulation sim = new Simulation(new SimulationConfig(Data.CreateMatchSettings(1234), Data.Content, players,
+                BuiltInMechanics.CreateRegistry(), Data.Tuning, Data.RequireMap("greybox_1v1")));
+            sim.Start();
+            ExploreKit.ExploreAll(sim);
+            Spawn(sim, "skai.great_aerie", P0, "8", "8");
+            Spawn(sim, "skai.perch_depot", P0, "18.5", "7.5");
+            for (int i = 0; i < 3; i++)
+            {
+                Spawn(sim, "skai.roost", P0, (14 + 3 * i).ToString() + ".5", "17.5");
+            }
+            Spawn(sim, "skai.perch_tower", P0, "6.5", "4.5");
+            Spawn(sim, "skai.fledgling", P0, workerX, workerY);
+            for (int i = 0; i < 3; i++)
+            {
+                Spawn(sim, "skai.windrunner", P1, raiderX, raiderY);
+            }
+            Assert.That(sim.Players.TryGet(P0, out Player? player), Is.True);
+            player!.SetStock(2000, 0);
+            return sim;
+        }
+
+        /// <summary>One think of the BS scene with the given switch, returning the Build intents of towers as "x,y" text; the note rule SD wrote for depot A is left in <paramref name="memory"/>.</summary>
+        private List<string> BsThink(Simulation sim, AiMemory memory, bool safety)
+        {
+            return Builds(Decide(sim, BsHand(safety), memory), "skai.perch_tower");
+        }
+
+        /// <summary>BS-1 (a): a visible armed enemy reaches the site (raiders at (24.5, 9.5), site near (22.5, 7.5), reach 5): no build command, the note is builder_exposed, and the retry timer of the tower is not left set.</summary>
+        [Test]
+        public void BS1_EnemyReachingTheSiteStopsTheBuild()
+        {
+            AiMemory memory = NewMemory();
+            Simulation sim = BsScene("19.5", "10.5", "24.5", "9.5");
+            Assert.That(BsThink(sim, memory, true), Is.Empty);
+            Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("builder_exposed"));
+            Assert.That(memory.LastBuildAttemptTick.ContainsKey("skai.perch_tower"), Is.False, "no retry delay is left behind");
+        }
+
+        /// <summary>BS-2 (b): the enemy reaches only the builder's way: one worker stands at (33.5, 7.5), the raiders at (28.5, 7.5) are between it and the site near (22.5, 7.5), which they do not reach (6 tiles, reach 5). The same refusal.</summary>
+        [Test]
+        public void BS2_EnemyReachingOnlyThePathStopsTheBuild()
+        {
+            AiMemory memory = NewMemory();
+            Simulation sim = BsScene("33.5", "7.5", "28.5", "7.5");
+            // The site the unsafe profile picks in the same scene, to check the scene's premise: out of reach of the raiders (more than 5 tiles from (28.5, 7.5)).
+            List<string> unsafeSite = BsThink(BsScene("33.5", "7.5", "28.5", "7.5"), NewMemory(), false);
+            Assert.That(unsafeSite.Count, Is.EqualTo(1));
+            string[] xy = unsafeSite[0].Split(',');
+            Assert.That(28.5 - (int.Parse(xy[0]) + 0.5), Is.GreaterThan(5.0), "the site itself is out of reach");
+            Assert.That(BsThink(sim, memory, true), Is.Empty);
+            Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("builder_exposed"));
+        }
+
+        /// <summary>BS-3 (c): the same scene as BS-1, but after the first (refused) think the raiders are sent away out of sight: at the next think the tower is ordered (the refusal left no retry delay).</summary>
+        [Test]
+        public void BS3_EnemyGoneTheBuildIsOrdered()
+        {
+            AiMemory memory = NewMemory();
+            Simulation sim = BsScene("19.5", "10.5", "24.5", "9.5");
+            Assert.That(BsThink(sim, memory, true), Is.Empty);
+            SendRaidersAway(sim);
+            for (int i = 0; i < 400; i++)
+            {
+                sim.Step();
+            }
+            Assert.That(BsThink(sim, memory, true).Count, Is.EqualTo(1));
+            Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("ordered_cap_exempt"));
+        }
+
+        /// <summary>BS-4 (d): with the switch off the tower is ordered in the scenes of BS-1 and BS-2.</summary>
+        [Test]
+        public void BS4_SwitchOffOrdersRegardless()
+        {
+            Assert.That(BsThink(BsScene("19.5", "10.5", "24.5", "9.5"), NewMemory(), false).Count, Is.EqualTo(1));
+            Assert.That(BsThink(BsScene("33.5", "7.5", "28.5", "7.5"), NewMemory(), false).Count, Is.EqualTo(1));
+        }
+
+        /// <summary>BS-5 (e): parsing: absent means off; true without use_raid_exposure is rejected (message names the key); true with it loads; no shipped profile but aggressive_s5_rxdb has it.</summary>
+        [Test]
+        public void BS5_Parsing()
+        {
+            Assert.That(AiProfile.FromDataSet(Data, "aggressive_s5").UseBuilderSafety, Is.False);
+            Assert.That(BsHand(true).UseBuilderSafety, Is.True);
+            DataValidationException rejected = Expect.Throws<DataValidationException>(() => Hand("\"use_raid_workers\": true", "\"use_raid_workers\": true, \"use_builder_safety\": true"));
+            Assert.That(rejected.Message, Does.Contain("use_builder_safety"));
+            foreach (string id in Data.AiProfiles.Keys)
+            {
+                Assert.That(AiProfile.FromDataSet(Data, id).UseBuilderSafety, Is.EqualTo(id == "aggressive_s5_rxdb"), id);
+            }
+        }
+
+        /// <summary>BS-6 (f): aggressive_s5_rxdb loads and differs from aggressive_s5_rxdd only in the id and the one key.</summary>
+        [Test]
+        public void BS6_CandidateLoadsAndDiffersOnlyInTheKey()
+        {
+            AiProfile profile = AiProfile.FromDataSet(Data, "aggressive_s5_rxdb");
+            Assert.That(profile.UseBuilderSafety && profile.UseRaidExposure && profile.UseRaidedDepotDefence && profile.UseStaticDefence, Is.True);
+            List<string> baseline = DataLines("aggressive_s5_rxdd");
+            baseline[baseline.IndexOf("\"id\": \"aggressive_s5_rxdd\",")] = "\"id\": \"aggressive_s5_rxdb\",";
+            baseline.Insert(baseline.IndexOf("\"raid_exposure_max_commands_per_think\": 12,") + 1, "\"use_builder_safety\": true,");
+            Assert.That(DataLines("aggressive_s5_rxdb"), Is.EqualTo(baseline));
         }
     }
 }
