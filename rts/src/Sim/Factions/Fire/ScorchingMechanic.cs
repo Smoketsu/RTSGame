@@ -15,7 +15,9 @@ using System.Collections.Generic;
 using Rts.Sim.Combat;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
+using Rts.Sim.Economy;
 using Rts.Sim.Events;
+using Rts.Sim.Factions.Water;
 using Rts.Sim.Teams;
 using Rts.Sim.Terrain;
 using Rts.Sim.Units;
@@ -32,7 +34,7 @@ namespace Rts.Sim.Factions.Fire
         private readonly SortedDictionary<int, ScorchedTile> _scorched = new SortedDictionary<int, ScorchedTile>();
 
         /// <summary>Scorch requests appended at fire time this tick, in call order. Filled in step 6c, emptied in step 8.4, empty at hash time. Unit: requests.</summary>
-        private readonly List<ScorchRequest> _requests = new List<ScorchRequest>();
+        private readonly List<(ScorchRequest Request, bool Source, int Delay)> _requests = new List<(ScorchRequest Request, bool Source, int Delay)>();
 
         /// <summary>Faction IDs whose mechanic_id is Scorching, filled at match start. Membership test only.</summary>
         private readonly SortedSet<string> _fireFactions = new SortedSet<string>(StringComparer.Ordinal);
@@ -205,7 +207,7 @@ namespace Rts.Sim.Factions.Fire
         /// <param name="sim">The stepping simulation.</param>
         /// <param name="attacker">The unit that fired.</param>
         /// <param name="target">The unit aimed at, at its fire-time position.</param>
-        /// <param name="weapon">The weapon that fired. Not used.</param>
+        /// <param name="weapon">The weapon that fired, for visual timing.</param>
         public void OnShotFired(Simulation sim, Unit attacker, Unit target, WeaponDefinition weapon)
         {
             if (!sim.IsStepping)
@@ -217,7 +219,10 @@ namespace Rts.Sim.Factions.Fire
             {
                 return;
             }
-            _requests.Add(new ScorchRequest(owner.Team, attacker.Owner, sim.Terrain.TileOf(target.Position)));
+            bool structure = target.Definition.Hq != null ? target.HqState == HqState.Rooted
+                : target.Definition.Economy.FootprintTiles > 0;
+            bool source = structure && target.Definition.Flood.IsSource && !target.IsUnderConstruction;
+            _requests.Add((new ScorchRequest(owner.Team, attacker.Owner, sim.Terrain.TileOf(target.Position)), source, weapon.HitDelayTicks));
         }
 
         /// <summary>Step 8 (spec 2.1): 8.1 apply the buffered requests, 8.2 fade expired tiles, 8.3 burn, 8.4 empty the buffer.</summary>
@@ -305,8 +310,27 @@ namespace Rts.Sim.Factions.Fire
             // Tiles set or refreshed this tick per team, ascending team and ascending tile. Range: 0 or more teams.
             SortedDictionary<TeamId, SortedSet<int>> touched = new SortedDictionary<TeamId, SortedSet<int>>();
             // request: one buffered request, in call order. Range: every request of the tick.
-            foreach (ScorchRequest request in _requests)
+            foreach (var entry in _requests)
             {
+                var request = entry.Request;
+                // A source footprint is normally dry. Heat only its connected shoreline.
+                // Larger tuned radii already hit these neighbours in the standard loop.
+                if (_boilsWater && _radius == 0 && entry.Source)
+                {
+                    for (int dir = 0; dir < 4; dir++)
+                    {
+                        int j = terrain.Neighbour(request.Tile, dir);
+                        if (j < 0 || terrain[j].Height != terrain[request.Tile].Height
+                            || terrain[j].Blockers != TileBlockers.None || terrain[j].Surface == SurfaceState.Raised
+                            || HasResourceField(sim, terrain.XOf(j), terrain.YOf(j))) continue;
+                        int before = FloodMath.ToDrops(terrain[j].WaterDepth);
+                        int removed = Math.Min(before, FloodMath.DropsPerDepthUnit / 4);
+                        if (removed <= 0) continue;
+                        if (removed == before) terrain.SetWater(sim, j, Fix64.Zero, TeamId.None);
+                        else terrain.SetWaterDepth(sim, j, FloodMath.ToDepth(before - removed));
+                        sim.Events.Add(new WaterBoiledEvent(tick, j, removed, entry.Delay));
+                    }
+                }
                 // Rows and columns of the centre tile. Unit: tiles. Range: on the map.
                 int cx = terrain.XOf(request.Tile);
                 int cy = terrain.YOf(request.Tile);
@@ -336,6 +360,7 @@ namespace Rts.Sim.Factions.Fire
                         if (_boilsWater)
                         {
                             // Depth class of the tile now: 0 dry, 1 shallow, 2 deep.
+                            int before = FloodMath.ToDrops(terrain[index].WaterDepth);
                             int depthClass = terrain.DepthClass(index);
                             if (depthClass == 1)
                             {
@@ -345,6 +370,8 @@ namespace Rts.Sim.Factions.Fire
                             {
                                 terrain.SetWaterDepth(sim, index, _boilDeepRemaining);
                             }
+                            int removed = before - FloodMath.ToDrops(terrain[index].WaterDepth);
+                            if (removed > 0) sim.Events.Add(new WaterBoiledEvent(tick, index, removed, entry.Delay));
                         }
                     }
                 }

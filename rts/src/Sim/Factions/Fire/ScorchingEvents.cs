@@ -47,4 +47,26 @@ namespace Rts.Sim.Events
         /// <summary>One-line description for logs.</summary>
         public override string Describe() => Tiles.Count + " scorched tile(s) faded.";
     }
+
+    /// <summary>Actual water removed by one scorch. Delay is presentation-only.</summary>
+    public sealed class WaterBoiledEvent : SimEvent
+    {
+        /// <summary>Row-major tile index.</summary>
+        public int Tile { get; }
+        /// <summary>Removed depth in 1/256 units.</summary>
+        public int Drops { get; }
+        /// <summary>Ticks until the projectile lands.</summary>
+        public int Delay { get; }
+        /// <summary>Report a positive change in volume.</summary>
+        public WaterBoiledEvent(int tick, int tile, int drops, int delay) : base(tick)
+        {
+            Tile = tile;
+            Drops = drops;
+            Delay = delay;
+        }
+        /// <inheritdoc/>
+        public override string Kind => "water_boiled";
+        /// <inheritdoc/>
+        public override string Describe() => "Boiled " + Drops + " drops at " + Tile + ".";
+    }
 }

@@ -52,12 +52,15 @@ namespace Rts.Sim.Factions.Water
         /// <summary>
         /// Runs <paramref name="passes"/> Jacobi passes of downhill flow: every pass reads one snapshot of the levels and gives
         /// each water tile (ascending index) a share of one fifth of the level difference to each lower accepting neighbour
-        /// (N, E, S, W), capped by the water it still holds and by the neighbour's room. Water crosses cliffs downward freely
+        /// (lower terrain first, then N, E, S, W in each group), capped by the water it still holds and by the neighbour's room. Water crosses cliffs downward freely
         /// and climbs only when levels allow it. Total drops are conserved. A tile owned by nobody, or a wall, never gives.
         /// </summary>
         /// <param name="field">The working field; its Drops and Team arrays change.</param>
         /// <param name="passes">Number of passes. Unit: passes. Range: 1 to 16 (0 does nothing).</param>
-        public static void Redistribute(FloodField field, int passes)
+        public static void Redistribute(FloodField field, int passes) => Redistribute(field, passes, null);
+
+        /// <summary>Same snapshot solver with an optional observer for actual downhill transfers.</summary>
+        public static void Redistribute(FloodField field, int passes, Action<int, int, int>? spill)
         {
             // Per-pass snapshot of every tile's level. Unit: drops.
             int[] level = new int[field.TileCount];
@@ -83,33 +86,41 @@ namespace Rts.Sim.Factions.Water
                     // Owner of this tile's water and the part of it not yet given away this pass. Unit: drops.
                     int team = field.Team[i];
                     int remaining = field.Drops[i];
-                    // Direction counter in the order N, E, S, W.
-                    for (int direction = 0; direction < 4; direction++)
+                    // Give the lower beds first claim on the available water. Both bands read the
+                    // same snapshot and spend one shared budget. Equal elevations keep the original order.
+                    for (int band = 0; band < 2 && remaining > 0; band++)
                     {
-                        // Neighbour index in that direction, -1 off the map.
-                        int j = field.Neighbour(i, direction);
-                        if (!Accepts(field, j, team, pending))
+                        // Direction counter in the order N, E, S, W.
+                        for (int direction = 0; direction < 4; direction++)
                         {
-                            continue;
-                        }
-                        // Level difference to the neighbour. Unit: drops. Positive means downhill.
-                        int difference = level[i] - level[j];
-                        if (difference <= 0)
-                        {
-                            continue;
-                        }
-                        // Drops to move: one fifth of the difference, at most what is left and what the neighbour can still take.
-                        int amount = Math.Min(difference / FlowDivisor, Math.Min(remaining, field.MaxDrops - field.Drops[j] - delta[j]));
-                        if (amount <= 0)
-                        {
-                            continue;
-                        }
-                        remaining -= amount;
-                        delta[i] -= amount;
-                        delta[j] += amount;
-                        if (field.Team[j] == FloodField.NoTeam && pending[j] == FloodField.NoTeam)
-                        {
-                            pending[j] = team;
+                            // Neighbour index in that direction, -1 off the map.
+                            int j = field.Neighbour(i, direction);
+                            if (!Accepts(field, j, team, pending))
+                            {
+                                continue;
+                            }
+                            bool drop = field.LayerHeight[j] < field.LayerHeight[i];
+                            if (drop != (band == 0)) continue;
+                            // Level difference to the neighbour. Unit: drops. Positive means downhill.
+                            int difference = level[i] - level[j];
+                            if (difference <= 0)
+                            {
+                                continue;
+                            }
+                            // Drops to move: one fifth of the difference, at most what is left and what the neighbour can still take.
+                            int amount = Math.Min(difference / FlowDivisor, Math.Min(remaining, field.MaxDrops - field.Drops[j] - delta[j]));
+                            if (amount <= 0)
+                            {
+                                continue;
+                            }
+                            remaining -= amount;
+                            delta[i] -= amount;
+                            delta[j] += amount;
+                            if (drop) spill?.Invoke(i, j, amount);
+                            if (field.Team[j] == FloodField.NoTeam && pending[j] == FloodField.NoTeam)
+                            {
+                                pending[j] = team;
+                            }
                         }
                     }
                 }
@@ -218,6 +229,45 @@ namespace Rts.Sim.Factions.Water
             return amount - left;
         }
 
+        /// <summary>Push water out to the lowest open rim of connected raised ground.
+        /// Return only the drops for which no legal outlet had room. Ties follow BFS discovery order.</summary>
+        public static int RouteRaised(FloodField field, int tile, Func<int, bool> raised)
+        {
+            int drops = field.Drops[tile], team = field.Team[tile];
+            field.Drops[tile] = 0;
+            field.Team[tile] = FloodField.NoTeam;
+            if (drops <= 0 || team == FloodField.NoTeam || field.Wall[tile] || field.IsNoFlood(team, tile)) return drops;
+            var queue = new Queue<int>();
+            var seen = new HashSet<int> { tile };
+            var rim = new List<int>();
+            queue.Enqueue(tile);
+            while (queue.Count > 0)
+            {
+                int cell = queue.Dequeue();
+                for (int dir = 0; dir < 4; dir++)
+                {
+                    int j = field.Neighbour(cell, dir);
+                    if (j < 0 || !seen.Add(j) || field.Wall[j] || field.IsNoFlood(team, j)) continue;
+                    if (field.Team[j] != FloodField.NoTeam && field.Team[j] != team) continue;
+                    if (raised(j)) queue.Enqueue(j);
+                    else if (Accepts(field, j, team, null) && Room(field, j) > 0) rim.Add(j);
+                }
+            }
+            while (drops > 0 && rim.Count > 0)
+            {
+                int best = 0;
+                for (int i = 1; i < rim.Count; i++)
+                    if (field.Level(rim[i]) < field.Level(rim[best])) best = i;
+                int outlet = rim[best];
+                rim.RemoveAt(best);
+                int moved = Math.Min(drops, Room(field, outlet));
+                field.Drops[outlet] += moved;
+                field.Team[outlet] = team;
+                drops -= moved;
+            }
+            return drops;
+        }
+
         /// <summary>
         /// Moves the water off a tile that may no longer hold it (a building footprint, raised ground): to the accepting
         /// neighbour with the lowest level (ties to the earlier of N, E, S, W), as much as fits there; whatever does not fit,
@@ -313,7 +363,7 @@ namespace Rts.Sim.Factions.Water
 
         /// <summary>
         /// The tile a source at <paramref name="tile"/> releases onto: searching rings of Chebyshev radius 0 up to
-        /// <paramref name="radius"/> around it (each ring in ascending tile index), the first tile that accepts the team's
+        /// <paramref name="radius"/> around it (each ring in ascending tile index), preferring the same height in the first ring accepting the team's
         /// water. Returns -1 when none does.
         /// </summary>
         /// <param name="field">The working field.</param>
@@ -327,6 +377,7 @@ namespace Rts.Sim.Factions.Water
             int sy = tile / field.Width;
             for (int ring = 0; ring <= radius; ring++)
             {
+                int fallback = -1;
                 // Rows then columns, ascending, which is ascending tile index.
                 for (int y = sy - ring; y <= sy + ring; y++)
                 {
@@ -344,10 +395,14 @@ namespace Rts.Sim.Factions.Water
                         int candidate = y * field.Width + x;
                         if (Accepts(field, candidate, team, null))
                         {
-                            return candidate;
+                            // Prefer a release on the shelf. Do not place water directly below a
+                            // cliff just because that cell sorts earlier in the same ring.
+                            if (field.LayerHeight[candidate] == field.LayerHeight[tile]) return candidate;
+                            if (fallback < 0) fallback = candidate;
                         }
                     }
                 }
+                if (fallback >= 0) return fallback;
             }
             return -1;
         }
