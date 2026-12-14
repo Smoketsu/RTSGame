@@ -604,13 +604,16 @@ namespace Rts.Sim.Tests.Ai
             {
                 // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
                 // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed (only towers, the ablation profile is not edited): was slot0 10475 hash b2b1f6cba39b73e1, now slot0 11208 (compared against origin/main data, reports/p009_p011).
-                ("skai_vs_water", 2, 0xf9dc313c77463707UL),
+                // Re-pinned for P-013 option C (water_unit_dry_speed_multiplier 0.85 to 1.0 changes the content digest and Water play): play changed (Water units are not slowed on dry ground). Old value 0xf9dc313c77463707.
+                ("skai_vs_water", 2, 0xb653197149822f4fUL),
                 // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
                 // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: was slot0 9559 hash fcb727f03bad9743, now slot0 15900 (compared against origin/main data, reports/p009_p011).
-                ("skai_vs_skai", 3, 0x7863a658f9f65dc4UL),
+                // Re-pinned for P-013 option C (water_unit_dry_speed_multiplier 0.85 to 1.0 changes the content digest): hash only; end tick, winner and play signature unchanged. Old value 0x7863a658f9f65dc4.
+                ("skai_vs_skai", 3, 0xe95ec0865b145828UL),
                 // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
                 // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: was slot1 12303 hash 554bdcecb75d85a4, now slot1 12167 (compared against origin/main data, reports/p009_p011).
-                ("water_vs_water", 2, 0x6767fc9ede770a85UL),
+                // Re-pinned for P-013 option C (water_unit_dry_speed_multiplier 0.85 to 1.0 changes the content digest and Water play): play changed (Water units are not slowed on dry ground). Old value 0x6767fc9ede770a85.
+                ("water_vs_water", 2, 0x393b77a8b724eadeUL),
             };
             foreach ((string matchup, int game, ulong hash) in recorded)
             {

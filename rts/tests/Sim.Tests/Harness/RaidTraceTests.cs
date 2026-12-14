@@ -118,7 +118,8 @@ namespace Rts.Sim.Tests.Harness
             string folder = TestData.FindDataDirectory();
             ResponseTest test = AiEvalSettings.Load(folder).ResponseTests.First(t => t.Script == Script);
             // Hash of the same game as the build without the observation ended in. Unit: 64-bit state hash.
-            const ulong before = 0xb400666c894e6aa2UL;
+            // Re-pinned for P-013 option C (water_unit_dry_speed_multiplier 0.85 to 1.0 changes the content digest and Water play): play changed (Water units are not slowed on dry ground). Old value 0xb400666c894e6aa2.
+            const ulong before = 0x03a0a39638bce9e6UL;
             // Game seed of that run. Unit: seed. Range: 0 to 2^64 - 1.
             const ulong seed = 2316436243785421356UL;
             Assert.That(ResponseRunner.Run(Data, folder, test, "aggressive_s5", true, seed).FinalHash, Is.EqualTo(before));

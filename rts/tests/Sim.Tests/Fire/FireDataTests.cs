@@ -335,7 +335,8 @@ namespace Rts.Sim.Tests.Fire
             // First pinned for Fire F1 (fire_faction.md F1): Fire against Water on greybox_1v1, 2400 ticks, seed 6150241. Re-pinned in F2 (51ee17d9f1a4384a to 1a7152f1dd9d293f: the shot hook and speed modifier are registered and the mechanic hash holds scorched tiles) and in F3 (to this value: the damage modifier Id is in the hash, and the script has a burnout line on tick 1300). Re-pinned in P-010 (a74f57dcf9e98b72 to this value: scorch_burn_damage 1 to 2 and its edited comment line, both inside the data content digest).
             // Re-pinned for P-009 and P-011 (tower values, AI profiles and their comment lines change the content digest; old value 06777f6668e9e46e): hash only; end tick and winner unchanged (compared against origin/main data, reports/p009_p011).
             // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest, Fire hash and hook list grow): hash only; end tick and outcome unchanged. Old value 30d3169524cf5609.
-            Assert.That(first, Does.Contain("STATE_HASH=bf332a6ec5ee029e\n"));
+            // Re-pinned for P-013 option C (water_unit_dry_speed_multiplier 0.85 to 1.0 changes the content digest): hash only; end tick and outcome unchanged unless stated. Old value bf332a6ec5ee029e.
+            Assert.That(first, Does.Contain("STATE_HASH=bc8b8492b31711f9\n"));
         }
 
         /// <summary>F1-6: the Fire smoke script plays as written: no command is rejected, the Fire units appear in order, a Slagfist blow lands on the Water unit and kills it.</summary>

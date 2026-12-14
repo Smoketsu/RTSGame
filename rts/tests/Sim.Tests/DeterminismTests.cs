@@ -106,7 +106,8 @@ namespace Rts.Sim.Tests
         /// </summary>
         // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
         // Re-pinned for P-012 (burnout_doused_by_damage_type joins fire.json in the content digest; the incoming-hit hook list and the Fire hash gain an entry): hash only. Old value 0x38bbb50346929f71.
-        private const ulong GoldenFinalHash = 0xa159b4f9c4b0733eUL;
+        // Re-pinned for P-013 option C (water_unit_dry_speed_multiplier 0.85 to 1.0 changes the content digest): hash only; end tick, winner and play signature unchanged. Old value 0xa159b4f9c4b0733e.
+        private const ulong GoldenFinalHash = 0x97117b2220946294UL;
 
         [Test]
         public void GoldenHash_IsPinned()

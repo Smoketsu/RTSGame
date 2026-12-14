@@ -118,7 +118,8 @@ namespace Rts.Sim.Tests.Ai
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
             // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): aggressive_s5 play changed: was slot0 10557 hash 3df2da0079a111cc, now undecided at 11999 (profile edited) (compared against origin/main data, reports/p009_p011).
             // Re-pinned for P-013 option A (Water plan of aggressive_s5: composition, build orders, min_anti_air_share; data only, content digest unchanged): hash old 5496ab1eb595e234, new 8a2a090042ee06e9, end tick 11999 and undecided unchanged.
-            Assert.That(PlayTrace("aggressive_s5"), Is.EqualTo("\"result\":\"undecided\",\"end_tick\":11999,\"state_hash\":\"8a2a090042ee06e9\""));
+            // Re-pinned for P-013 option C (water_unit_dry_speed_multiplier 0.85 to 1.0 changes the content digest): hash only; end tick 11999 and undecided unchanged (the play signature moved to 084f37e7d327a8ec: a Water game). Old value 8a2a090042ee06e9.
+            Assert.That(PlayTrace("aggressive_s5"), Is.EqualTo("\"result\":\"undecided\",\"end_tick\":11999,\"state_hash\":\"5cacb586ead38599\""));
             // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): aggressive_s5 old hash 47bac1d5b3cba903, new c51cc32a7055cace; aggressive_s3 old hash fd8f610685909076, new 955cb44ecb1fed81; end ticks 10557 and 7660 and winners slot0 unchanged.
             // aggressive_s3 re-pinned for roster_numbers_1 too: old end tick 9223 and hash c04bdcc0d03b3910, new 9378 and e5cf4f79454bd01a, winner slot0 unchanged.
             // Re-pinned for roster_numbers_2: aggressive_s3 old end tick 9378 and hash e5cf4f79454bd01a, new 7660 and 118156933cdff0b5, winner slot0 unchanged.
@@ -126,7 +127,8 @@ namespace Rts.Sim.Tests.Ai
             // aggressive_s3 re-pinned for P-010: old hash 955cb44ecb1fed81, new e54290752258b9d7; end tick 7660, winner slot0 and play signature unchanged.
             // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): aggressive_s3 (profile not edited, only towers changed) was slot0 7660 hash e54290752258b9d7 signature 2e44a78b6f5631eb, now slot0 11821 hash 5a5cf0d9b18fa865 signature b66f1d627cc88fcb (compared against origin/main data, reports/p009_p011).
             // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest, Fire hash and hook list grow): hash only; end tick 11821, winner and play signature unchanged. Old hash 5a5cf0d9b18fa865.
-            Assert.That(PlayTrace("aggressive_s3"), Is.EqualTo("\"result\":\"slot0\",\"end_tick\":11821,\"state_hash\":\"132697f1abcc66f0\""));
+            // Re-pinned for P-013 option C (water_unit_dry_speed_multiplier 0.85 to 1.0 changes the content digest; aggressive_s3, skai_vs_water): play changed (Water units are not slowed on dry ground), winner slot0 unchanged. Old end tick 11821, hash 132697f1abcc66f0.
+            Assert.That(PlayTrace("aggressive_s3"), Is.EqualTo("\"result\":\"slot0\",\"end_tick\":11400,\"state_hash\":\"eca18400b54fc7a2\""));
         }
 
         /// <summary>The text of a shipped profile file.</summary>
@@ -525,22 +527,23 @@ namespace Rts.Sim.Tests.Ai
             Assert.That(FightSim.InBlastReach(F("2.51"), blaster.Weapon!, victim), Is.False);
         }
 
-        /// <summary>Review fix 3: a water-layer unit on a dry lane walks at the dry-ground factor, so it needs longer than with the factor at 1; a ground unit is unaffected.</summary>
+        /// <summary>Review fix 3: a water-layer unit on a dry lane walks at the dry-ground factor, so it needs longer with a factor below 1 than with the shipped factor; a ground unit is unaffected. Re-pinned for P-013 option C: the shipped factor is 1.0 (was 0.85), so the slowed rules are the edited copy.</summary>
         [Test]
         public void DrySpeed_WaterLayerUnitsOnDryLane()
         {
             Assert.That(Rules.WaterUnitDrySpeed, Is.EqualTo(Data.Tuning.Terrain.WaterUnitDrySpeedMultiplier));
-            Assert.That(Rules.WaterUnitDrySpeed, Is.LessThan(Fix64.One));
+            Assert.That(Rules.WaterUnitDrySpeed, Is.EqualTo(Fix64.One));
             string text = File.ReadAllText(Path.Combine(TestData.FindDataDirectory(), "tuning", "terrain.json"));
-            Assert.That(text, Does.Contain("\"water_unit_dry_speed_multiplier\": 0.85"));
-            TerrainTuning unit = new TerrainTuning(JsonReader.Parse(text.Replace("\"water_unit_dry_speed_multiplier\": 0.85", "\"water_unit_dry_speed_multiplier\": 1.0"), "tuning/terrain.json"));
-            FightSimRules fast = new FightSimRules(Data.Content.Combat, Data.Tuning.Momentum, Data.Tuning.Status, Data.Tuning.Flood, unit, new string[0]);
+            Assert.That(text, Does.Contain("\"water_unit_dry_speed_multiplier\": 1.0"));
+            // The terrain tuning with the old slowed factor 0.85, used as the slow side of the comparison.
+            TerrainTuning unit = new TerrainTuning(JsonReader.Parse(text.Replace("\"water_unit_dry_speed_multiplier\": 1.0", "\"water_unit_dry_speed_multiplier\": 0.85"), "tuning/terrain.json"));
+            FightSimRules slow = new FightSimRules(Data.Content.Combat, Data.Tuning.Momentum, Data.Tuning.Status, Data.Tuning.Flood, unit, new string[0]);
             UnitDefinition swimmer = U("t.swimmer", MovementLayer.Water, range: "1", damage: 10);
             UnitDefinition walker = U("t.walker", range: "1", damage: 10);
             UnitDefinition wall = U("t.wall", health: 30, speed: "0", armed: false);
             FightContext far = new FightContext(false, FightWater.None, -1, Fix64.FromInt(20));
-            Assert.That(P(new[] { E(swimmer, 1) }, new[] { E(wall, 1) }, far).TimeAKillsB, Is.GreaterThan(P(new[] { E(swimmer, 1) }, new[] { E(wall, 1) }, far, fast).TimeAKillsB));
-            Assert.That(P(new[] { E(walker, 1) }, new[] { E(wall, 1) }, far).TimeAKillsB, Is.EqualTo(P(new[] { E(walker, 1) }, new[] { E(wall, 1) }, far, fast).TimeAKillsB));
+            Assert.That(P(new[] { E(swimmer, 1) }, new[] { E(wall, 1) }, far, slow).TimeAKillsB, Is.GreaterThan(P(new[] { E(swimmer, 1) }, new[] { E(wall, 1) }, far).TimeAKillsB));
+            Assert.That(P(new[] { E(walker, 1) }, new[] { E(wall, 1) }, far).TimeAKillsB, Is.EqualTo(P(new[] { E(walker, 1) }, new[] { E(wall, 1) }, far, slow).TimeAKillsB));
         }
 
         /// <summary>Review fix 4: both returned times stay within predictor_max_seconds even when it is below predictor_sim_max_seconds.</summary>

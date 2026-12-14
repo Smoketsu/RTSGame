@@ -1129,11 +1129,13 @@ namespace Rts.Sim.Tests.Ai
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
             // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: old hash f148a20c145db52a, end tick 10834, signature 509253faa4c144e6, winner slot 1; new end tick 8745, winner slot 1 (compared against origin/main data, reports/p009_p011).
             // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest, Fire hash and hook list grow): hash only; end tick, winner and play signature unchanged (compared against origin/main data).
-            new[] { "earth_vs_skai", "fe9bf0bf02c46851", "8745", "af4d8754d77f1ded" },
+            // Re-pinned for P-013 option C (water_unit_dry_speed_multiplier 0.85 to 1.0 changes the content digest): hash only; end tick, winner and play signature unchanged. Old value fe9bf0bf02c46851.
+            new[] { "earth_vs_skai", "6b7c009e2725c34d", "8745", "af4d8754d77f1ded" },
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
             // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: old hash 8433f5d4c0a4f268, end tick 12934, signature f295310adc06d55e, winner slot 1; new end tick 10599, winner slot 1 (compared against origin/main data, reports/p009_p011).
             // Re-pinned for P-013 option A (Water plan of aggressive_s5: composition, build orders, min_anti_air_share; data only, content digest unchanged): earth_vs_water old 8e4d9ba818b07215/10599/14d911ca277b4c7e, new 0bb319791dc2ef56/13143/95bd9c2914655879.
-            new[] { "earth_vs_water", "0bb319791dc2ef56", "13143", "95bd9c2914655879" },
+            // Re-pinned for P-013 option C (water_unit_dry_speed_multiplier 0.85 to 1.0 changes the content digest and Water play): play changed (Water units are not slowed on dry ground). Old value 0bb319791dc2ef56/13143/95bd9c2914655879.
+            new[] { "earth_vs_water", "08955ee3d8b750db", "14641", "12c42fee98758c8f" },
         };
 
         /// <summary>A5-4: the traced earth_vs_skai and earth_vs_water games (seed 20261026, 2400 s) keep the hash, end tick and play signature recorded after A5. These games moved on purpose with ai_earth_abilities.md (Raise Ground, recasting, casters, openings).</summary>

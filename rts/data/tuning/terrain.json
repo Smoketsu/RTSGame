@@ -12,8 +12,8 @@
   "ground_raised_speed_multiplier": 1.0,
   // Speed multiplier for ground-layer units on scorched ground. Unused: Scorching keeps its tiles in mechanic state, not in the terrain surface, and applies its own slow (tuning/fire.json scorch_enemy_speed_multiplier), so this key stays 1.0. Unit: multiplier of base speed. Range: 0.1 to 2. Source: fire_faction.md section 2 and Q-8; ADR-006.
   "ground_scorched_speed_multiplier": 1.0,
-  // Speed multiplier for water-layer units on dry ground. Unit: multiplier of base speed. Range: 0.1 to 2. Source: Water faction (weak on dry land); placeholder.
-  "water_unit_dry_speed_multiplier": 0.85,
+  // Speed multiplier for water-layer units on dry ground (1.0 = not slowed). Unit: multiplier of base speed. Range: 0.1 to 2. Source: P-013 option C, developer's decision 14 Dec 2026 (Water is not meant to be slowed on dry ground; was 0.85, Water faction (weak on dry land)); placeholder.
+  "water_unit_dry_speed_multiplier": 1.0,
   // Speed multiplier for water-layer units in shallow water. Unit: multiplier of base speed. Range: 0.1 to 2. Source: Flooding with tides and waves (water units move faster on flooded ground); placeholder.
   "water_unit_shallow_speed_multiplier": 1.15,
   // Speed multiplier for water-layer units in deep water. Unit: multiplier of base speed. Range: 0.1 to 2. Source: Flooding with tides and waves (water units move faster on flooded ground); placeholder.

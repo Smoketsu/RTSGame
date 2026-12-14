@@ -100,7 +100,8 @@ namespace Rts.Sim.Tests.Combat
             // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): hash only. Old value 4514408334221372326, new 5671758511433450875.
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
             // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest; Fire mechanic hash and hook list grow): hash only. Old value 8126462976992256998.
-            Assert.That(first, Is.EqualTo(11038480240885674165UL), "pin");
+            // Re-pinned for P-013 option C (water_unit_dry_speed_multiplier 0.85 to 1.0 changes the content digest): hash only; end tick, winner and play signature unchanged. Old value 11038480240885674165.
+            Assert.That(first, Is.EqualTo(3324376617294658585UL), "pin");
         }
     }
 }

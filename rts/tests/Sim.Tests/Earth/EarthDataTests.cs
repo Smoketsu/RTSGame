@@ -264,7 +264,8 @@ namespace Rts.Sim.Tests.Earth
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
             // Re-pinned for P-009 and P-011 (tower values, AI profiles and their comment lines change the content digest; old value c63fae59d1631c21): hash only; end tick and winner unchanged (compared against origin/main data, reports/p009_p011).
             // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest, Fire hash and hook list grow): hash only; end tick and outcome unchanged. Old value 60991fa32d2ed032.
-            Assert.That(first, Does.Contain("STATE_HASH=7346a883211d532f\n"));
+            // Re-pinned for P-013 option C (water_unit_dry_speed_multiplier 0.85 to 1.0 changes the content digest): hash only; end tick and outcome unchanged unless stated. Old value 7346a883211d532f.
+            Assert.That(first, Does.Contain("STATE_HASH=a09b4c73af0fee04\n"));
         }
 
         /// <summary>E1-8: the Earth smoke script plays as written: Quarriers, a Forge Ring, two Sentinels and a Bruiser appear, no command is rejected.</summary>

@@ -38,7 +38,8 @@ namespace Rts.Sim.Tests.Ai
         // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
         // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): aggressive_s3 (not edited, only towers changed): was end tick 14986 hash 569522ed885cf304 signature 4c225c548f969261, now end tick 15972 (winner slot 0 unchanged) hash 58bec521e0fc27c8 signature 732312b2e8ad5d86 (compared against origin/main data, reports/p009_p011).
         // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest, Fire hash and hook list grow): hash only; end tick, winner and play signature unchanged (compared against origin/main data).
-        private const string S3SelfTraceHash = "08699d953ce45769";
+        // Re-pinned for P-013 option C (water_unit_dry_speed_multiplier 0.85 to 1.0 changes the content digest): hash only; end tick, winner and play signature unchanged. Old value 08699d953ce45769.
+        private const string S3SelfTraceHash = "014c921782027b35";
 
         /// <summary>The play signature (hash of every AI command) of the same game, as 16 lower-case hex digits.</summary>
         private const string S3SelfTraceSignature = "732312b2e8ad5d86";
