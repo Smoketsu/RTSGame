@@ -555,7 +555,8 @@ namespace Rts.Sim.Tests.Ai
             List<string> lines = new List<string>();
             foreach (string line in text.Replace("\r\n", "\n").Split('\n'))
             {
-                if (!line.TrimStart().StartsWith("//", StringComparison.Ordinal))
+                // The menu key skirmish_difficulty marks the public profile only and changes no behaviour, so it is left out of the comparison.
+                if (!line.TrimStart().StartsWith("//", StringComparison.Ordinal) && !line.Contains("\"skirmish_difficulty\":", StringComparison.Ordinal))
                 {
                     lines.Add(line);
                 }
