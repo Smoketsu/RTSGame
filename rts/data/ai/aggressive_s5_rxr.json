@@ -589,10 +589,12 @@
         { "structure": "water.shell_forge", "count": 1, "at_supply_used": 10 },
         // P-009 E-lite plus F (approved 4 Dec 2026): one tower, kept once supply used reaches 12, before the first step above 12. Unit: structure ID, structures (1), supply (12). Source: P-009 section 6.3 and 6.6; placeholder.
         { "structure": "water.coral_turret", "count": 1, "at_supply_used": 12 },
-        { "structure": "water.tidepool", "count": 3, "at_supply_used": 14 }
+        { "structure": "water.tidepool", "count": 3, "at_supply_used": 14 },
+        // P-013 option A (approved 14 Dec 2026): Reef Workshop, kept once supply used reaches 16, the last step; it unlocks the Leviathan the new mix trains. Unit: structure ID, structures (1), supply (16). Source: P-013 option A; placeholder.
+        { "structure": "water.reef_workshop", "count": 1, "at_supply_used": 16 }
       ],
-      // Army mix as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: Factions / Water faction / Unit concepts; water.reef_runner 30 from rts/docs/specs/ai_reef_runner_defence.md section 3 (equal to the Pummeler's weight in the standard mix); placeholder (the Ink Lobber costs rare: rule P buys it only while rare is in the bank, skirmish_ai_v2.md Q4).
-      "composition": { "water.grasper": 30, "water.shellback": 10, "water.ink_lobber": 10, "water.spoutling": 10, "water.reef_runner": 30 },
+      // Army mix as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: P-013 option A (approved 14 Dec 2026): Spoutling 40, Leviathan 20, Shellback 20, Pummeler 10, Reef Runner 10, an anti-air-leaning plan; placeholder.
+      "composition": { "water.spoutling": 40, "water.leviathan": 20, "water.shellback": 20, "water.grasper": 10, "water.reef_runner": 10 },
       // Attack only while the tide level is at or above this. Unit: fraction (0 low tide, 1 high tide). Range: 0 to 1. Source: Matchups (the water player times attacks for high tide); placeholder.
       "attack_tide_min": 0,
       // Attack only while the tide level is at or below this. Unit: fraction. Range: attack_tide_min to 1. Source: Matchups; placeholder.
@@ -618,10 +620,12 @@
             { "structure": "water.shell_forge", "count": 1, "at_supply_used": 10 },
             // P-009 E-lite plus F (approved 4 Dec 2026): one tower, kept once supply used reaches 12, before the first step above 12. Unit: structure ID, structures (1), supply (12). Source: P-009 section 6.3 and 6.6; placeholder.
             { "structure": "water.coral_turret", "count": 1, "at_supply_used": 12 },
-            { "structure": "water.tidepool", "count": 3, "at_supply_used": 14 }
+            { "structure": "water.tidepool", "count": 3, "at_supply_used": 14 },
+            // P-013 option A (approved 14 Dec 2026): Reef Workshop, kept once supply used reaches 16, the last step; it unlocks the Leviathan the new mix trains. Unit: structure ID, structures (1), supply (16). Source: P-013 option A; placeholder.
+            { "structure": "water.reef_workshop", "count": 1, "at_supply_used": 16 }
           ],
-          // Army mix until handover_seconds, as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: skirmish_ai_v4_rl.md L.5; water.reef_runner 30 from rts/docs/specs/ai_reef_runner_defence.md section 3 (equal to the Pummeler's weight in the standard mix); placeholder.
-          "composition": { "water.grasper": 30, "water.shellback": 10, "water.ink_lobber": 10, "water.spoutling": 10, "water.reef_runner": 30 },
+          // Army mix as integer weights per unit ID until handover_seconds. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: P-013 option A (approved 14 Dec 2026): Spoutling 40, Leviathan 20, Shellback 20, Pummeler 10, Reef Runner 10, an anti-air-leaning plan; placeholder.
+          "composition": { "water.spoutling": 40, "water.leviathan": 20, "water.shellback": 20, "water.grasper": 10, "water.reef_runner": 10 },
           // Clock time at which the opening's mix and timing values give way to the plan's. Unit: seconds. Range: 0 to 3600. Source: skirmish_ai_v4_rl.md L.5; placeholder.
           "handover_seconds": 300,
           // Replaces expand_at_seconds until the handover. Unit: seconds. Range: 0 to 1800. Source: skirmish_ai_v4_rl.md L.5; placeholder.
@@ -646,10 +650,12 @@
             { "structure": "water.tidepool", "count": 3, "at_supply_used": 8 },
             // P-009 E-lite plus F (approved 4 Dec 2026): one tower, kept once supply used reaches 12, before the first step above 12. Unit: structure ID, structures (1), supply (12). Source: P-009 section 6.3 and 6.6; placeholder.
             { "structure": "water.coral_turret", "count": 1, "at_supply_used": 12 },
-            { "structure": "water.shell_forge", "count": 1, "at_supply_used": 16 }
+            { "structure": "water.shell_forge", "count": 1, "at_supply_used": 16 },
+            // P-013 option A (approved 14 Dec 2026): Reef Workshop, kept once supply used reaches 16, the last step; it unlocks the Leviathan the new mix trains. Unit: structure ID, structures (1), supply (16). Source: P-013 option A; placeholder.
+            { "structure": "water.reef_workshop", "count": 1, "at_supply_used": 16 }
           ],
-          // Army mix until handover_seconds, as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: skirmish_ai_v4_rl.md L-R; water.reef_runner 30 from rts/docs/specs/ai_reef_runner_defence.md section 3 (equal to the Pummeler's weight in the standard mix); placeholder.
-          "composition": { "water.grasper": 60, "water.reef_runner": 30 },
+          // Army mix as integer weights per unit ID until handover_seconds. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: P-013 option A (approved 14 Dec 2026): Spoutling 40, Leviathan 20, Shellback 20, Pummeler 10, Reef Runner 10, an anti-air-leaning plan; placeholder.
+          "composition": { "water.spoutling": 40, "water.leviathan": 20, "water.shellback": 20, "water.grasper": 10, "water.reef_runner": 10 },
           // Clock time at which the opening's mix and timing values give way to the plan's. Unit: seconds. Range: 0 to 3600. Source: skirmish_ai_v4_rl.md L-R; placeholder.
           "handover_seconds": 300,
           // Replaces expand_at_seconds until the handover. Unit: seconds. Range: 0 to 1800. Source: skirmish_ai_v4_rl.md L-R; placeholder.
@@ -673,10 +679,12 @@
             { "structure": "water.shell_forge", "count": 1, "at_supply_used": 10 },
             { "structure": "water.tidepool", "count": 2, "at_supply_used": 12 },
             // P-009 E-lite plus F (approved 4 Dec 2026): one tower, kept once supply used reaches 12, before the first step above 12. Unit: structure ID, structures (1), supply (12). Source: P-009 section 6.3 and 6.6; placeholder.
-            { "structure": "water.coral_turret", "count": 1, "at_supply_used": 12 }
+            { "structure": "water.coral_turret", "count": 1, "at_supply_used": 12 },
+            // P-013 option A (approved 14 Dec 2026): Reef Workshop, kept once supply used reaches 16, the last step; it unlocks the Leviathan the new mix trains. Unit: structure ID, structures (1), supply (16). Source: P-013 option A; placeholder.
+            { "structure": "water.reef_workshop", "count": 1, "at_supply_used": 16 }
           ],
-          // Army mix until handover_seconds, as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: skirmish_ai_v4_rl.md L.5; water.reef_runner 30 from rts/docs/specs/ai_reef_runner_defence.md section 3 (equal to the Pummeler's weight in the standard mix); placeholder.
-          "composition": { "water.grasper": 20, "water.shellback": 20, "water.ink_lobber": 10, "water.spoutling": 10, "water.reef_runner": 30 },
+          // Army mix as integer weights per unit ID until handover_seconds. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: P-013 option A (approved 14 Dec 2026): Spoutling 40, Leviathan 20, Shellback 20, Pummeler 10, Reef Runner 10, an anti-air-leaning plan; placeholder.
+          "composition": { "water.spoutling": 40, "water.leviathan": 20, "water.shellback": 20, "water.grasper": 10, "water.reef_runner": 10 },
           // Clock time at which the opening's mix and timing values give way to the plan's. Unit: seconds. Range: 0 to 3600. Source: skirmish_ai_v4_rl.md L.5; placeholder.
           "handover_seconds": 420,
           // Replaces expand_at_seconds until the handover. Unit: seconds. Range: 0 to 1800. Source: skirmish_ai_v4_rl.md L.5; placeholder.
@@ -703,8 +711,8 @@
             { "structure": "water.coral_turret", "count": 1, "at_supply_used": 12 },
             { "structure": "water.tidepool", "count": 2, "at_supply_used": 16 }
           ],
-          // Army mix until handover_seconds, as integer weights per unit ID. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: skirmish_ai_v4_rl.md L.5; water.reef_runner 30 from rts/docs/specs/ai_reef_runner_defence.md section 3 (equal to the Pummeler's weight in the standard mix); placeholder.
-          "composition": { "water.ink_lobber": 20, "water.shellback": 20, "water.leviathan": 10, "water.spoutling": 10, "water.reef_runner": 30 },
+          // Army mix as integer weights per unit ID until handover_seconds. Unit: weight. Range: 0 to 100 each, at least one above 0. Source: P-013 option A (approved 14 Dec 2026): Spoutling 40, Leviathan 20, Shellback 20, Pummeler 10, Reef Runner 10, an anti-air-leaning plan; placeholder.
+          "composition": { "water.spoutling": 40, "water.leviathan": 20, "water.shellback": 20, "water.grasper": 10, "water.reef_runner": 10 },
           // Clock time at which the opening's mix and timing values give way to the plan's. Unit: seconds. Range: 0 to 3600. Source: skirmish_ai_v4_rl.md L.5; placeholder.
           "handover_seconds": 480,
           // Replaces expand_at_seconds until the handover. Unit: seconds. Range: 0 to 1800. Source: skirmish_ai_v4_rl.md L.5; placeholder.
@@ -719,6 +727,8 @@
       ],
       // Planetary Cycle IDs, most wanted first; the AI picks the first one that may start next when its team holds the Core. Unit: cycle IDs. Range: every cycle in rts/data/cycles exactly once. Source: Win condition and twists / Planetary Cycles; PLACEHOLDER.
       "cycle_preference": ["core_surge", "quake", "windstorm"],
+      // Rule AI-1: least share of the mix weight on units whose weapon can target air once enemy flyers are in the model. Unit: fraction. Range: 0 to 0.9 (absent = off). Source: P-013 option A (approved 14 Dec 2026); placeholder.
+      "min_anti_air_share": 0.4,
       // Predictor mix only: share of damage per second a unit deals to an enemy that kites it under rule D.6.2 (kite_min_range_gap_tiles, kite_speed_ratio_min). Unit: fraction. Range: 0 to 1 (absent or 1 = off). Ignored when predictor_model is sim; accepted so one faction plan block can be shared between formula and sim profiles. Source: P-009 option A (approved 4 Dec 2026; value from rts/docs/specs/ai_kite_correction.md 2.5); placeholder.
       "predictor_kite_factor": 0.4
     },

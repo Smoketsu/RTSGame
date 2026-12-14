@@ -688,8 +688,8 @@ namespace Rts.Sim.Tests.Ai
             Assert.That(Trace(twin, twin), Is.EqualTo(Trace(baseline, baseline)));
         }
 
-        /// <summary>The final state hash of the 4000-tick Skai versus Water game of <see cref="Trace"/> with aggressive_s5 on both sides, measured on origin/main (a07e97b) before the depot-defence change. Range: any 16-digit hex text.</summary>
-        private const string PinnedS5Hash = "5865c21561f4eb86";
+        /// <summary>The final state hash of the 4000-tick Skai versus Water game of <see cref="Trace"/> with aggressive_s5 on both sides, measured on origin/main (a07e97b) before the depot-defence change; re-pinned for P-013 option A (old 5865c21561f4eb86). Range: any 16-digit hex text.</summary>
+        private const string PinnedS5Hash = "687f86d4549cb2c8";
 
         /// <summary>DD-7: aggressive_s5_dd and aggressive_s5_rxdd play the same 4000-tick game twice with the same commands, draws and final state hash; aggressive_s5 still ends in the hash it had before the change; and aggressive_s5 with the key written false plays the same game.</summary>
         [Test]
