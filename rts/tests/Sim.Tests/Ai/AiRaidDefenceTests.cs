@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using Rts.Ai;
 using Rts.Sim;
@@ -1492,7 +1493,7 @@ namespace Rts.Sim.Tests.Ai
             }
             foreach (string id in Data.AiProfiles.Keys)
             {
-                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidExposure, Is.EqualTo(id == "aggressive_s5_rx" || id == "aggressive_s5_rxr"), id);
+                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidExposure, Is.EqualTo(id == "aggressive_s5_rx" || id == "aggressive_s5_rxr" || id == "aggressive_s5_rxdd"), id);
             }
         }
 
@@ -1653,6 +1654,191 @@ namespace Rts.Sim.Tests.Ai
             Assert.That(memory.DefenceRefusals[depot].Tick, Is.EqualTo(sim.Clock.Tick));
             Assert.That(memory.DefenceRefusals[depot].Reason, Is.Not.Empty);
             Assert.That(memory.DefenceRefusals.Count, Is.EqualTo(2), "the Rooted HQ and the depot");
+        }
+
+        // ------------------------------------------------------------------ Rule SD exception for raided depots (depot_defence, DD-1 to DD-5)
+
+        /// <summary>A profile for the DD tests: rule SD on (value cap 0.15 of the army, which is nil in these scenes, so the cap always refuses), with the exception switched on or off.</summary>
+        /// <param name="exception">True writes use_raided_depot_defence true.</param>
+        private static AiProfile DdHand(bool exception)
+        {
+            return Hand("\"use_static_defence\": false", exception ? "\"use_static_defence\": true, \"use_raided_depot_defence\": true" : "\"use_static_defence\": true");
+        }
+
+        /// <summary>
+        /// The DD scene: RaidScene (HQ at (8, 8), depot A at (18.5, 7.5)) plus depot B at (4.5, 18.5), three Roosts for supply, the given complete towers,
+        /// three enemy Windrunners at (11.5 to 13.5, 12.5), 5.7 tiles from the HQ, 8.6 from A and 9.2 from B (supply 3 or more, so sighting alone logs the raid); 2000 common.
+        /// </summary>
+        /// <param name="memory">The AI memory of the scene (nothing recorded yet).</param>
+        /// <param name="towers">Centres of complete own towers as "x,y" text, for example "6.5,4.5" (3.8 tiles from the HQ, more than 10 from both depots).</param>
+        private Simulation DdScene(AiMemory memory, params string[] towers)
+        {
+            Simulation sim = RaidScene(2000, 3);
+            Spawn(sim, "skai.perch_depot", P0, "4.5", "18.5");
+            foreach (string tower in towers)
+            {
+                // The tower's x and y as text.
+                string[] xy = tower.Split(',');
+                Spawn(sim, "skai.perch_tower", P0, xy[0], xy[1]);
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                Spawn(sim, "skai.windrunner", P1, (11 + i).ToString() + ".5", "12.5");
+            }
+            Assert.That(memory.RecentDamage, Is.Empty, "the raid is logged by sighting: three raiders reach raid_min_supply");
+            Assert.That(sim.Players.TryGet(P0, out Player? player), Is.True);
+            player!.SetStock(2000, 0);
+            return sim;
+        }
+
+        /// <summary>The Build intents of <paramref name="definition"/> as "x,y" tile text.</summary>
+        private static List<string> Builds(List<AiIntent> intents, string definition)
+        {
+            List<string> found = new List<string>();
+            foreach (AiIntent intent in intents)
+            {
+                if (intent.Kind == AiIntentKind.Build && intent.DefinitionId == definition)
+                {
+                    found.Add(intent.TileX + "," + intent.TileY);
+                }
+            }
+            return found;
+        }
+
+        /// <summary>The own depots (not the HQ), ascending ID.</summary>
+        private static List<EntityId> Depots(Simulation sim)
+        {
+            return Own(sim, "skai.perch_depot");
+        }
+
+        /// <summary>The reason rule SD noted for a drop-off in the last think. Range: a code of AiMemory.DefenceRefusals.</summary>
+        private static string Why(AiMemory memory, EntityId dropOff)
+        {
+            return memory.DefenceRefusals[dropOff].Reason;
+        }
+
+        /// <summary>Submits the Build intents of <paramref name="intents"/> as commands and steps <paramref name="ticks"/> ticks.</summary>
+        private void BuildAndStep(Simulation sim, List<AiIntent> intents, int ticks)
+        {
+            foreach (AiIntent intent in intents)
+            {
+                if (intent.Kind == AiIntentKind.Build)
+                {
+                    sim.Submit(new BuildStructureCommand(sim.Clock.Tick, P0, _sequence++, intent.Unit, intent.DefinitionId, intent.TileX, intent.TileY));
+                }
+            }
+            for (int i = 0; i < ticks; i++)
+            {
+                sim.Step();
+            }
+        }
+
+        /// <summary>DD-1 (a): the HQ (raided, with its tower, listed first) is held by the value cap but does not end the loop; the raided depots A and B have no defence and are exempt: one tower is ordered, beside depot A (lowest ID), and the notes say so.</summary>
+        [Test]
+        public void DD1_UnprotectedRaidedDepotGetsADefenceAlthoughTheCapRefuses()
+        {
+            AiMemory memory = NewMemory();
+            Simulation sim = DdScene(memory, "6.5,4.5");
+            List<AiIntent> intents = Decide(sim, DdHand(true), memory);
+            List<string> towers = Builds(intents, "skai.perch_tower");
+            Assert.That(towers.Count, Is.EqualTo(1), "one defence per think");
+            // Depot A and the order's site.
+            EntityId depotA = Depots(sim)[0];
+            Assert.That(Why(memory, depotA), Is.EqualTo("ordered_cap_exempt"));
+            Assert.That(Why(memory, Depots(sim)[1]), Is.EqualTo("not_reached_after_build_order"));
+            string[] site = towers[0].Split(',');
+            Assert.That(Math.Abs(int.Parse(site[0]) - 18) <= 5 && Math.Abs(int.Parse(site[1]) - 7) <= 5, Is.True, "the site is beside depot A at (18.5, 7.5): " + towers[0]);
+        }
+
+        /// <summary>DD-2 (b): a raided depot that already has a defence near it, and the HQ with its own, are still held by the cap: nothing is ordered, both notes say "value_cap_skipped".</summary>
+        [Test]
+        public void DD2_DefendedRaidedDepotIsStillHeldByTheCap()
+        {
+            AiMemory memory = NewMemory();
+            Simulation sim = DdScene(memory, "6.5,4.5", "20.5,4.5", "4.5,23.5");
+            List<AiIntent> intents = Decide(sim, DdHand(true), memory);
+            Assert.That(Builds(intents, "skai.perch_tower"), Is.Empty);
+            foreach (EntityId depot in Depots(sim))
+            {
+                Assert.That(Why(memory, depot), Is.EqualTo("value_cap_skipped"));
+            }
+        }
+
+        /// <summary>DD-3 (c): with the switch off, the set-up of DD-1 orders nothing (the HQ's value cap ends the loop), and the notes are those of today.</summary>
+        [Test]
+        public void DD3_SwitchOffOrdersNothing()
+        {
+            AiMemory memory = NewMemory();
+            Simulation sim = DdScene(memory, "6.5,4.5");
+            List<AiIntent> intents = Decide(sim, DdHand(false), memory);
+            Assert.That(Builds(intents, "skai.perch_tower"), Is.Empty);
+            Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("not_reached_after_value_cap"));
+            Assert.That(Why(memory, Depots(sim)[1]), Is.EqualTo("not_reached_after_value_cap"));
+        }
+
+        /// <summary>DD-4 (d): while the first exempt tower is under construction nothing else is ordered; once it is finished the second unprotected raided depot gets its own.</summary>
+        [Test]
+        public void DD4_OneAtATimeThenTheNextDepot()
+        {
+            AiMemory memory = NewMemory();
+            Simulation sim = DdScene(memory, "6.5,4.5");
+            AiProfile profile = DdHand(true);
+            List<AiIntent> first = Decide(sim, profile, memory);
+            Assert.That(Builds(first, "skai.perch_tower").Count, Is.EqualTo(1));
+            BuildAndStep(sim, first, 0);
+            // Steps until the ordered tower exists (the worker walks to the site first). Unit: ticks.
+            for (int i = 0; i < 1200 && Own(sim, "skai.perch_tower").Count < 2; i++)
+            {
+                sim.Step();
+            }
+            Assert.That(Own(sim, "skai.perch_tower").Count, Is.EqualTo(2), "the exempt tower stands (under construction or finished)");
+            List<AiIntent> second = Decide(sim, profile, memory);
+            Assert.That(Builds(second, "skai.perch_tower"), Is.Empty, "one at a time");
+            Assert.That(Why(memory, Depots(sim)[1]), Is.EqualTo("defence_under_construction"));
+            // Steps until no own tower is under construction (the build time is a few hundred ticks).
+            AiWorldView view = AiWorldView.Build(sim, P0, Array.Empty<int>());
+            for (int i = 0; i < 3000 && view.OwnUnits.Any(u => u.IsStructure && u.IsUnderConstruction && u.Definition.Economy.IsStaticDefence); i++)
+            {
+                sim.Step();
+                view = AiWorldView.Build(sim, P0, Array.Empty<int>());
+            }
+            Assert.That(view.OwnUnits.Any(u => u.IsStructure && u.IsUnderConstruction && u.Definition.Economy.IsStaticDefence), Is.False, "the tower is finished");
+            List<AiIntent> third = Decide(sim, profile, memory);
+            List<string> towers = Builds(third, "skai.perch_tower");
+            Assert.That(towers.Count, Is.EqualTo(1));
+            Assert.That(Why(memory, Depots(sim)[1]), Is.EqualTo("ordered_cap_exempt"));
+            string[] site = towers[0].Split(',');
+            Assert.That(Math.Abs(int.Parse(site[0]) - 4) <= 5 && Math.Abs(int.Parse(site[1]) - 18) <= 5, Is.True, "the site is beside depot B at (4.5, 18.5): " + towers[0]);
+        }
+
+        /// <summary>DD-5 (e): parsing: the key is optional (absent means off), true with use_static_defence false is rejected, false with it off is accepted, and no shipped profile but the two candidates has it.</summary>
+        [Test]
+        public void DD5_Parsing()
+        {
+            Assert.That(AiProfile.FromDataSet(Data, "aggressive_s5").UseRaidedDepotDefence, Is.False);
+            Assert.That(DdHand(true).UseRaidedDepotDefence, Is.True);
+            DataValidationException rejected = Expect.Throws<DataValidationException>(() => Hand("\"use_static_defence\": false", "\"use_static_defence\": false, \"use_raided_depot_defence\": true"));
+            Assert.That(rejected.Message, Does.Contain("use_raided_depot_defence"));
+            Assert.That(Hand("\"use_static_defence\": false", "\"use_static_defence\": false, \"use_raided_depot_defence\": false").UseRaidedDepotDefence, Is.False);
+            foreach (string id in Data.AiProfiles.Keys)
+            {
+                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidedDepotDefence, Is.EqualTo(id == "aggressive_s5_dd" || id == "aggressive_s5_rxdd"), id);
+            }
+        }
+
+        /// <summary>DD-6: aggressive_s5_dd and aggressive_s5_rxdd differ from aggressive_s5 and aggressive_s5_rx only in the id, the missing skirmish_difficulty line and the one key.</summary>
+        [Test]
+        public void DD6_CandidatesDifferOnlyInTheOneKey()
+        {
+            foreach (string[] pair in new[] { new[] { "aggressive_s5", "aggressive_s5_dd" }, new[] { "aggressive_s5_rx", "aggressive_s5_rxdd" } })
+            {
+                // The base profile's data lines, edited the way the candidate is.
+                List<string> baseline = DataLines(pair[0]);
+                baseline.Remove("\"skirmish_difficulty\": \"standard\",");
+                baseline[baseline.IndexOf("\"id\": \"" + pair[0] + "\",")] = "\"id\": \"" + pair[1] + "\",";
+                baseline.Insert(baseline.IndexOf("\"use_static_defence\": true,") + 1, "\"use_raided_depot_defence\": true,");
+                Assert.That(DataLines(pair[1]), Is.EqualTo(baseline), pair[1]);
+            }
         }
     }
 }

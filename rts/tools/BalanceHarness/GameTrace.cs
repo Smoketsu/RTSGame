@@ -102,6 +102,13 @@ namespace Rts.Tools.BalanceHarness
                     continue;
                 }
                 trace.Memory = ai.Memory;
+                foreach (KeyValuePair<EntityId, (int Tick, string Reason, string Step3)> note in ai.Memory.DefenceRefusals)
+                {
+                    if (note.Value.Tick == sim.Clock.Tick && note.Value.Reason == "ordered_cap_exempt")
+                    {
+                        trace.ExemptDefenceOrders++;
+                    }
+                }
                 trace.EconomyCalc = ai.Profile.UseEconomyCalc;
                 trace.ThreatMap = ai.Profile.UseThreatMap;
                 trace.ThreatCellTiles = ai.Profile.ThreatCellTiles;
@@ -241,6 +248,7 @@ namespace Rts.Tools.BalanceHarness
                 _out.Write("  lost=" + trace.TotalLost.Describe() + "\n");
                 _out.Write("  structures ordered=" + trace.TotalOrdered.Describe() + "  placed=" + trace.TotalPlaced.Describe() + "  completed=" + trace.TotalCompleted.Describe() + "\n");
                 _out.Write("  build orders cancelled, whole game=" + trace.TotalCancelled.Describe() + "\n");
+                _out.Write("  rule SD exempt defence orders=" + trace.ExemptDefenceOrders.ToString(CultureInfo.InvariantCulture) + "\n");
                 _out.Write("  structure sites: " + string.Join("; ", trace.Sites) + "\n");
                 _out.Write("  damage dealt to enemy HQ=" + F1(trace.HqDamage) + "\n");
                 _out.Write("  first: worker trained=" + TickText(trace.FirstWorkerTick) + "  structure placed=" + TickText(trace.FirstStructureTick)
@@ -781,6 +789,9 @@ namespace Rts.Tools.BalanceHarness
 
             /// <summary>Build orders cancelled over the whole game, by reason; site_occupied is counted on its own key.</summary>
             public CountMap TotalCancelled { get; } = new CountMap();
+
+            /// <summary>Thinks in which rule SD ordered a defence only because the raided-depot exception (use_raided_depot_defence) lifted the value cap, read from AiMemory.DefenceRefusals ("ordered_cap_exempt"); depot_defence observation. Unit: orders. Range: 0 upward.</summary>
+            public int ExemptDefenceOrders { get; set; }
 
             /// <summary>Structures completed over the whole game.</summary>
             public CountMap TotalCompleted { get; } = new CountMap();

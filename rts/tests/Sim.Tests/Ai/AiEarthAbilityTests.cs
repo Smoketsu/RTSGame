@@ -42,7 +42,7 @@ namespace Rts.Sim.Tests.Ai
         private static DataSet Data => _data ??= TestData.LoadAll();
 
         /// <summary>The seven profiles that carry the earth abilities block (the spec's section 0). Range: profile IDs.</summary>
-        private static readonly string[] CarryingProfiles = { "aggressive_s5", "aggressive_s5_e", "aggressive_s5_kite", "aggressive_s5_mid", "aggressive_s5_s", "aggressive_s5_fp2", "aggressive_s5_rr", "aggressive_s5_rs", "aggressive_s5_rx", "aggressive_s5_rxr" };
+        private static readonly string[] CarryingProfiles = { "aggressive_s5", "aggressive_s5_e", "aggressive_s5_kite", "aggressive_s5_mid", "aggressive_s5_s", "aggressive_s5_fp2", "aggressive_s5_rr", "aggressive_s5_rs", "aggressive_s5_rx", "aggressive_s5_rxr", "aggressive_s5_dd", "aggressive_s5_rxdd" };
 
         /// <summary>Next script sequence number for spawns and orders. Unit: counter. Range: 0 upward.</summary>
         private uint _sequence;
