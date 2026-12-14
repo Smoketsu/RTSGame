@@ -123,8 +123,9 @@ namespace Rts.Ai
 
             /// <summary>
             /// Rule RX rules 2 and 3: orders own workers (no build order, gathering) that stand inside a threat's reach or on a closed field, at most raid_exposure_max_commands_per_think orders. Workers with a damage report newer than the last pass
-            /// go first (ascending ID), then the others (ascending ID). Each takes the candidate with the lowest key (exposed(destination), pathExposed(position, destination), squared distance, kind, index or ID) among: stay (kind 0), each open served field
-            /// below its cap (kind 1), each completed armed own structure or Rooted HQ (kind 2, a standable point at it) and home (kind 3). Stay wins without an order. Updates <paramref name="assigned"/> as EvacuateClosedFields does.
+            /// go first (ascending ID), then the others (ascending ID). "Continue" (the current gather order, no new order) has the key (exposed(centre of the current field), pathExposed(position, that centre)). The other candidates are each open served
+            /// field below its cap except the worker's own (kind 1), each completed armed own structure or Rooted HQ (kind 2, a standable point at it) and home (kind 3); the best of them has the lowest key (exposed(destination), pathExposed(position, destination),
+            /// squared distance, kind, index or ID) and replaces "continue" only when strictly better on the first two parts. Updates <paramref name="assigned"/> as EvacuateClosedFields does.
             /// </summary>
             /// <param name="assigned">Workers on each field by field index; updated for the orders given.</param>
             private void EvacuateExposed(int[] assigned)
@@ -178,21 +179,24 @@ namespace Rts.Ai
                     {
                         return;
                     }
-                    // Destination of the best candidate so far (starts as "stay", the worker's own position). Unit: tiles.
+                    // Centre of the worker's current gather field: where "continue" leads. Unit: tiles.
+                    FixVec2 current = _view.Fields[worker.GatherFieldIndex].Centre;
+                    // Destination of the best other candidate so far (none yet: kind 0). Unit: tiles.
                     FixVec2 bestPoint = worker.Position;
-                    // Kind of the best candidate: 0 stay, 1 field, 2 structure, 3 home. Range: 0 to 3.
+                    // Kind of the best other candidate: 0 none yet, 1 field, 2 structure, 3 home. Range: 0 to 3.
                     int bestKind = 0;
-                    // Field index of the best candidate when its kind is 1, else -1. Range: -1, or 0 to the field count minus 1.
+                    // Field index of the best other candidate when its kind is 1, else -1. Range: -1, or 0 to the field count minus 1.
                     int bestField = -1;
-                    // exposed(destination) of the best candidate. Unit: threats.
-                    int bestExposed = Exposed(worker.Position);
-                    // pathExposed(position, destination) of the best candidate. Unit: threats.
-                    int bestPath = bestExposed;
-                    // Squared distance to the best candidate's destination. Unit: squared tiles.
+                    // exposed(destination) of the best other candidate (above any real count until one is found). Unit: threats.
+                    int bestExposed = int.MaxValue;
+                    // pathExposed(position, destination) of the best other candidate. Unit: threats.
+                    int bestPath = int.MaxValue;
+                    // Squared distance to the best other candidate's destination. Unit: squared tiles.
                     Fix64 bestSquared = Fix64.Zero;
                     foreach (AiFieldView field in _served)
                     {
-                        if (IsExposedField(field) || assigned[field.Index] >= CapOf(field))
+                        // The worker's own field is "continue", not a separate candidate (so the worker is never counted against its own cap).
+                        if (field.Index == worker.GatherFieldIndex || IsExposedField(field) || assigned[field.Index] >= CapOf(field))
                         {
                             continue;
                         }
@@ -201,6 +205,14 @@ namespace Rts.Ai
                     foreach ((FixVec2 point, int kind) in places)
                     {
                         Consider(worker, point, kind, -1, ref bestPoint, ref bestKind, ref bestField, ref bestExposed, ref bestPath, ref bestSquared);
+                    }
+                    // Key of "continue": exposure of the current field's centre, then exposure of the way there. Unit: threats.
+                    int continueExposed = Exposed(current);
+                    int continuePath = PathExposed(worker.Position, current);
+                    // Another candidate replaces "continue" only when strictly better on (exposed, path); distance, kind and index never decide this.
+                    if (bestKind != 0 && !(bestExposed < continueExposed || (bestExposed == continueExposed && bestPath < continuePath)))
+                    {
+                        bestKind = 0;
                     }
                     if (bestKind == 0)
                     {
@@ -231,7 +243,7 @@ namespace Rts.Ai
             /// <param name="kind">Candidate kind: 1 field, 2 structure, 3 home.</param>
             /// <param name="field">Field index for kind 1, else -1.</param>
             /// <param name="bestPoint">Best destination so far; updated. Unit: tiles.</param>
-            /// <param name="bestKind">Best kind so far (0 stay); updated.</param>
+            /// <param name="bestKind">Best kind so far (0 none yet); updated.</param>
             /// <param name="bestField">Best field index so far, or -1; updated.</param>
             /// <param name="bestExposed">exposed(best destination); updated. Unit: threats.</param>
             /// <param name="bestPath">pathExposed(position, best destination); updated. Unit: threats.</param>

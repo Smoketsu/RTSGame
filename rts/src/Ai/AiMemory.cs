@@ -12,6 +12,7 @@
 // ai_economy_calc.md adds EconomyNote (rule ED's explanation record, written once per think only with use_economy_calc; not hashed).
 // ai_threat_map.md S-MAP adds ThreatSightings, ThreatEnemy, ThreatOwn, ThreatColumns, ThreatRows and ThreatTick (the threat map, written only with use_threat_map; none hashed); rules TS and TH read the layers through AiThreatMap.EnemyAt and OwnAt.
 // ai_production_defence.md PD-1 adds DepositLog (rule PC's measured income, only with use_production_capacity); PD-3 adds RaidHits, OwnWorkerPositions and RaidScanTick (rules RS and RW, only with use_raid_workers); revision 2 adds RaidClosedFields, RaidSeenTick, RaidCarriedHits, RaidAnswered and DamageReport.IsArmy (all written only with a raid switch on, except IsArmy; none hashed).
+// skirmish_cpu raid_exposure_2 adds DefenceRefusals (observation only: the reason rule SD gave per drop-off in the last think; written, never read by a decision; not hashed).
 using System.Collections.Generic;
 using Rts.Sim.Core;
 using Rts.Sim.Units;
@@ -217,6 +218,13 @@ namespace Rts.Ai
 
         /// <summary>Rule RX (only with use_raid_exposure): tick of the last exposure evacuation pass, or -1 before the first; only damage reports newer than this count as "hit since the last think". Unit: ticks. Range: -1, or 0 upward. Not hashed.</summary>
         public int ExposureScanTick { get; set; } = -1;
+
+        /// <summary>
+        /// Observation only (skirmish_cpu raid_exposure_2, part B): per own drop-off, the think tick, the reason code of the last rule SD raid step (step 2) at it (for example "defences_at_cap", "value_cap", "tech_missing", "ordered") and, for the Rooted HQ only, the code of
+        /// the unanswered-layer step (step 3; "not_reached" when the think ended earlier, empty for other drop-offs). Written by AiBrain.StaticDefence once per think and read by no decision; the balance harness's raid trace prints it.
+        /// Unit: (ticks, text code, text code). Range: tick 0 upward; one entry per drop-off ID, ascending. Not hashed.
+        /// </summary>
+        public SortedDictionary<EntityId, (int Tick, string Reason, string Step3)> DefenceRefusals { get; } = new SortedDictionary<EntityId, (int Tick, string Reason, string Step3)>();
 
         /// <summary>Revision 2 rule RS (ai_production_defence.md R2.1.1, only with a raid switch): the field indices each active raid has closed, by the raid's drop-off ID; sets only grow while the raid is active. Unit: field indices, 0 to field count - 1. Empty while the switches are off. Not hashed.</summary>
         public SortedDictionary<EntityId, SortedSet<int>> RaidClosedFields { get; } = new SortedDictionary<EntityId, SortedSet<int>>();
