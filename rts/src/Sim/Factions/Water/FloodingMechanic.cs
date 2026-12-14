@@ -423,7 +423,9 @@ namespace Rts.Sim.Factions.Water
                 if (field.Footprint[i])
                 {
                     // Water the footprint pushed off the map (no neighbour could take it).
-                    int lost = FloodRules.Displace(field, i);
+                    int lost = terrain[i].Surface == SurfaceState.Raised
+                        ? FloodRules.RouteRaised(field, i, t => terrain[t].Surface == SurfaceState.Raised)
+                        : FloodRules.Displace(field, i);
                     AddTo(displacedRemoved, team, lost);
                 }
                 else if (field.IsNoFlood(team, i))
@@ -506,7 +508,8 @@ namespace Rts.Sim.Factions.Water
             }
 
             // Step 4: redistribution.
-            FloodRules.Redistribute(field, flood.FlowPassesPerUpdate);
+            terrain.BeginSpills(tick);
+            FloodRules.Redistribute(field, flood.FlowPassesPerUpdate, terrain.RecordSpill);
 
             // Step 5: write back every changed tile, ascending, through the terrain mutator.
             for (int i = 0; i < field.TileCount; i++)
