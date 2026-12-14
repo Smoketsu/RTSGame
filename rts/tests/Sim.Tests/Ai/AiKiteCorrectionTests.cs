@@ -143,7 +143,7 @@ namespace Rts.Sim.Tests.Ai
         public void K1_OldProfilesAreOff()
         {
             // Profiles that carry the P-009 factor: aggressive_s5 and the candidates built from it. Range: shipped profile IDs.
-            HashSet<string> carrying = new HashSet<string> { Baseline, Candidate, "aggressive_s5_e", "aggressive_s5_mid", "aggressive_s5_s", "aggressive_s5_fp2", "aggressive_s5_rr", "aggressive_s5_rs" };
+            HashSet<string> carrying = new HashSet<string> { Baseline, Candidate, "aggressive_s5_e", "aggressive_s5_mid", "aggressive_s5_s", "aggressive_s5_fp2", "aggressive_s5_rr", "aggressive_s5_rs", "aggressive_s5_rx", "aggressive_s5_rxr" };
             // A shipped profile: its ID and parsed JSON tree. Unit: none. Range: each shipped profile once.
             foreach (KeyValuePair<string, JsonValue> pair in Data.AiProfiles)
             {

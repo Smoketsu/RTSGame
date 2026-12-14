@@ -215,6 +215,9 @@ namespace Rts.Ai
         /// <summary>Rule RS (only with use_raid_workers): tick of the last raid scan, or -1 before the first; only damage reports newer than this are new hits. Unit: ticks. Range: -1, or 0 upward.</summary>
         public int RaidScanTick { get; set; } = -1;
 
+        /// <summary>Rule RX (only with use_raid_exposure): tick of the last exposure evacuation pass, or -1 before the first; only damage reports newer than this count as "hit since the last think". Unit: ticks. Range: -1, or 0 upward. Not hashed.</summary>
+        public int ExposureScanTick { get; set; } = -1;
+
         /// <summary>Revision 2 rule RS (ai_production_defence.md R2.1.1, only with a raid switch): the field indices each active raid has closed, by the raid's drop-off ID; sets only grow while the raid is active. Unit: field indices, 0 to field count - 1. Empty while the switches are off. Not hashed.</summary>
         public SortedDictionary<EntityId, SortedSet<int>> RaidClosedFields { get; } = new SortedDictionary<EntityId, SortedSet<int>>();
 

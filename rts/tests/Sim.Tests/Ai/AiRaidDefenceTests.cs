@@ -1282,5 +1282,234 @@ namespace Rts.Sim.Tests.Ai
             }
             return lines;
         }
+
+        // ------------------------------------------------------------------ Rule RX (skirmish_cpu PLAN step 2, raid_exposure)
+
+        /// <summary>The raid profile with exposure-scoped evacuation on (aggressive_s5_pd with use_raid_workers and use_raid_response off and the three optional keys).</summary>
+        /// <param name="margin">Value of raid_exposure_margin_tiles. Unit: tiles. Range: 0 to 20.</param>
+        /// <param name="maxCommands">Value of raid_exposure_max_commands_per_think. Unit: commands. Range: 1 to 50.</param>
+        private static AiProfile RxHand(int margin = 0, int maxCommands = 12)
+        {
+            return Hand("\"use_raid_workers\": true", "\"use_raid_workers\": false, \"use_raid_exposure\": true, \"raid_exposure_margin_tiles\": " + margin + ", \"raid_exposure_max_commands_per_think\": " + maxCommands,
+                "\"use_raid_response\": true", "\"use_raid_response\": false");
+        }
+
+        /// <summary>The Move intents as "worker>x,y" text.</summary>
+        private static List<string> Moves(List<AiIntent> intents)
+        {
+            List<string> found = new List<string>();
+            foreach (AiIntent intent in intents)
+            {
+                if (intent.Kind == AiIntentKind.Move)
+                {
+                    found.Add(intent.Unit.Value + ">" + intent.Point.X.ToString() + "," + intent.Point.Y.ToString());
+                }
+            }
+            return found;
+        }
+
+        /// <summary>The worker orders (Gather and Move) of a think as "worker" IDs, in the order given.</summary>
+        private static List<ulong> Ordered(List<AiIntent> intents)
+        {
+            List<ulong> found = new List<ulong>();
+            foreach (AiIntent intent in intents)
+            {
+                if (intent.Kind == AiIntentKind.Gather || intent.Kind == AiIntentKind.Move)
+                {
+                    found.Add(intent.Unit.Value);
+                }
+            }
+            return found;
+        }
+
+        /// <summary>RX-1 (plan item 2a): two raiders, one that exposes the workers and closes field 6 and one beside the straight way to the nearest open field 7. The workers do not take field 7; they take field 1, the nearest destination out of reach whose way passes one raider only.</summary>
+        [Test]
+        public void RX1_NearestOpenFieldAcrossTheRaidersIsNotTaken()
+        {
+            Simulation sim = RaidScene(500);
+            Spawn(sim, "skai.windrunner", P1, "23.5", "11.5");
+            Spawn(sim, "skai.windrunner", P1, "24.2", "7.5");
+            AiMemory memory = NewMemory();
+            List<AiIntent> intents = Decide(sim, RxHand(), memory);
+            List<string> gathers = Gathers(intents);
+            Assert.That(gathers, Is.Not.Empty, "some worker is exposed and leaves");
+            foreach (string gather in gathers)
+            {
+                Assert.That(gather, Does.EndWith(">1"), gather);
+            }
+        }
+
+        /// <summary>RX-2 (plan item 2b): raiders cover every served field and the home point; the workers' way home passes both raiders. Staying is the least exposed choice, so no worker is sent home.</summary>
+        [Test]
+        public void RX2_HomeThreatenedAndNoFieldOpenSendsNobodyHome()
+        {
+            Simulation sim = RaidScene(500);
+            Spawn(sim, "skai.windrunner", P1, "21", "7");
+            Spawn(sim, "skai.windrunner", P1, "7", "7");
+            AiMemory memory = NewMemory();
+            AiBrain.EconomyProbe? probe = AiBrain.Probe(AiWorldView.Build(sim, P0, memory.KnownFieldRemaining), RxHand(4), SkaiPlan(RxHand(4)), memory);
+            Assert.That(probe!.ServedCaps, Is.EqualTo(new List<int> { 0, 0, 0, 0 }), "no field is open");
+            List<AiIntent> intents = Decide(sim, RxHand(4), NewMemory());
+            Assert.That(Ordered(intents), Is.Empty);
+        }
+
+        /// <summary>RX-3: a worker out of every threat's reach on an open field (7) gets no order although another field of the same depot (6) is closed; the workers on the closed field are ordered.</summary>
+        [Test]
+        public void RX3_SafeWorkerOnAnOpenFieldIsLeftAlone()
+        {
+            Simulation sim = RaidScene(500);
+            for (int i = 0; i < 3; i++)
+            {
+                SpawnGather(sim, "skai.fledgling", P0, (20 + i).ToString() + ".5", "5.5", 7);
+            }
+            for (int i = 0; i < 100; i++)
+            {
+                sim.Step();
+            }
+            Spawn(sim, "skai.windrunner", P1, "21.5", "12.5");
+            AiMemory memory = NewMemory();
+            AiWorldView view = AiWorldView.Build(sim, P0, memory.KnownFieldRemaining);
+            List<AiIntent> intents = Decide(sim, RxHand(), memory);
+            List<ulong> ordered = Ordered(intents);
+            Assert.That(ordered, Is.Not.Empty, "the workers on field 6 are ordered");
+            foreach (AiUnitView unit in view.OwnUnits)
+            {
+                if (unit.IsWorker && unit.GatherFieldIndex == 7)
+                {
+                    Assert.That(ordered, Does.Not.Contain(unit.Id.Value), "worker " + unit.Id.Value + " on open field 7");
+                }
+            }
+        }
+
+        /// <summary>RX-4: with room for one order, the worker with a damage report newer than the last think is ordered, though workers with lower IDs are also exposed.</summary>
+        [Test]
+        public void RX4_HitWorkersGoFirst()
+        {
+            Simulation sim = RaidScene(500);
+            Spawn(sim, "skai.windrunner", P1, "21.5", "12.5");
+            AiMemory memory = NewMemory();
+            List<EntityId> workers = Own(sim, "skai.fledgling");
+            EntityId hit = workers[workers.Count - 1];
+            memory.RecentDamage[hit] = new DamageReport { Tick = sim.Clock.Tick, Position = new FixVec2(Fix64.Parse("21.5"), Fix64.Parse("11.5")) };
+            List<ulong> ordered = Ordered(Decide(sim, RxHand(4, 1), memory));
+            Assert.That(ordered, Is.EqualTo(new List<ulong> { hit.Value }));
+            // The same scene without the report orders the lowest exposed worker instead.
+            Simulation plain = RaidScene(500);
+            Spawn(plain, "skai.windrunner", P1, "21.5", "12.5");
+            List<ulong> first = Ordered(Decide(plain, RxHand(4, 1), NewMemory()));
+            Assert.That(first.Count, Is.EqualTo(1));
+            Assert.That(first[0], Is.Not.EqualTo(hit.Value));
+        }
+
+        /// <summary>RX-5 (plan item 4): an idle worker beside the base is not sent to the nearest field while the way crosses a raider's reach (it stays), and is sent to it when no threat is visible.</summary>
+        [Test]
+        public void RX5_FledWorkerIsNotSentBackAcrossTheRaider()
+        {
+            Simulation sim = RaidScene(500);
+            EntityId idle = Spawn(sim, "skai.fledgling", P0, "12.5", "8.5");
+            Spawn(sim, "skai.windrunner", P1, "7.5", "7");
+            AiMemory memory = NewMemory();
+            AiWorldView view = AiWorldView.Build(sim, P0, memory.KnownFieldRemaining);
+            Assert.That(view.VisibleEnemies.Count, Is.EqualTo(1), "the raider is seen");
+            List<AiIntent> blocked = Decide(sim, RxHand(), memory);
+            Assert.That(Ordered(blocked), Does.Not.Contain(idle.Value), "stays while the way is exposed");
+            // The raider leaves: out of sight, so the way is clear and the worker is sent to a field.
+            SendRaidersAway(sim);
+            for (int i = 0; i < 400; i++)
+            {
+                sim.Step();
+            }
+            Assert.That(AiWorldView.Build(sim, P0, memory.KnownFieldRemaining).VisibleEnemies, Is.Empty);
+            Assert.That(Ordered(Decide(sim, RxHand(), NewMemory())), Does.Contain(idle.Value), "returns to a field");
+        }
+
+        /// <summary>RX-6: no worker gets two orders in one think; a field closes while a raider is seen and reopens with the sighting alone, with no raid memory kept.</summary>
+        [Test]
+        public void RX6_OneOrderPerWorkerAndNoMemory()
+        {
+            Simulation sim = RaidScene(500, 0, 3, 3);
+            AiMemory calm = NewMemory();
+            IReadOnlyList<int> open = Caps(sim, RxHand(4), calm);
+            Assert.That(open[3], Is.GreaterThan(0), "field 7 is open with no raider");
+            Spawn(sim, "skai.windrunner", P1, "21.5", "12.5");
+            AiMemory memory = NewMemory();
+            IReadOnlyList<int> closed = Caps(sim, RxHand(4), memory);
+            Assert.That(closed[2], Is.EqualTo(0), "field 6 closes with the sighting");
+            List<ulong> ordered = Ordered(Decide(sim, RxHand(4), memory));
+            Assert.That(ordered, Is.Not.Empty);
+            Assert.That(new HashSet<ulong>(ordered).Count, Is.EqualTo(ordered.Count), "one order per worker");
+            Assert.That(memory.RaidHits, Is.Empty, "no raid memory");
+            SendRaidersAway(sim);
+            for (int i = 0; i < 400; i++)
+            {
+                sim.Step();
+            }
+            IReadOnlyList<int> reopened = Caps(sim, RxHand(4), memory);
+            Assert.That(reopened[2], Is.GreaterThan(0), "field 6 reopens once the raider is gone");
+        }
+
+        /// <summary>RX-7: parsing: the margin takes 0 to 20, the budget 1 to 50, the keys are optional (absent means off with margin 0 and budget 12) and the switch cannot be combined with use_raid_workers.</summary>
+        [Test]
+        public void RX7_Parsing()
+        {
+            AiProfile baseline = AiProfile.FromDataSet(Data, "aggressive_s5");
+            Assert.That(baseline.UseRaidExposure, Is.False);
+            Assert.That(baseline.RaidExposureMarginTiles, Is.EqualTo(Fix64.Zero));
+            Assert.That(baseline.RaidExposureMaxCommandsPerThink, Is.EqualTo(12));
+            AiProfile edge = RxHand(20, 50);
+            Assert.That(edge.UseRaidExposure && edge.RaidExposureMarginTiles == Fix64.FromInt(20) && edge.RaidExposureMaxCommandsPerThink == 50, Is.True);
+            Assert.That(RxHand(0, 1).RaidExposureMaxCommandsPerThink, Is.EqualTo(1));
+            Assert.That(Expect.Throws<DataValidationException>(() => RxHand(21)).Message, Does.Contain("raid_exposure_margin_tiles"));
+            Assert.That(Expect.Throws<DataValidationException>(() => RxHand(-1)).Message, Does.Contain("raid_exposure_margin_tiles"));
+            Assert.That(Expect.Throws<DataValidationException>(() => RxHand(4, 0)).Message, Does.Contain("raid_exposure_max_commands_per_think"));
+            Assert.That(Expect.Throws<DataValidationException>(() => RxHand(4, 51)).Message, Does.Contain("raid_exposure_max_commands_per_think"));
+            DataValidationException both = Expect.Throws<DataValidationException>(() => Hand("\"use_raid_workers\": true", "\"use_raid_workers\": true, \"use_raid_exposure\": true"));
+            Assert.That(both.Message, Does.Contain("use_raid_exposure"));
+            // Combined with use_raid_response (as the pd text has it) it loads.
+            Assert.That(Hand("\"use_raid_workers\": true", "\"use_raid_workers\": false, \"use_raid_exposure\": true").UseRaidResponse, Is.True);
+        }
+
+        /// <summary>RX-9: aggressive_s5_rx and aggressive_s5_rxr differ from aggressive_s5 only in the id, the missing skirmish_difficulty line, the three exposure keys (and use_raid_response true for rxr); no other shipped profile has the switch.</summary>
+        [Test]
+        public void RX9_CandidatesDifferOnlyInTheExposureKeys()
+        {
+            foreach (string id in new[] { "aggressive_s5_rx", "aggressive_s5_rxr" })
+            {
+                // The baseline's data lines, edited the way the candidate is.
+                List<string> baseline = DataLines("aggressive_s5");
+                baseline.Remove("\"skirmish_difficulty\": \"standard\",");
+                baseline[baseline.IndexOf("\"id\": \"aggressive_s5\",")] = "\"id\": \"" + id + "\",";
+                if (id == "aggressive_s5_rxr")
+                {
+                    baseline[baseline.IndexOf("\"use_raid_response\": false,")] = "\"use_raid_response\": true,";
+                }
+                baseline.InsertRange(baseline.IndexOf("\"raid_hq_cover_margin_tiles\": 2,") + 1, new[] { "\"use_raid_exposure\": true,", "\"raid_exposure_margin_tiles\": 4,", "\"raid_exposure_max_commands_per_think\": 12," });
+                Assert.That(DataLines(id), Is.EqualTo(baseline), id);
+                AiProfile profile = AiProfile.FromDataSet(Data, id);
+                Assert.That(profile.UseRaidExposure && !profile.UseRaidWorkers && profile.UseRaidResponse == (id == "aggressive_s5_rxr"), Is.True, id);
+                Assert.That(profile.RaidExposureMarginTiles, Is.EqualTo(Fix64.FromInt(4)), id);
+                Assert.That(profile.RaidExposureMaxCommandsPerThink, Is.EqualTo(12), id);
+            }
+            foreach (string id in Data.AiProfiles.Keys)
+            {
+                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidExposure, Is.EqualTo(id == "aggressive_s5_rx" || id == "aggressive_s5_rxr"), id);
+            }
+        }
+
+        /// <summary>RX-10: with the switch absent, or false with another margin and budget, the same sighting plays exactly as before: same intents and raid memory.</summary>
+        [Test]
+        public void RX10_SwitchOffIsIdentical()
+        {
+            string[] runs = new string[2];
+            for (int run = 0; run < 2; run++)
+            {
+                Simulation sim = RaidScene(500);
+                Spawn(sim, "skai.windrunner", P1, "21.5", "12.5");
+                AiMemory memory = NewMemory();
+                AiProfile profile = run == 0 ? Hand() : Hand("\"use_raid_workers\": true", "\"use_raid_workers\": true, \"use_raid_exposure\": false, \"raid_exposure_margin_tiles\": 9, \"raid_exposure_max_commands_per_think\": 1");
+                runs[run] = Key(Decide(sim, profile, memory)) + "|" + RaidKey(memory);
+            }
+            Assert.That(runs[1], Is.EqualTo(runs[0]));
+        }
     }
 }

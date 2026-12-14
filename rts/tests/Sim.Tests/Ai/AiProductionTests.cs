@@ -596,7 +596,7 @@ namespace Rts.Sim.Tests.Ai
                 Assert.That(profile.RaidActiveSeconds, Is.EqualTo(Fix64.FromInt(10)), id);
                 Assert.That(profile.RaidFieldRadiusTiles, Is.EqualTo(Fix64.FromInt(8)), id);
                 Assert.That(profile.RaidEvacuateMaxCommandsPerThink, Is.EqualTo(12), id);
-                Assert.That(profile.UseRaidResponse, Is.EqualTo(id == "aggressive_s5_pd"), id);
+                Assert.That(profile.UseRaidResponse, Is.EqualTo(id == "aggressive_s5_pd" || id == "aggressive_s5_rxr"), id);
                 Assert.That(profile.RaidHoldRadiusTiles, Is.EqualTo(Fix64.FromInt(4)), id);
                 Assert.That(profile.RaidHqCoverMarginTiles, Is.EqualTo(Fix64.FromInt(2)), id);
             }
@@ -673,6 +673,19 @@ namespace Rts.Sim.Tests.Ai
         {
             AiProfile profile = AiProfile.Parse(ProfileText("aggressive_s5_rs"), "ai/aggressive_s5_rs.json", Data.Content);
             Assert.That(Trace(profile, profile), Is.EqualTo(Trace(profile, profile)));
+        }
+
+        /// <summary>RX-8: the exposure candidates play the same 4000-tick Skai versus Water game twice with the same commands, draws and final state hash; and aggressive_s5 with the three keys written as off (false, another margin and budget) plays the same game as aggressive_s5 itself.</summary>
+        [Test]
+        public void Rx8_CandidateGameTwiceAndSwitchOffIdentical()
+        {
+            AiProfile rx = AiProfile.Parse(ProfileText("aggressive_s5_rx"), "ai/aggressive_s5_rx.json", Data.Content);
+            Assert.That(Trace(rx, rx), Is.EqualTo(Trace(rx, rx)));
+            AiProfile rxr = AiProfile.Parse(ProfileText("aggressive_s5_rxr"), "ai/aggressive_s5_rxr.json", Data.Content);
+            Assert.That(Trace(rxr, rxr), Is.EqualTo(Trace(rxr, rxr)));
+            AiProfile baseline = AiProfile.Parse(ProfileText("aggressive_s5"), "ai/aggressive_s5.json", Data.Content);
+            AiProfile twin = AiProfile.Parse(ProfileText("aggressive_s5").Replace("\"use_raid_workers\": false,", "\"use_raid_workers\": false, \"use_raid_exposure\": false, \"raid_exposure_margin_tiles\": 9, \"raid_exposure_max_commands_per_think\": 1,"), "ai/aggressive_s5.json", Data.Content);
+            Assert.That(Trace(twin, twin), Is.EqualTo(Trace(baseline, baseline)));
         }
     }
 }
