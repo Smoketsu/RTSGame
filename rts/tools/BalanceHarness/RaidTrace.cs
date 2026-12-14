@@ -1,7 +1,7 @@
 // rts/tools/BalanceHarness/RaidTrace.cs
 // Worker-raid trace of the response mode (plan: rts/docs/reports/skirmish_cpu/PLAN.md step 2, observation only). For a "raid" scenario it records, per wave, when the AI under test (slot 0)
 // first could see raiders near a drop-off, the first hit and every death of a worker (with the worker's order and its last seconds of positions), every order that sends workers elsewhere
-// (with whether the straight line crosses the raiders' weapon reach), when a defender first reached a raider, when gathering recovered, idle worker time and income around the wave. Part B of raid_exposure_2 adds one "defence_refusal" line per own drop-off per think: the reason code rule SD recorded in AiMemory.DefenceRefusals (read only).
+// (with whether the straight line crosses the raiders' weapon reach), when a defender first reached a raider, when gathering recovered, idle worker time and income around the wave. Part B of raid_exposure_2 adds one "defence_refusal" line per own drop-off per think: the reason code rule SD recorded in AiMemory.DefenceRefusals (read only). The depot_defence experiment adds one "army" line per 10 game seconds (own complete army supply), read only.
 // It only reads: events and state after each step, and the commands the AI submits (through <see cref="TracingController"/>, which forwards them unchanged). It never submits, steps or
 // writes to the simulation, so a traced run ends in the same state hash as an untraced one. Harness-only: positions and distances are doubles (tiles) because nothing feeds back into a
 // simulation. Visibility uses the AI's team vision (Simulation.Vision), never omniscient state, except for "raiders at the site" in the defender arrival, which is a fact about the
@@ -318,6 +318,9 @@ namespace Rts.Tools.BalanceHarness
         /// <summary>The own static defences and complete drop-offs as of the last "static_defences" line, as text; a new line is written when it changes.</summary>
         private string _defenceKey = string.Empty;
 
+        /// <summary>Index of the last 10-second bucket for which an "army" line was written (depot_defence observation), so one line is written per 10 game seconds. Unit: buckets of 200 ticks. Range: -1 (none yet), then 0 upward.</summary>
+        private int _armyBucket = -1;
+
         /// <summary>Common deposits of the AI under test as (tick, amount).</summary>
         private readonly List<KeyValuePair<int, int>> _deposits = new List<KeyValuePair<int, int>>();
 
@@ -452,6 +455,20 @@ namespace Rts.Tools.BalanceHarness
                 {
                     dropOffs.Add(Int((int)unit.Id.Value) + ":" + Num(HarnessStats.ToDouble(unit.Position.X)) + ":" + Num(HarnessStats.ToDouble(unit.Position.Y)));
                 }
+            }
+            // Own complete army units' supply now, written as an "army" line once per 10 game seconds (depot_defence: the cost side of a tower). Observation only. Unit: supply. Range: 0 upward.
+            int armySupply = 0;
+            foreach (Unit unit in sim.Units.All)
+            {
+                if (unit.Owner.Value == UnderTestSlot && !unit.IsUnderConstruction && FightSettings.IsArmy(unit.Definition))
+                {
+                    armySupply += unit.Definition.Supply;
+                }
+            }
+            if (sim.Clock.Tick / 200 > _armyBucket)
+            {
+                _armyBucket = sim.Clock.Tick / 200;
+                _refusals.Add("{\"type\":\"army\"," + When(sim.Clock.Tick) + ",\"army_supply\":" + Int(armySupply) + "}");
             }
             // The text of the sets, to detect a change. Range: any text.
             string key = string.Join(",", defences) + "|" + string.Join(",", dropOffs);

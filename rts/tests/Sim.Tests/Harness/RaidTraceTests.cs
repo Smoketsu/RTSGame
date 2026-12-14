@@ -137,13 +137,27 @@ namespace Rts.Sim.Tests.Harness
             Assert.That(lines[0].RequireString("step3"), Is.Not.Null);
             // Codes rule SD and TryBuild may write.
             string[] known = { "no_raid_logged", "no_raid_in_window", "defences_at_cap", "value_cap", "defence_cap_zero", "defence_under_construction", "no_defence_fits", "no_defence_site", "queue_blocked", "tech_missing",
-                "not_reached_after_value_cap", "not_reached_after_build_order", "retry_wait", "no_supply", "budget_share_cap", "money_short", "no_builder", "no_site", "site_unexplored_builder_sent", "ordered", "command_refused" };
+                "not_reached_after_value_cap", "not_reached_after_build_order", "value_cap_skipped", "ordered_cap_exempt", "retry_wait", "no_supply", "budget_share_cap", "money_short", "no_builder", "no_site", "site_unexplored_builder_sent", "ordered", "command_refused" };
             foreach (JsonValue line in lines)
             {
                 Assert.That(known, Does.Contain(line.RequireString("reason")));
                 Assert.That(line.RequireInt("tick", 0, 100000), Is.GreaterThanOrEqualTo(0));
             }
             Assert.That(lines.Select(l => l.RequireString("reason")).Distinct().Count(), Is.GreaterThan(1), "the reason changes once the raid starts");
+        }
+
+        /// <summary>depot_defence observation: the trace holds one "army" line per 10 game seconds with a non-negative army supply, and the file stays one JSON object per line.</summary>
+        [Test]
+        public void ShortRaid_WritesArmyLines()
+        {
+            string folder = ShortRaid(out ResponseTest test);
+            List<JsonValue> lines = Records(Traced(folder, test, out ResponseResult _)).Where(r => r.RequireString("type") == "army").ToList();
+            Assert.That(lines.Count, Is.GreaterThan(2));
+            foreach (JsonValue line in lines)
+            {
+                Assert.That(line.RequireInt("army_supply", 0, 100000), Is.GreaterThanOrEqualTo(0));
+            }
+            Assert.That(lines.Select(l => l.RequireInt("tick", 0, 100000)).Distinct().Count(), Is.EqualTo(lines.Count), "one line per bucket");
         }
     }
 }
