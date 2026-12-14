@@ -1706,6 +1706,10 @@ namespace Rts.Ai
                     }
                 }
                 EvacuateClosedFields(assigned);
+                if (_profile.UseRaidExposure)
+                {
+                    EvacuateExposed(assigned);
+                }
                 foreach (AiUnitView worker in _view.OwnUnits)
                 {
                     if (!worker.IsWorker || worker.GatherState != GatherState.Idle || worker.HasMoveTarget || worker.IsAttackMoving || worker.HasBuildOrder)
@@ -1736,8 +1740,9 @@ namespace Rts.Ai
                             }
                         }
                     }
-                    if (field == null || !Emit(AiIntent.Gather(worker.Id, field.Index)))
+                    if (field == null || PathBlocked(worker.Position, field) || !Emit(AiIntent.Gather(worker.Id, field.Index)))
                     {
+                        // Rule RX: a worker whose way to the field crosses a threat's reach stays where it is this think.
                         continue;
                     }
                     assigned[field.Index]++;
@@ -1790,6 +1795,11 @@ namespace Rts.Ai
                         if (target == null)
                         {
                             return;
+                        }
+                        if (PathBlocked(worker.Position, target))
+                        {
+                            // Rule RX: not across a threat's reach.
+                            continue;
                         }
                         if (Emit(AiIntent.Gather(worker.Id, target.Index)))
                         {

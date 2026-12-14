@@ -1080,6 +1080,15 @@ namespace Rts.Ai
         /// <summary>Rule RS sight warning: tiles added to the enemy's weapon range in the sighting test. Unit: tiles (Fix64). Range: 0 to 20; 0 when the key is absent (unused while the switch is off).</summary>
         public Fix64 RaidSightMarginTiles { get; }
 
+        /// <summary>Rule RX (skirmish_cpu PLAN step 2, exposure-scoped evacuation): a field is closed exactly while an armed enemy army unit the AI can see right now reaches it, and workers inside reach move to the least exposed destination. Excludes use_raid_workers. Unit: boolean. False (key absent) = off.</summary>
+        public bool UseRaidExposure { get; }
+
+        /// <summary>Rule RX: tiles added to a visible enemy's weapon range to get its reach. Unit: tiles (Fix64). Range: 0 to 20; 0 when the key is absent (unused while the switch is off).</summary>
+        public Fix64 RaidExposureMarginTiles { get; }
+
+        /// <summary>Rule RX: most evacuation orders per think. Unit: commands. Range: 1 to 50; 12 when the key is absent (unused while the switch is off).</summary>
+        public int RaidExposureMaxCommandsPerThink { get; }
+
         /// <summary>Package S (ai_threat_map.md section 3): keep the threat map of own and remembered enemy strength; changes no decision by itself. Unit: boolean.</summary>
         public bool UseThreatMap { get; }
 
@@ -1405,6 +1414,13 @@ namespace Rts.Ai
             {
                 throw root.Require("use_raid_sight_warning").Fail("requires use_raid_workers to be true as well");
             }
+            UseRaidExposure = root.TryGetMember("use_raid_exposure", out JsonValue? _) && root.RequireBool("use_raid_exposure");
+            RaidExposureMarginTiles = root.TryGetMember("raid_exposure_margin_tiles", out JsonValue? _) ? root.RequireFix64("raid_exposure_margin_tiles", "0", "20") : Fix64.Zero;
+            RaidExposureMaxCommandsPerThink = root.TryGetMember("raid_exposure_max_commands_per_think", out JsonValue? _) ? root.RequireInt("raid_exposure_max_commands_per_think", 1, 50) : 12;
+            if (UseRaidExposure && UseRaidWorkers)
+            {
+                throw root.Require("use_raid_exposure").Fail("cannot be true together with use_raid_workers (the two rules would move the same workers)");
+            }
             UseThreatMap = root.RequireBool("use_threat_map");
             ThreatCellTiles = root.RequireInt("threat_cell_tiles", 1, 16);
             ThreatSpreadCells = root.RequireInt("threat_spread_cells", 0, 8);
@@ -1585,7 +1601,7 @@ namespace Rts.Ai
                 "use_production_capacity", "income_window_seconds", "production_capacity_target",
                 "use_supply_ahead", "supply_ahead_max_pending", "fight_kite_factor", "use_defence_hold",
                 "use_raid_workers", "raid_active_seconds", "raid_field_radius_tiles", "raid_evacuate_max_commands_per_think",
-                "use_raid_response", "raid_hold_radius_tiles", "raid_hq_cover_margin_tiles", "use_raid_sight_warning", "raid_sight_margin_tiles",
+                "use_raid_response", "raid_hold_radius_tiles", "raid_hq_cover_margin_tiles", "use_raid_sight_warning", "raid_sight_margin_tiles", "use_raid_exposure", "raid_exposure_margin_tiles", "raid_exposure_max_commands_per_think",
                 "use_threat_map", "threat_cell_tiles", "threat_spread_cells", "use_threat_safety", "threat_unsafe_margin", "use_threat_harass",
                 "budget_common_weights", "budget_rare_weights", "budget_opening_production_factor", "budget_threat_defence_factor", "budget_worker_floor",
                 "budget_defence_max_spend_share", "budget_rare_surplus_on", "budget_rare_surplus_off", "budget_rare_surplus_weight_factor", "factions");

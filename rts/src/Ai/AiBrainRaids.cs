@@ -297,6 +297,11 @@ namespace Rts.Ai
             /// <param name="field">Any field.</param>
             private bool IsClosed(AiFieldView field)
             {
+                if (_profile.UseRaidExposure)
+                {
+                    // Rule RX: closed exactly while a visible threat reaches the field's centre in this think.
+                    return IsExposedField(field);
+                }
                 if (!_profile.UseRaidWorkers)
                 {
                     return false;
