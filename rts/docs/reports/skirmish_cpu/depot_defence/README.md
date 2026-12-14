@@ -288,3 +288,84 @@ Build: `dotnet build rts/RtsGame.sln -c Release`: 0 warnings, 0 errors (before a
 `dotnet test` in chunks on commit `f4d0fad` (the code and the profiles, Release, warnings as errors): `FullyQualifiedName~Sim.Tests.Ai` 561 passed (1 h 5 m; the earlier 554 plus DD-1 to DD-7); `FullyQualifiedName!~Sim.Tests.Ai`: Rts.Sim.Tests 1042 passed (42 m), Rts.Replay.Tests 33 passed, Rts.Net.Tests 33 passed: **1669 passed, 0 failed**. After that the harness additions (`RaidTrace.cs`, `GameTrace.cs`, one new test) were made; on the final tree the tests that run the harness trace code were run again: `Sim.Tests.Harness` plus `AiOpeningTests`, `AiThreatMapTests`, `AiMechanicTests`, `AiEconomyCalcTests` and `RecastIntegrationTests` (the files that use `GameTrace` or `RaidTrace`): 271 passed (40 m), 0 failed. The remaining Ai tests were not re-run after the harness edit (they do not read the changed files; see "Not checked").
 
 New tests: DD-1 to DD-6 in `AiRaidDefenceTests`, DD-7 in `AiProductionTests`, `ShortRaid_WritesArmyLines` in `RaidTraceTests`. Edited tests: the profile lists named above and `RX9` (one expectation). No pinned hash was edited.
+
+## Confirmation (second seed set)
+
+Fixed in advance by the coordinator; no code, profile, threshold, seed or arm was changed after seeing results. Two arms only: control `aggressive_s5` and `aggressive_s5_rxdd`, on the branch tree that is code-identical to `main` (`3451bff`).
+
+**Verdict: NOT CONFIRMED.** On Skai the arm passes (6 of 8 on both checks, exactly the bar; income 0.974 and 1.372 of the control's). On Water both checks pass 8 of 8, but the median income in the minute after wave 1 is **0.895** of the control's, below the 0.90 bar by half a point. By the rule as written (both checks on at least 6 of 8 per faction **and** income at least 0.90 after each wave) Water fails, so the gate is not confirmed. The first set passed it with 0.960 on that cell; the control's income on these Water seeds is higher (1165 against 1135).
+
+### Seeds
+Base seed **8836402715593**, `--seeds 8 --seed 8836402715593`, games 0 to 7, `prototype_1v1`. Freshness: the checker of measurement 2, rerun with 7105284639182 added to the spent bases (27,144 numbers from the repository's "seed" lines, plus the three listed and the three never-to-use seeds; 8836402715593 and 3951846027715 are left out of the spent set because only this report's own text names them as candidates). Each used as a base for games 0 to 71 of the four raid scripts and all 16 matchups on two maps, and as a literal. **0 of the 440 derived seeds collide** (416 distinct, as before), and the base is not itself a spent seed, so the second candidate was not needed. The 16 gate seeds and 24 ladder seeds equal the harness records' (checked). Every arm's 8 games per faction have 8 distinct state hashes; distinct at metric level: Skai 6 / 7 and Water 7 / 8 (control / `rxdd`).
+
+### Gate, same commands as measurement 2 (`--seeds 8 --seed 8836402715593 --jobs 3`, then 32 single `--raid-trace` runs on scratch data copies; harness check lines match the seeded runs on all 32 games)
+
+| | Skai: control / `rxdd` | Water: control / `rxdd` |
+|---|---|---|
+| Both checks pass (of 8) | 1 / **6** | 2 / **8** |
+| Loss check alone | 2 / 6 | 7 / 8 |
+| Defence-nearby check alone | 1 / 8 | 2 / 8 |
+| Median worst-wave losses | 4 / 3 | 3 / 1 |
+| Total worker deaths in 8 games | 109 / 41 | 78 / 23 |
+| Paired on worst-wave losses (better / worse / equal) | n/a / 6 / 1 / 1 | n/a / 7 / 0 / 1 |
+| Median idle worker-seconds | 7.7 / 87.8 | 3.2 / 57.6 |
+| Income after wave 1, median (`rxdd` / control) | 965 / 940 (**0.974**) | 1165 / 1042.5 (**0.895**) |
+| Income after wave 2 (30 s window), median | 450 / 617.5 (1.372) | 825 / 865 (1.048) |
+| Own static defences at 330 s, median (sum) | 1 (8) / 2 (17) | 1.5 (12) / 3 (22) |
+| Army supply at 330 s, median (sum) | 3.5 (26) / 7 (87) | 21.5 (155) / 18.5 (158) |
+| Builders killed | 0 / 12 | 2 / 5 |
+| Orders placed with the exemption (games) | 0 / 26 (8) | 0 / 21 (8) |
+| Distinct state hashes | 8 / 8 | 8 / 8 |
+| **Verdict** | control fails; **`rxdd` passes** (6 of 8, income 0.974 and 1.372) | control fails; **`rxdd` fails on income after wave 1 (0.895)**, checks 8 of 8 |
+
+Per game (control / `rxdd`; idle, income and defence columns as in measurement 2):
+
+**Skai** (control / `rxdd`)
+
+| g | Worst-wave losses | Defence nearby | Both checks | Idle worker-s | Income after wave 1 | Income after wave 2 | Defences at 330 s | Army supply at 330 s |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 5 / 1 | no / yes | fail(dl) / pass | 5.0 / 79.5 | 880 / 1455 | 450 / 1025 | 1 / 1 | 5 / 18 |
+| 1 | 4 / 3 | no / yes | fail(dl) / pass | 10.35 / 229.45 | 965 / 875 | 450 / 550 | 1 / 2 | 0 / 4 |
+| 2 | 3 / 1 | yes / yes | pass / pass | 10.9 / 35.2 | 945 / 1120 | 440 / 845 | 1 / 3 | 4 / 17 |
+| 3 | 4 / 3 | no / yes | fail(dl) / pass | 10.35 / 229.45 | 965 / 875 | 450 / 550 | 1 / 2 | 0 / 4 |
+| 4 | 2 / 4 | no / yes | fail(d) / fail(l) | 0.4 / 96.0 | 1055 / 945 | 445 / 685 | 1 / 3 | 3 / 4 |
+| 5 | 5 / 5 | no / yes | fail(dl) / fail(l) | 0.35 / 68.35 | 1060 / 935 | 440 / 450 | 1 / 2 | 4 / 10 |
+| 6 | 6 / 1 | no / yes | fail(dl) / pass | 5.0 / 76.35 | 995 / 1170 | 485 / 1100 | 1 / 2 | 9 / 26 |
+| 7 | 4 / 3 | no / yes | fail(dl) / pass | 10.35 / 255.3 | 965 / 875 | 450 / 425 | 1 / 2 | 1 / 4 |
+
+**Water** (control / `rxdd`)
+
+| g | Worst-wave losses | Defence nearby | Both checks | Idle worker-s | Income after wave 1 | Income after wave 2 | Defences at 330 s | Army supply at 330 s |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 3 / 1 | no / yes | fail(d) / pass | 0.5 / 45.8 | 1195 / 1045 | 805 / 865 | 2 / 3 | 27 / 19 |
+| 1 | 4 / 1 | no / yes | fail(dl) / pass | 8.15 / 89.9 | 895 / 1150 | 830 / 865 | 1 / 2 | 16 / 23 |
+| 2 | 3 / 1 | yes / yes | pass / pass | 11.95 / 29.4 | 985 / 1010 | 450 / 835 | 1 / 3 | 7 / 17 |
+| 3 | 3 / 2 | no / yes | fail(d) / pass | 0.5 / 45.7 | 1225 / 1050 | 875 / 835 | 2 / 2 | 28 / 31 |
+| 4 | 3 / 2 | no / yes | fail(d) / pass | 0.5 / 61.2 | 1215 / 1040 | 820 / 855 | 2 / 3 | 27 / 18 |
+| 5 | 3 / 1 | yes / yes | pass / pass | 11.95 / 61.4 | 985 / 1010 | 450 / 870 | 1 / 3 | 7 / 15 |
+| 6 | 3 / 1 | no / yes | fail(d) / pass | 0.5 / 53.95 | 1195 / 965 | 855 / 870 | 2 / 3 | 24 / 15 |
+| 7 | 2 / 2 | no / yes | fail(d) / pass | 5.8 / 68.85 | 1135 / 1090 | 865 / 870 | 1 / 3 | 19 / 20 |
+
+### Ladder (information, not a gate)
+
+```bash
+dotnet $H2 --data rts/data --ladder --profile-a aggressive_s5 --profile-b aggressive_s5_rxdd --games 12 --maps prototype_1v1 --matchups skai_vs_skai,water_vs_water --seed 8836402715593 --jobs 3 --out $S/c2/ladder
+```
+
+| Cell | Games | `rxdd` wins | Median end tick (seconds) |
+|---|---:|---:|---|
+| Skai mirror | 12 | 7 | 12828.5 (641.4 s) |
+| Water mirror | 12 | 5 | 13426 (671.3 s) |
+| All | 24 | **12** | 13400.5 (670.0 s) |
+
+Harness: `LADDER ... wins=12 fraction=0.500 distinct=24 ... bar=0.650 FAIL`; `EFFECT ... advantage=+0.0 interval=[-20.9,+20.9] p=1.0000 mde=28.6 verdict=NO_MEASURABLE_EFFECT`. **Pooled after the fact** with the first 24 (10 of 24, base 7105284639182): **22 of 48**, two-sided exact binomial p against 0.5 = **0.67**. No measurable effect in ordinary games, as before.
+
+### Full suite, one pass
+
+`dotnet test rts/RtsGame.sln -c Release` on the branch tree (code-identical to `main` at `3451bff`: no difference in `rts/src`, `rts/data`, `rts/tests`, `rts/tools`): Rts.Sim.Tests 1604 passed (1 h 39 m), Rts.Replay.Tests 33 passed, Rts.Net.Tests 33 passed: **1670 passed, 0 failed**, one pass.
+
+### What this changes in the recommendation
+
+The first set's pass is not reproduced under the fixed rule: Skai holds (6 of 8, at the bar), Water misses the income bar after wave 1 by half a point (0.895) although it passes both checks 8 of 8 and lowers deaths from 78 to 23. Over both sets `rxdd` still passes both raid checks in 30 of 32 Skai and Water games against 6 of 32 for the control, and still kills far fewer workers (Skai 36 and 41 against 105 and 109; Water 26 and 23 against 63 and 78), at 4 to 27 times the control's idle worker-seconds and 12 to 13 builders lost per 8 Skai games; the ladder shows no effect. Promotion by the plan's own rule is therefore not supported; whether a half-point income miss in a 30 s-to-60 s median should block it is the coordinator's call, not changed here.
+
+Not checked in this section: a third seed set; the `dd` arm on these seeds; Earth and Fire; the builder-safety question; whether the Water income ratio would move with more seeds (it is a median of 8).
