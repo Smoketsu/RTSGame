@@ -2,7 +2,7 @@
 // Response mode of the balance harness (spec: rts/docs/specs/skirmish_ai_v3.md A.4): plays each scripted-opponent scenario of ai_eval.json (a command script in
 // rts/data/scripts/ai_eval whose slot 1 is a responder profile) with the AI under test in slot 0, records what happened through a read-only observer into a ResponseSeries
 // and hands the series to ResponseChecks. The observer never submits a command and never steps, so the final state hash of an observed run equals the unobserved run's.
-// CLI: --response --profile <id> [--only <script file name>]; prints one RESPONSE line per scenario and RESPONSE_SUMMARY passed=<n> of=<m>; exit 0 all passed, 1 error, 2 any failed.
+// CLI: --response --profile <id> [--only <script file name>] [--raid-trace <out.jsonl>: with --only naming a raid scenario, also writes the worker-raid trace (RaidTrace)]; prints one RESPONSE line per scenario and RESPONSE_SUMMARY passed=<n> of=<m>; exit 0 all passed, 1 error, 2 any failed.
 // Part of Rts.Tools.BalanceHarness. The AI under test replaces the "ai" value of slot 0 in the script; every other slot keeps its script profile.
 using System;
 using System.Collections.Generic;
@@ -117,8 +117,14 @@ namespace Rts.Tools.BalanceHarness
                 {
                     continue;
                 }
-                ResponseResult result = Run(data, options.DataDirectory, test, options.Profile, true);
+                RaidTrace? raidTrace = options.RaidTrace.Length > 0 ? new RaidTrace(options.DataDirectory, test) : null;
+                ResponseResult result = Run(data, options.DataDirectory, test, options.Profile, true, null, raidTrace);
                 output.Write(result.Line() + "\n");
+                if (raidTrace != null)
+                {
+                    File.WriteAllText(options.RaidTrace, raidTrace.ToText(), new System.Text.UTF8Encoding(false));
+                    output.Write("RAID_TRACE " + options.RaidTrace + "\n");
+                }
                 output.Flush();
                 run++;
                 passed += result.Passed ? 1 : 0;
@@ -139,7 +145,8 @@ namespace Rts.Tools.BalanceHarness
         /// <param name="profile">Profile ID of the AI under test (slot 0).</param>
         /// <param name="observe">True to record a series and evaluate the check; false for a plain run (the observer-free reference for the hash comparison).</param>
         /// <param name="matchSeed">Match seed replacing the script's "seed", or null for the script's own (the single-game behaviour). Range: any ulong, or null.</param>
-        public static ResponseResult Run(DataSet data, string dataDirectory, ResponseTest test, string profile, bool observe, ulong? matchSeed = null)
+        /// <param name="raidTrace">Worker-raid trace to fill (needs <paramref name="observe"/>), or null for none. It only reads, so the final hash is the same with or without it.</param>
+        public static ResponseResult Run(DataSet data, string dataDirectory, ResponseTest test, string profile, bool observe, ulong? matchSeed = null, RaidTrace? raidTrace = null)
         {
             // Script file path and parsed script.
             string path = Path.Combine(dataDirectory, ScriptFolder, test.Script);
@@ -168,15 +175,29 @@ namespace Rts.Tools.BalanceHarness
             {
                 controllers.Add(new SkirmishAiController(new PlayerId((byte)pair.Key), AiProfile.FromDataSet(data, pair.Value)));
             }
-            AiHost.StartAll(sim, controllers);
+            // Controllers the host runs: the same, with slot 0 wrapped so the raid trace sees its commands (the wrapper forwards them unchanged).
+            List<IPlayerController> hosted = new List<IPlayerController>(controllers);
+            if (raidTrace != null)
+            {
+                raidTrace.Attach(sim);
+                for (int i = 0; i < hosted.Count; i++)
+                {
+                    if (hosted[i].Player.Value == UnderTestSlot)
+                    {
+                        hosted[i] = new TracingController(hosted[i], raidTrace);
+                    }
+                }
+            }
+            AiHost.StartAll(sim, hosted);
             // Faction of the AI under test and its profile object.
             sim.Players.TryGet(new PlayerId(UnderTestSlot), out Player? self);
             ResponseObserver? observer = observe ? new ResponseObserver(sim, script) : null;
             for (int i = 0; i < script.Ticks; i++)
             {
-                AiHost.ThinkAll(sim, controllers);
+                AiHost.ThinkAll(sim, hosted);
                 sim.Step();
                 observer?.AfterStep(sim);
+                raidTrace?.AfterStep(sim);
                 if (MatchOutcome.Evaluate(sim.Players).IsDecided)
                 {
                     break;

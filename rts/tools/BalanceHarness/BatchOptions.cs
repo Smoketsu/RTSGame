@@ -16,7 +16,7 @@ namespace Rts.Tools.BalanceHarness
         public const string Usage = "usage: Rts.Tools.BalanceHarness --data <data folder> --batch [--ci | --games N] [--jobs J] [--maps a,b] [--matchups x_vs_y,...] "
             + "[--seed S] [--max-game-seconds T] [--verify K] [--out <dir>] [--report-only]"
             + " | --data <data folder> --ladder --profile-a <baseline id> --profile-b <candidate id> [--games N] [--maps a,b] [--matchups x,y] [--jobs J] [--seed S] [--max-game-seconds T] [--out <dir>] [--non-regression | --paired]"
-            + " | --data <data folder> --response --profile <id> [--only <script file name>] [--seeds N [--seed B] [--jobs J] [--out <file>]]"
+            + " | --data <data folder> --response --profile <id> [--only <script file name> [--raid-trace <out.jsonl>]] [--seeds N [--seed B] [--jobs J] [--out <file>]]"
             + " | --data <data folder> --response-guard --from-a <baseline.jsonl> --from-b <candidate.jsonl>"
             + " | --data <data folder> --fights [--fight-settings <fights.json>] [--jobs J] [--seed S] [--only <fight id>] [--out <dir>] [--strict]"
             + " | --data <data folder> --predict-fights [--from <fights.jsonl>] [--fight-settings <fights.json>] [--profile <id>] [--baseline-profile <id>] [--predict-kite-factor <0 to 1>] [--jobs J] [--seed S] [--out <dir>]"
@@ -163,6 +163,9 @@ namespace Rts.Tools.BalanceHarness
         /// <summary>Only scenario script file name from --only (response mode), or empty for every scenario.</summary>
         public string Only { get; private set; } = string.Empty;
 
+        /// <summary>Path from --raid-trace (response mode with --only naming a raid scenario): where to write the worker-raid trace, or empty for none. Range: any writable file path.</summary>
+        public string RaidTrace { get; private set; } = string.Empty;
+
         /// <summary>True when --trace was given: play one game and write its timeline (see <see cref="GameTrace"/>); needs --map and --matchup.</summary>
         public bool Trace { get; private set; }
 
@@ -293,6 +296,7 @@ namespace Rts.Tools.BalanceHarness
                     case "--profile-b":
                     case "--profile":
                     case "--only":
+                    case "--raid-trace":
                     case "--from":
                     case "--seeds":
                     case "--from-a":
@@ -389,6 +393,9 @@ namespace Rts.Tools.BalanceHarness
                     case "--only":
                         options.Only = value;
                         break;
+                    case "--raid-trace":
+                        options.RaidTrace = value;
+                        break;
                     case "--from":
                         options.From = value;
                         break;
@@ -476,6 +483,10 @@ namespace Rts.Tools.BalanceHarness
             if (options.ResponseGuard && (options.FromA.Length == 0 || options.FromB.Length == 0))
             {
                 throw new HarnessException("--response-guard needs --from-a and --from-b. " + Usage);
+            }
+            if (options.RaidTrace.Length > 0 && (!options.Response || options.Only.Length == 0 || options.Seeds != null))
+            {
+                throw new HarnessException("--raid-trace needs --response with --only and no --seeds. " + Usage);
             }
             if (options.Seeds != null && !options.Response)
             {
