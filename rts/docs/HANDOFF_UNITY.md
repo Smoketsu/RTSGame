@@ -170,3 +170,55 @@ Unit models, rigs and art import; Steam transport and lobby; the campaign layer;
 ## Earth and Fire models (14 Dec 2026)
 
 31 static FBX files were added to `rts/src/Game/Assets/Resources/Models` (`earth.*.fbx`, `fire.*.fbx`, including `earth.titan.uprooted` and `fire.caldera.uprooted`) without `.meta` files. `ModelLibrary` picks them up by data ID, so Earth and Fire stop drawing as cubes once Unity has imported them. Steps and checks for the PC session are in `rts/docs/art/models/earth_fire_v2/README.md` ("For the PC session"): import, run RTS > Apply Model Import Settings, review its changes to the existing models, commit the new `.meta` and material files, then check HQ state swap, facing, wall spacing and selection rings in a skirmish. The models have no rig or clips.
+
+## Web build and one-click desktop build (14 Dec 2026)
+
+The developer asked whether the game can be played in a browser instead of downloading the project. Today it cannot: the game runs only in the editor, and a player build needs a manual copy of `rts/data`. This section asks the PC session for (1) a build step that packs the data automatically, which also makes desktop builds one click, and (2) a WebGL build of skirmish against the CPU. Everything here is in `rts/src/Game`, so it is yours. Nothing in `rts/src/Sim`, `rts/src/Ai`, `rts/src/Net` or `rts/src/Replay` should need to change; if something there blocks you, stop and report it instead of editing it.
+
+### What blocks a web build now
+
+| Where | What it does | Why it fails in a browser |
+| --- | --- | --- |
+| `SimulationHost.ReadDataFiles` (`Bootstrap/SimulationHost.cs`, about line 1653) | `Directory.GetFiles` and `File.ReadAllText` over the data folder | A WebGL player has no directory listing and cannot read StreamingAssets with `System.IO` |
+| `SimulationHost.ResolveDataDirectory` (about line 1631) | Returns `streamingAssetsPath + "/data"` in a player | In WebGL that is a URL, not a folder |
+| The command script load (about line 1627) and the mission load (about lines 802 and 823) | `File.ReadAllText(path)` under the data and campaign folders | Same |
+| `MainMenu.StartTutorial` (`Hud/MainMenu.cs`, about line 77) | `Directory.GetFiles(<campaign>/missions, "*.json")` | Same |
+| `ReplayFiles`, `ReplayList` | Read and write `persistentDataPath/replays` | Works in WebGL (a virtual file system kept in the browser), but files are per browser and may not survive a cleared cache |
+
+Checked from the cloud side: no thread, task or timer in `Assets/Scripts`; `Rts.Game.asmdef` references `Rts.Sim`, `Rts.Replay`, `Rts.Ai`, `Rts.Campaign`, UI and the Input System only (no `Rts.Net`, no Steam). The simulation itself has no file, thread or clock access by rule.
+
+### Recommended approach (your call if you see a simpler one)
+
+Pack the data into one generated asset that every platform can load synchronously, so the loader keeps its shape and no code path becomes asynchronous.
+
+1. **Build step.** An editor script implementing `IPreprocessBuildWithReport` (in `Assets/Scripts/Editor`) that reads every `*.json` under `rts/data` and `rts/campaign`, and writes one pack file under `Assets/Resources` (for example `GameData.bytes`, loaded as a `TextAsset`). Each entry is the path relative to its root with `/` separators and the file's exact bytes. Add the generated file and its `.meta` to `.gitignore`, as `StreamingAssets/data` is now, and delete the old manual-copy instruction from `rts/docs/UNITY_SETUP.md`.
+2. **Loader.** In a player (not the editor), `SimulationHost` builds its `List<DataSourceFile>` from the pack instead of the disk, in ordinal path order as now. The command script, the mission files, the mission inputs and the mission list in `MainMenu` read from the same pack. The editor keeps reading `rts/data` directly, so nothing changes for daily work. The Inspector override keeps working on desktop.
+3. **Bytes must be exact.** The content digest is computed from the file text, and every state hash includes it. Do not re-serialise, trim, re-encode or normalise line endings when packing. A length-prefixed binary layout avoids escaping problems; the files contain `//` comment lines, so do not run them through a JSON writer.
+4. **WebGL target.** Add the WebGL build support module, IL2CPP, and start with Managed Stripping Level "Minimal". If a faction mechanic, replay codec or script parser goes missing at run time, it was stripped: fix it with a `link.xml` that preserves `Rts.Sim`, `Rts.Ai`, `Rts.Replay` and `Rts.Campaign`, not by changing those assemblies.
+5. **Funplay.** `com.gamebooom.unity.mcp` is editor-only and must not be in any player build. Check the build report.
+
+### Acceptance checks
+
+1. **Desktop, one click.** With no `StreamingAssets/data` folder present, File > Build produces a Windows player that starts a skirmish. No manual copy.
+2. **Same hashes.** The desktop player and the WebGL player, playing `scripts/economy_smoke.json`, print the same state hash as `dotnet run --project rts/tools/BalanceHarness -- --data rts/data --script rts/data/scripts/economy_smoke.json` on the same commit. Compare with the harness output of that commit, not with a number written in a document: every pinned hash is about to move (P-013 option C, Water dry-ground speed, is being merged).
+3. **Skirmish in the browser.** In Chrome and Firefox: main menu, skirmish setup with each of the four factions against a Standard CPU (`aggressive_s5_rxdd`), play to a result, back to the menu, start a second match. No exception in the browser console.
+4. **Frame rate.** Report the frame rate and the time per simulation step in a late skirmish (both sides near the supply cap) in the browser and on desktop. The simulation uses 64-bit fixed-point maths and the AI thinks on the main thread; nobody has measured either in WebAssembly. If the browser cannot hold the tick rate, report the numbers; do not change the tick rate, the AI think interval or any tuning value to compensate (those are simulation data).
+5. **Input.** Check every binding in the browser and list the ones the browser takes first. Known risks: `Ctrl` + a digit (Chrome switches tabs and a page cannot stop it), `F10` (the game menu key in `GameMenu.cs`), `F8` (fog toggle), `Tab`, `Esc` (also leaves fullscreen), right-click (context menu) and edge scrolling when the pointer leaves the canvas. For each one that is lost, add a second binding in web builds only and list it in your report; do not remove the desktop binding.
+6. **Screen.** The HUD uses a 1920 x 1080 landscape reference. The canvas should scale to the window, with a fullscreen button; check 1366 x 768.
+7. **Missions and replays.** Either the tutorial and the replay list work in the browser, or their menu entries are hidden in web builds and the report says so. Skirmish is the goal; these are optional.
+8. **Size.** Report the compressed download size. `Assets/Resources/Models` is 59 MB of FBX before import and everything under `Resources` ships. If the build is over about 100 MB compressed, say what the largest items are; do not delete or regenerate any model without the developer's say.
+
+### Hosting (the developer decides; do not publish without being asked)
+
+Putting the build on any website makes it public or at least shareable, so where it goes is the developer's decision. For a first test, serve the build folder locally (`python -m http.server` in the output folder, with compression set to Gzip or "Decompression Fallback" on, because a plain file server does not send the Brotli header). Options to offer afterwards: an itch.io page set to restricted or draft, or any static host. GitHub Pages also needs the decompression fallback.
+
+### Not in scope
+
+- Multiplayer in the browser. The network layer is lockstep over Steam (`rts/src/Net`), which a browser cannot use; the web build is single-player.
+- Any change to simulation, AI, tuning or data files to make the web build faster.
+- Mobile browsers and touch input.
+- An automatic build in CI.
+
+### When you finish
+
+Report: the files you changed, the two hashes from check 2 beside the harness hash, the numbers from checks 4 and 8, the lost bindings from check 5 and what replaced them, what you hid, and what you did not check. Update `rts/docs/UNITY_SETUP.md` (the data paragraph and the "Desktop players only" sentence) and `rts/docs/CHANGELOG.md` in the same commit.
