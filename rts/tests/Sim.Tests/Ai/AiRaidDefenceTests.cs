@@ -1826,7 +1826,7 @@ namespace Rts.Sim.Tests.Ai
             }
         }
 
-        /// <summary>DD-6: aggressive_s5_dd and aggressive_s5_rxdd differ from aggressive_s5 and aggressive_s5_rx only in the id, the missing skirmish_difficulty line and the one key.</summary>
+        /// <summary>DD-6: aggressive_s5_dd and aggressive_s5_rxdd differ from aggressive_s5 and aggressive_s5_rx only in the id, the skirmish_difficulty line (absent in aggressive_s5_dd, present in aggressive_s5_rxdd, the Standard profile) and the one key.</summary>
         [Test]
         public void DD6_CandidatesDifferOnlyInTheOneKey()
         {
@@ -1837,6 +1837,11 @@ namespace Rts.Sim.Tests.Ai
                 baseline.Remove("\"skirmish_difficulty\": \"standard\",");
                 baseline[baseline.IndexOf("\"id\": \"" + pair[0] + "\",")] = "\"id\": \"" + pair[1] + "\",";
                 baseline.Insert(baseline.IndexOf("\"use_static_defence\": true,") + 1, "\"use_raided_depot_defence\": true,");
+                if (pair[1] == "aggressive_s5_rxdd")
+                {
+                    // The Standard difficulty line moved to aggressive_s5_rxdd (14 Dec 2026), directly after its id line.
+                    baseline.Insert(baseline.IndexOf("\"id\": \"" + pair[1] + "\",") + 1, "\"skirmish_difficulty\": \"standard\",");
+                }
                 Assert.That(DataLines(pair[1]), Is.EqualTo(baseline), pair[1]);
             }
         }

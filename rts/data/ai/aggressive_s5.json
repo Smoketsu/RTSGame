@@ -4,8 +4,6 @@
   "$doc": "Package AI-E profile (aggressive_s4r plus the saturation economy of field_saturation.md E1 and E2); the AI-P switches (P1, P2) are off since 19 Nov 2026 after the AI-P gate failed, see docs/reports/ai_p/README.md. Every number is a placeholder. Research (use_research) is switched on here since 22 Nov 2026 by the developer's decision (research is on in the main AI); no other profile changed.",
   // Stable profile ID, equal to the file name. Unit: text ID. Range: lower-case letters, digits and underscores. Source: docs/decisions/ADR-003-entity-ids.md.
   "id": "aggressive_s5",
-  // Public skirmish difficulty this profile is offered as in the menu; profiles without the key are hidden test or candidate profiles. Unit: text ID. Range: "standard" (the only level so far). Source: docs/reports/skirmish_cpu/PLAN.md step 1.
-  "skirmish_difficulty": "standard",
   // Time between AI decisions. Unit: seconds. Range: 0.1 to 5. Source: Technical planning / AI (skirmish AI); placeholder.
   "think_interval_seconds": 0.5,
   // Most commands one decision may submit; later intents are dropped. Unit: commands. Range: 1 to 200. Source: placeholder.

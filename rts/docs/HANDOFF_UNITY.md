@@ -164,6 +164,7 @@ Unit models, rigs and art import; Steam transport and lobby; the campaign layer;
 
 - A new skirmish shows `aggressive_s5` on every CPU slot for all four factions; cycling a slot's faction away and back, changing the map, and switching a slot from Human to CPU all keep `aggressive_s5`.
 - The profile ID that reaches `SimulationHost` (the `aiSlots` entry) is `aggressive_s5`, not only the label.
+- Since 14 Dec 2026 the Standard profile is `aggressive_s5_rxdd`, not `aggressive_s5` (the `skirmish_difficulty` line moved, developer's decision). The two checks above now expect `aggressive_s5_rxdd` on every CPU slot and in the `aiSlots` entry; no Unity code change is needed because `SkirmishSetup.FirstProfile` reads the key.
 - Left for the PC session: hide profiles without `skirmish_difficulty` from the profile button unless a developer control is held, show "Standard" beside the ID, and write the difficulty and profile ID to the match log.
 
 ## Earth and Fire models (14 Dec 2026)

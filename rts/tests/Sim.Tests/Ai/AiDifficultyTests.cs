@@ -16,7 +16,7 @@ namespace Rts.Sim.Tests.Ai
     public class AiDifficultyTests
     {
         /// <summary>The profile shipped as the Standard difficulty. Range: a shipped profile ID.</summary>
-        private const string StandardProfile = "aggressive_s5";
+        private const string StandardProfile = "aggressive_s5_rxdd";
 
         /// <summary>The shipped data, loaded once.</summary>
         private static DataSet? _data;
