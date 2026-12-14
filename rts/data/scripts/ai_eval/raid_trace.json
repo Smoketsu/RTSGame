@@ -1,0 +1,13 @@
+// rts/data/scripts/ai_eval/raid_trace.json: tuning of the worker-raid trace of the balance harness response mode (--response --raid-trace). Part of rts/data/scripts/ai_eval; read only by rts/tools/BalanceHarness (RaidTrace); the simulation and the AI never read it, and the trace only observes (it changes no game state and no result).
+{
+  "$schema_version": 1,
+  "$doc": "Worker-raid trace settings. Plan: rts/docs/reports/skirmish_cpu/PLAN.md step 2.",
+  // Time between two position samples of each own worker (the short path kept for each worker death). Unit: seconds. Range: 0.05 to 10 (a whole number of ticks). Source: skirmish_cpu PLAN.md step 2, item 1.
+  "position_sample_seconds": 0.5,
+  // How far back from a worker death the position trace reaches. Unit: seconds. Range: 0.5 to 60. Source: skirmish_cpu PLAN.md step 2, item 1.
+  "lookback_seconds": 5,
+  // Share of the pre-wave gathering worker count at which workers count as back to gathering. Unit: fraction. Range: 0.1 to 1. Source: skirmish_cpu PLAN.md step 2, item 1.
+  "recovery_fraction": 0.9,
+  // Length of the three consecutive income windows around a wave: the one before it, the one starting at the wave and the one after that. Unit: seconds. Range: 1 to 600. Source: skirmish_cpu PLAN.md step 2, item 1.
+  "income_window_seconds": 60
+}
