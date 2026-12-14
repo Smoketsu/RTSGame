@@ -137,7 +137,7 @@ namespace Rts.Sim.Tests.Harness
             Assert.That(lines[0].RequireString("step3"), Is.Not.Null);
             // Codes rule SD and TryBuild may write.
             string[] known = { "no_raid_logged", "no_raid_in_window", "defences_at_cap", "value_cap", "defence_cap_zero", "defence_under_construction", "no_defence_fits", "no_defence_site", "queue_blocked", "tech_missing",
-                "not_reached_after_value_cap", "not_reached_after_build_order", "value_cap_skipped", "ordered_cap_exempt", "retry_wait", "no_supply", "budget_share_cap", "money_short", "no_builder", "no_site", "site_unexplored_builder_sent", "ordered", "command_refused" };
+                "not_reached_after_value_cap", "not_reached_after_build_order", "value_cap_skipped", "builder_exposed", "ordered_cap_exempt", "retry_wait", "no_supply", "budget_share_cap", "money_short", "no_builder", "no_site", "site_unexplored_builder_sent", "ordered", "command_refused" };
             foreach (JsonValue line in lines)
             {
                 Assert.That(known, Does.Contain(line.RequireString("reason")));

@@ -707,5 +707,19 @@ namespace Rts.Sim.Tests.Ai
             AiProfile twin = AiProfile.Parse(ProfileText("aggressive_s5").Replace("\"use_static_defence\": true,", "\"use_static_defence\": true, \"use_raided_depot_defence\": false,"), "ai/aggressive_s5.json", Data.Content);
             Assert.That(Trace(twin, twin), Is.EqualTo(played));
         }
+
+        /// <summary>BS-7: aggressive_s5_rxdb plays the same 4000-tick game twice with the same hash; aggressive_s5 with use_builder_safety written false still ends in the pinned hash; so does aggressive_s5_rxdd with the key written false, as it did before the change.</summary>
+        [Test]
+        public void Bs7_CandidateGameTwiceAndSwitchOffIdentical()
+        {
+            AiProfile candidate = AiProfile.Parse(ProfileText("aggressive_s5_rxdb"), "ai/aggressive_s5_rxdb.json", Data.Content);
+            Assert.That(Trace(candidate, candidate), Is.EqualTo(Trace(candidate, candidate)));
+            AiProfile twin = AiProfile.Parse(ProfileText("aggressive_s5").Replace("\"use_static_defence\": true,", "\"use_static_defence\": true, \"use_builder_safety\": false,"), "ai/aggressive_s5.json", Data.Content);
+            Assert.That(Trace(twin, twin), Does.EndWith("|hash " + PinnedS5Hash));
+            // The rxdd profile with the key written off plays exactly the game rxdb's file would without it.
+            AiProfile rxdd = AiProfile.Parse(ProfileText("aggressive_s5_rxdd"), "ai/aggressive_s5_rxdd.json", Data.Content);
+            AiProfile rxddTwin = AiProfile.Parse(ProfileText("aggressive_s5_rxdb").Replace("\"use_builder_safety\": true,", "\"use_builder_safety\": false,").Replace("aggressive_s5_rxdb", "aggressive_s5_rxdd"), "ai/aggressive_s5_rxdd.json", Data.Content);
+            Assert.That(Trace(rxddTwin, rxddTwin), Is.EqualTo(Trace(rxdd, rxdd)));
+        }
     }
 }

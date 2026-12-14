@@ -1981,6 +1981,8 @@ namespace Rts.Ai
                 {
                     return Refuse("no_builder");
                 }
+                // True when this structure already has a retry-timer entry, and its value (builder safety restores it on a refusal). Unit: boolean, ticks. Range: false/true, 0 upward.
+                bool hadAttempt = _memory.LastBuildAttemptTick.TryGetValue(definition.Id, out int previousAttempt);
                 if (!moneyShort)
                 {
                     _memory.LastBuildAttemptTick[definition.Id] = _view.Tick;
@@ -2006,6 +2008,19 @@ namespace Rts.Ai
                 }
                 // Worker that places the structure: the nearest free one to the site, never null here.
                 AiUnitView builder = PickBuilder(_view.CentreOf(x, y))!;
+                if (_profile.UseBuilderSafety && (Exposed(_view.CentreOf(x, y)) > 0 || PathExposed(builder.Position, _view.CentreOf(x, y)) > 0))
+                {
+                    // A visible armed enemy reaches the site or the builder's way to it: send nobody. The retry timer is put back as it was, so the next think may try again (as after no_builder).
+                    if (hadAttempt)
+                    {
+                        _memory.LastBuildAttemptTick[definition.Id] = previousAttempt;
+                    }
+                    else
+                    {
+                        _memory.LastBuildAttemptTick.Remove(definition.Id);
+                    }
+                    return Refuse("builder_exposed");
+                }
                 if (!_view.IsExplored(x, y))
                 {
                     // The simulation refuses sites the team never saw (site_unexplored): walk there first; the next attempt builds.
