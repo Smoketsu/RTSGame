@@ -517,6 +517,22 @@ namespace Rts.Game.Bootstrap
             return TryGetViewRoot(id, out transform);
         }
 
+        /// <summary>Interpolated footprint centre and visible model height for battlefield labels.</summary>
+        internal bool TryGetLabelPose(EntityId id, out Vector3 foot, out Vector3 top)
+        {
+            foot = top = Vector3.zero;
+            if (!_views.TryGetValue(id, out UnitView view) || !view.Visible || view.Transform == null) return false;
+            foot = top = view.Transform.position;
+            foot.y -= view.Height;
+            top.y += view.Size * .5f;
+            foreach (Renderer renderer in view.Renderers)
+            {
+                if (renderer != null && renderer.enabled && renderer.gameObject != view.Disc)
+                    top.y = Mathf.Max(top.y, renderer.bounds.max.y);
+            }
+            return true;
+        }
+
         /// <summary>Shows or hides every renderer of a unit (model or cube, and its owner disc). Used by fog of war.</summary>
         /// <param name="id">The simulation unit.</param>
         /// <param name="visible">True to draw the unit.</param>

@@ -71,6 +71,8 @@ namespace Rts.Game.Hud
             _root.rectTransform.anchoredPosition = new Vector2(-22, bottom);
         }
 
+        internal void AboveGroups(bool visible) => _bottom = visible ? 322 : 257;
+
         internal void Focus(HudHint source)
         {
             if (source != Source) _opened = Time.unscaledTime;

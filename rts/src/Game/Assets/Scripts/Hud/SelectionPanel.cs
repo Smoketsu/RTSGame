@@ -111,8 +111,15 @@ namespace Rts.Game.Hud
         private SelectionController _selection;
 
         /// <summary>Builds the panel background, the single-unit widgets and the overflow label.</summary>
+        private ControlGroupStrip _groups;
+        private Image _summary, _summaryFill;
+        private Text _size, _condition, _critical;
+        private int _lastSize = -1, _lastPercent = -1, _lastCritical = -1;
+
         private void Awake()
         {
+            BattlefieldOverlay.Create(transform);
+            _groups = new ControlGroupStrip(transform);
             _panel = HudBuild.Image(transform, "Selection Panel", new Vector2(0.5f, 0f), new Vector2(-32f, 19f), new Vector2(panelWidth, Mathf.Max(212f, panelHeight)), HudBuild.PanelColor);
             // The panel blocks clicks so they do not select or order through it.
             _panel.raycastTarget = true;
@@ -143,6 +150,13 @@ namespace Rts.Game.Hud
                 _stats[i] = MenuArt.Label(_attributes.transform, "", x + 31, 2, i == 1 ? 75 : i == 2 ? 44 : 34, 38, 16, MenuArt.Light);
                 _stats[i].resizeTextMinSize = 11;
             }
+            _summary = MenuArt.Box(panel, 16, 105, 748, 80, MenuArt.Ink);
+            Transform strip = _summary.transform;
+            _size = MenuArt.Label(strip, "", 16, 7, 200, 40, 23, MenuArt.Light);
+            _condition = MenuArt.Label(strip, "", 223, 7, 282, 40, 19, MenuArt.Mint, TextAnchor.MiddleCenter);
+            _critical = MenuArt.Label(strip, "", 512, 7, 218, 40, 19, MenuArt.Soft, TextAnchor.MiddleRight);
+            MenuArt.Box(strip, 16, 53, 716, 9, MenuArt.Tile);
+            _summaryFill = MenuArt.Box(strip, 16, 53, 716, 9, MenuArt.Mint);
             _overflow = HudBuild.Text(panel, "Overflow", new Vector2(1f, 0f), new Vector2(-12f, 8f), new Vector2(120f, 28f), 20, TextAnchor.LowerRight);
             _panel.gameObject.SetActive(false);
         }
@@ -158,6 +172,8 @@ namespace Rts.Game.Hud
             {
                 _selection = FindAnyObjectByType<SelectionController>();
             }
+            bool hasGroups = _groups.Refresh(_commands, _selection);
+            _guide.AboveGroups(hasGroups);
             // Keep the display order while the same living units remain selected.
             int count = 0;
             bool changed = false;
@@ -347,6 +363,10 @@ namespace Rts.Game.Hud
             // Icons that fit in the panel. Unit: icons.
             int capacity = iconsPerRow * iconRows;
             int shown = Mathf.Min(count, capacity);
+            bool summary = count > 1 && count <= iconsPerRow && panelWidth >= 780;
+            _summary.gameObject.SetActive(summary);
+            float available = 0, capacityHp = 0;
+            int critical = 0;
             for (int i = 0; i < shown; i++)
             {
                 Icon icon = i < _icons.Count ? _icons[i] : CreateIcon(i);
@@ -354,7 +374,27 @@ namespace Rts.Game.Hud
                 icon.Background.gameObject.SetActive(true);
                 RosterArt.Bind(icon.Art, unit.Definition.Id);
                 if (icon.Hint.Active) _guide.Selected(_commands.Host.Match, unit);
-                SetFill(icon.HealthFill, IconSize - 8f, HealthFraction(unit));
+                float hp = HealthFraction(unit);
+                SetFill(icon.HealthFill, IconSize - 8f, hp);
+                icon.HealthFill.GetComponent<Image>().color = hp <= .25f ? MenuArt.Coral : hp <= .5f ? MenuArt.Gold : healthColor;
+                if (!summary) continue;
+                if (hp <= .25f) critical++;
+                available += unit.Health.ToFloatForPresentation();
+                capacityHp += unit.Definition.MaxHealth.ToFloatForPresentation();
+            }
+            if (summary)
+            {
+                float fraction = capacityHp > 0 ? Mathf.Clamp01(available / capacityHp) : 0;
+                int percent = Mathf.RoundToInt(fraction * 100);
+                if (_lastSize != count) _size.text = count + " selected";
+                if (_lastPercent != percent) _condition.text = "Group health   " + percent + "%";
+                if (_lastCritical != critical) _critical.text = critical == 0 ? "No critical units" : critical + " at 25% HP or less";
+                _critical.color = critical == 0 ? MenuArt.Soft : MenuArt.Coral;
+                _condition.color = _summaryFill.color = fraction <= .25f ? MenuArt.Coral : fraction <= .5f ? MenuArt.Gold : MenuArt.Mint;
+                SetFill(_summaryFill.rectTransform, 716, fraction);
+                _lastSize = count;
+                _lastPercent = percent;
+                _lastCritical = critical;
             }
             for (int i = shown; i < _icons.Count; i++)
             {

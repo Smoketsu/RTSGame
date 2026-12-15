@@ -1,0 +1,176 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Rts.Game.Hud
+{
+    internal enum FieldOrder { Move, Rally, Gather, AttackMove, Attack, Cast }
+
+    /// <summary>All coordinates are in reference canvas units, with the origin at bottom left.</summary>
+    internal sealed class BattlefieldInk
+    {
+        private static readonly Color32 Dark = new Color32(5, 14, 27, 229);
+        private static readonly Color32 Mint = new Color32(96, 255, 207, 255);
+        private static readonly Color32 Gold = new Color32(255, 216, 94, 255);
+        private static readonly Color32 Red = new Color32(255, 98, 77, 255);
+        private static readonly Color32 Ice = new Color32(139, 203, 255, 255);
+        private static readonly Color32 White = new Color32(255, 252, 217, 255);
+        private static readonly Vector2[] Circle = MakeCircle();
+        private readonly Rect[] _taken = new Rect[384];
+        private int _used;
+        private VertexHelper _v;
+
+        private static Vector2[] MakeCircle()
+        {
+            var table = new Vector2[49];
+            for (int i = 0; i <= 48; i++)
+            {
+                float a = i * Mathf.PI / 24f;
+                table[i] = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+            }
+            return table;
+        }
+
+        internal void Begin(VertexHelper vertices)
+        {
+            vertices.Clear();
+            _v = vertices;
+            _used = 0;
+        }
+
+        // Preserve room for one order marker and the aim reticle below uGUI's 65k vertex limit.
+        internal bool Full => _v.currentVertCount > 62600 || _used == _taken.Length;
+
+        private void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color32 color)
+        {
+            int n = _v.currentVertCount;
+            _v.AddVert(a, color, Vector2.zero);
+            _v.AddVert(b, color, Vector2.zero);
+            _v.AddVert(c, color, Vector2.zero);
+            _v.AddVert(d, color, Vector2.zero);
+            _v.AddTriangle(n, n + 1, n + 2);
+            _v.AddTriangle(n, n + 2, n + 3);
+        }
+
+        private void Box(float x, float y, float w, float h, Color32 color)
+        {
+            if (w <= 0) return;
+            Quad(new Vector2(x,y), new Vector2(x,y+h), new Vector2(x+w,y+h), new Vector2(x+w,y), color);
+        }
+
+        private void Diamond(Vector2 p, float r, Color32 color)
+        {
+            Quad(p + new Vector2(-r,0), p + new Vector2(0,r), p + new Vector2(r,0), p + new Vector2(0,-r), color);
+        }
+
+        private void Stroke(Vector2 a, Vector2 b, float width, Color32 color)
+        {
+            Vector2 d = (b-a).normalized;
+            Vector2 side = new Vector2(-d.y, d.x) * (.5f * width);
+            Quad(a-side, a+side, b+side, b-side, color);
+        }
+
+        // The far arc is quieter, keeping the unit's feet and owner colour visible.
+        private void Arc(Vector2 p, float r, float ratio, float width, int step, Color32 tone)
+        {
+            for (int i = 0; i < 48; i += step)
+            {
+                Vector2 a = Circle[i], b = Circle[i+step];
+                a.y *= ratio;
+                b.y *= ratio;
+                Color32 tint = tone;
+                if (i < 24) tint.a = (byte)(tone.a * .52f);
+                Quad(p + a * (r-width), p + a*r, p + b*r, p + b*(r-width), tint);
+            }
+        }
+
+        internal void Ring(Vector2 p, float r, float ratio, Color32 accent, bool compact)
+        {
+            int step = compact ? 4 : r < 30 ? 2 : 1;
+            Arc(p, r+1.5f, ratio, 5f, step, Dark);
+            Arc(p, r, ratio, 2.3f, step, accent);
+            if (compact) return;
+            Vector2 front = p - new Vector2(0, (r-1)*ratio);
+            Diamond(front, 7, Dark);
+            Diamond(front, 4.7f, White);
+        }
+
+        internal void Health(Vector2 top, float diameter, float hp, float shield, bool ally, bool selected)
+        {
+            float w = Mathf.Round(Mathf.Clamp(diameter * .65f, 38, 88));
+            float x = Mathf.Round(top.x - w * .5f);
+            float y = Mathf.Round(top.y);
+            float h = shield >= 0 ? 16 : 12;
+            // Three lanes maximum. Keep the bar near its owner when the formation is packed.
+            for (int lane = 0; lane < 3; lane++)
+            {
+                Rect candidate = new Rect(x-12, y-2, w+16, h+2);
+                bool conflict = false;
+                for (int i = 0; i < _used; i++)
+                    if (_taken[i].Overlaps(candidate)) { conflict = true; break; }
+                if (!conflict) { _taken[_used++] = candidate; break; }
+                if (lane == 2) return;
+                y += 17;
+            }
+            Box(x-2, y, w+4, h, Dark);
+            Box(x, y+3, w, 6, new Color32(55,64,77,255));
+            Color32 fill = hp <= .25f ? Red : hp <= .5f ? Gold : Mint;
+            Box(x, y+3, w * Mathf.Clamp01(hp), 6, fill);
+            for (int i = 1; i < 4; i++) Box(x + Mathf.Round(w*i*.25f), y+3, 1, 6, Dark);
+            if (shield >= 0) Box(x, y+11, w * Mathf.Clamp01(shield), 3, Ice);
+            if (!ally)
+            {
+                Diamond(new Vector2(x-6, y+6), 8, Dark);
+                Diamond(new Vector2(x-6, y+6), 5.6f, Red);
+            }
+            else
+            {
+                Box(x-7, y, 6, 12, Dark);
+                Box(x-5, y+2, 3, 8, selected ? White : Ice);
+            }
+        }
+
+        internal void Marker(Vector2 p, FieldOrder order, float age, bool reduced, bool cooling = false)
+        {
+            bool attack = order == FieldOrder.Attack || order == FieldOrder.AttackMove;
+            Color32 color = cooling ? Gold : attack ? Red : order == FieldOrder.Cast ? Ice :
+                order == FieldOrder.Move ? Mint : Gold;
+            float grow = reduced ? 0 : 7 * (1 - Mathf.Clamp01(age * 3));
+            for (int pass = 0; pass < 2; pass++)
+            {
+                Color32 tone = pass == 0 ? Dark : color;
+                tone.a = (byte)(tone.a * Mathf.Clamp01((1-age)*4));
+                float width = pass == 0 ? 7 : 3.5f;
+                if (order == FieldOrder.Rally)
+                {
+                    Stroke(p, p+new Vector2(0,36), width, tone);
+                    Stroke(p+new Vector2(0,34), p+new Vector2(20,28), width, tone);
+                    Stroke(p+new Vector2(20,28), p+new Vector2(0,21), width, tone);
+                }
+                else if (order == FieldOrder.Gather)
+                {
+                    for (int i=0; i<48; i+=12)
+                        Stroke(p+Circle[i]*(15+grow), p+Circle[i+12]*(15+grow), width, tone);
+                }
+                else
+                {
+                    for (int i=0; i<48; i+=12)
+                    {
+                        Vector2 d = Circle[i], side = Circle[i+12];
+                        Vector2 a = p + d * (9+grow);
+                        Vector2 b = p + d * (18+grow);
+                        if (order == FieldOrder.Cast || order == FieldOrder.Attack)
+                            Stroke(a, b+d*5, width, tone);
+                        else
+                        {
+                            Stroke(b+side*8, a, width, tone);
+                            Stroke(b-side*8, a, width, tone);
+                        }
+                    }
+                }
+                if (attack || order == FieldOrder.Cast)
+                    Arc(p, 16+grow+width*.5f, 1, width, 2, tone);
+                Diamond(p, pass == 0 ? 5.5f : 3, tone);
+            }
+        }
+    }
+}
