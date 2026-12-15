@@ -1,0 +1,9 @@
+arm,faction,cross_games,decided,wins,win_percent,wilson_low,wilson_high,median_seconds
+control,earth,72,72,30,41.7,31.0,53.2,582.9
+control,fire,72,72,25,34.7,24.8,46.2,582.4
+control,skai,72,72,69,95.8,88.5,98.6,584.1
+control,water,72,72,20,27.8,18.8,39.0,596.3
+timing,earth,72,72,26,36.1,26.0,47.6,608.2
+timing,fire,72,72,35,48.6,37.4,59.9,635.1
+timing,skai,72,72,67,93.1,84.8,97.0,658.1
+timing,water,72,72,16,22.2,14.2,33.1,658.5

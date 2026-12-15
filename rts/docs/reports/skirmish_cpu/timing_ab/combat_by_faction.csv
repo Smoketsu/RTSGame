@@ -1,0 +1,9 @@
+arm,faction,seat_games,worker_losses,army_value_lost,army_value_killed_in_cross_games,first_army_kill_median_s,ranged_shots_by_faction_units,dead_target_shots
+control,earth,96,1609,818765,593335,204.7,128024,2899
+control,fire,96,1438,801755,611735,188.8,133487,3380
+control,skai,96,617,725270,625460,181.4,233633,4940
+control,water,96,1637,968385,611885,184.4,185844,2352
+timing,earth,96,1642,886265,617255,205.8,132108,6940
+timing,fire,96,1536,871185,697570,188.9,168647,9738
+timing,skai,96,851,833760,698340,181.5,265459,14566
+timing,water,96,1788,953725,658625,184.5,180644,6351

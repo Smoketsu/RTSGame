@@ -1,0 +1,9 @@
+faction,arm,games,both_checks_passed,completed_coverage_passed,workers_killed,worst_wave_loss,distinct_final_hashes,content_digest
+skai,control,8,8,6,23,3,8,c659d87052519dd5
+skai,timing,8,6,8,20,4,8,876fe2d5652ac55b
+water,control,8,8,8,12,2,8,c659d87052519dd5
+water,timing,8,7,8,19,6,8,876fe2d5652ac55b
+earth,control,8,7,8,10,2,8,c659d87052519dd5
+earth,timing,8,7,8,23,6,8,876fe2d5652ac55b
+fire,control,8,7,8,13,3,8,c659d87052519dd5
+fire,timing,8,4,8,27,6,8,876fe2d5652ac55b

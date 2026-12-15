@@ -1,0 +1,175 @@
+// rts/docs/reports/skirmish_cpu/timing_ab/timingobs_Program.cs.txt
+// Committed copy (as .txt, not compiled by the solution) of the scratch combat observer of the timing A/B (PREDECLARED.md, comparison E); build it in a scratch folder with timingobs.csproj.txt (HintPaths point at the copied harness DLLs).
+// Read-only: replays --balance games exactly as GameRunner.Play does (same seed derivation, faction seating, setup, think and step order) and reads each step's events. Prints one JSON line per game with the harness result, end tick and
+// final state hash (compared by the analysis script with the batch record) and the metrics of PREDECLARED.md: first kill, simultaneous deaths, dead-target shots, worker losses, value lost per ten-second window, and per-definition shot, damage and kill counts.
+// Uses floating point only for output (tool, not simulation). Usage: timingobs <data dir> <base seed> <matchup> <first game> <count> <profile id>
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using Rts.Ai;
+using Rts.Sim;
+using Rts.Sim.Core;
+using Rts.Sim.Data;
+using Rts.Sim.Events;
+using Rts.Sim.Factions;
+using Rts.Sim.Teams;
+using Rts.Sim.Units;
+using Rts.Tools.BalanceHarness;
+
+internal static class P
+{
+    // Reads every json file under the data folder in ordinal order (copy of Program.ReadDataFolder).
+    static List<DataSourceFile> Read(string dir)
+    {
+        string[] paths = Directory.GetFiles(dir, "*.json", SearchOption.AllDirectories);
+        Array.Sort(paths, StringComparer.Ordinal);
+        var files = new List<DataSourceFile>();
+        foreach (string p in paths) files.Add(new DataSourceFile(Path.GetRelativePath(dir, p).Replace('\\', '/'), File.ReadAllText(p)));
+        return files;
+    }
+
+    // Per-definition counters. shots: ranged shots fired; dead: dead-target shots; dealt: damage dealt (UnitDamagedEvent); kills: kills credited to it.
+    sealed class Def { public long Shots, Dead, Kills; public double Dealt; }
+
+    // One shot waiting to land.
+    readonly struct Shot
+    {
+        public readonly uint Attacker, Target; public readonly int Land; public readonly string Def; public readonly bool Dome;
+        public Shot(uint a, uint t, int l, string d, bool dome) { Attacker = a; Target = t; Land = l; Def = d; Dome = dome; }
+    }
+
+    // True for a mobile unit that is not an HQ (no footprint).
+    static bool Mobile(UnitDefinition d) => d.Economy.FootprintTiles == 0 && d.Hq == null;
+
+    static void Main(string[] a)
+    {
+        DataSet data = DataLoader.Load(Read(a[0]));
+        ulong baseSeed = ulong.Parse(a[1], CultureInfo.InvariantCulture);
+        string matchup = a[2];
+        int first = int.Parse(a[3], CultureInfo.InvariantCulture), count = int.Parse(a[4], CultureInfo.InvariantCulture);
+        AiProfile profile = AiProfile.FromDataSet(data, a[5]);
+        const string mapId = "prototype_1v1";
+        const int maxSeconds = 2400;
+        for (int game = first; game < first + count; game++)
+        {
+            ulong seed = SeedDerivation.GameSeed(baseSeed, mapId, matchup, game);
+            MapDefinition map = data.RequireMap(mapId);
+            var players = new List<PlayerSetup>();
+            for (int slot = 0; slot < 2; slot++)
+            {
+                string f = GameRunner.FactionInSlot(matchup, game, slot);
+                players.Add(new PlayerSetup(new PlayerId((byte)slot), new TeamId((byte)slot), f, f + " AI"));
+            }
+            var sim = new Simulation(new SimulationConfig(data.CreateMatchSettings(seed), data.Content, players, BuiltInMechanics.CreateRegistry(), data.Tuning, map, data.Cycles.Values));
+            sim.Start();
+            foreach (var c in StandardMatchStart.Commands(data, map, players)) sim.Submit(c);
+            var ctl = new List<IPlayerController>();
+            foreach (var p in players) ctl.Add(new SkirmishAiController(p.Id, profile));
+            AiHost.StartAll(sim, ctl);
+            int maxTicks = sim.Clock.SecondsToTicks(Fix64.FromInt(maxSeconds));
+            // Definition and owner of each unit as seen at the end of the previous step (a unit killed this step is looked up here).
+            var seen = new Dictionary<uint, (UnitDefinition def, int owner)>();
+            // Tick of each unit's death event.
+            var killedAt = new Dictionary<uint, int>();
+            var pending = new List<Shot>();
+            var defs = new SortedDictionary<string, Def>(StringComparer.Ordinal);
+            int firstKill = -1, firstArmyKill = -1, simTicks = 0, simUnits = 0;
+            long shots = 0, landed = 0, dead = 0, other = 0, otherAlive = 0, otherDome = 0;
+            double wasted = 0;
+            int[] workerLoss = new int[2];
+            // value lost per window per slot (mobile armed non-worker victims).
+            var windows = new SortedDictionary<int, long[]>();
+            MatchOutcome outcome = MatchOutcome.Evaluate(sim.Players);
+            int last = 0;
+            for (int i = 0; i < maxTicks; i++)
+            {
+                AiHost.ThinkAll(sim, ctl);
+                last = sim.Clock.Tick;
+                sim.Step();
+                // Damage events of this step by (attacker, target), and the deaths of this step.
+                var dmg = new Dictionary<(uint, uint), int>();
+                var deadOwners = new bool[2]; int deadCount = 0;
+                var deaths = new List<UnitKilledEvent>(); var domeHits = new HashSet<(uint, uint)>(); var fired = new List<Shot>();
+                foreach (SimEvent e in sim.Events.Current)
+                {
+                    if (e is UnitDamagedEvent h)
+                    {
+                        var k = (h.Attacker.Value, h.Target.Value); dmg.TryGetValue(k, out int n); dmg[k] = n + 1;
+                        if (seen.TryGetValue(h.Attacker.Value, out var ad)) { if (!defs.TryGetValue(ad.def.Id, out Def? d1)) defs[ad.def.Id] = d1 = new Def(); d1.Dealt += (double)h.Damage.Raw / (1L << 32); }
+                    }
+                    else if (e is ShotFiredEvent s && !s.IsMelee)
+                    {
+                        string dn = seen.TryGetValue(s.Attacker.Value, out var ad2) ? ad2.def.Id : "unknown";
+                        fired.Add(new Shot(s.Attacker.Value, s.Target.Value, s.LandTick, dn, false));
+                        shots++; if (!defs.TryGetValue(dn, out Def? d2)) defs[dn] = d2 = new Def(); d2.Shots++;
+                    }
+                    else if (e is UnitKilledEvent kk) deaths.Add(kk);
+                    else if (e is ShieldDomeHitEvent dh) domeHits.Add((dh.Attacker.Value, dh.Target.Value));
+                }
+                // A shot whose attacker and target also appear in a dome-hit event of the firing step was absorbed (in full or in part) at fire time.
+                foreach (Shot f in fired) pending.Add(new Shot(f.Attacker, f.Target, f.Land, f.Def, domeHits.Contains((f.Attacker, f.Target))));
+                foreach (UnitKilledEvent kk in deaths)
+                {
+                    killedAt[kk.Victim.Value] = last;
+                    if (!seen.TryGetValue(kk.Victim.Value, out var vd)) continue;
+                    int vo = kk.VictimOwner.Value;
+                    if (Mobile(vd.def))
+                    {
+                        if (firstKill < 0) firstKill = last;
+                        bool army = vd.def.Weapon != null && !vd.def.Economy.CanGather;
+                        if (army && firstArmyKill < 0) firstArmyKill = last;
+                        if (vo < 2) { if (!deadOwners[vo]) deadOwners[vo] = true; deadCount++; }
+                        if (vd.def.Economy.CanGather && vo < 2) workerLoss[vo]++;
+                        if (army && vo < 2)
+                        {
+                            int w = last / 200; if (!windows.TryGetValue(w, out long[]? arr)) windows[w] = arr = new long[2];
+                            arr[vo] += vd.def.CostCommon + vd.def.CostRare;
+                        }
+                    }
+                    if (seen.TryGetValue(kk.Killer.Value, out var kd)) { if (!defs.TryGetValue(kd.def.Id, out Def? d3)) defs[kd.def.Id] = d3 = new Def(); d3.Kills++; }
+                }
+                if (deadOwners[0] && deadOwners[1]) { simTicks++; simUnits += deadCount; }
+                // Resolve every shot whose landing tick has come.
+                for (int j = pending.Count - 1; j >= 0; j--)
+                {
+                    Shot s = pending[j];
+                    if (s.Land > last) continue;
+                    pending.RemoveAt(j);
+                    var k = (s.Attacker, s.Target);
+                    if (dmg.TryGetValue(k, out int n) && n > 0) { dmg[k] = n - 1; landed++; continue; }
+                    if (killedAt.ContainsKey(s.Target) && killedAt[s.Target] <= last)
+                    {
+                        dead++; defs[s.Def].Dead++;
+                        if (data.Content.Units.TryGetValue(s.Def, out UnitDefinition? ud) && ud.Weapon != null) wasted += (double)ud.Weapon.Damage.Raw / (1L << 32);
+                    }
+                    else { other++; if (s.Dome) otherDome++; else otherAlive++; }
+                }
+                seen.Clear();
+                foreach (Unit u in sim.Units.All) seen[u.Id.Value] = (u.Definition, u.Owner.Value);
+                outcome = MatchOutcome.Evaluate(sim.Players);
+                if (outcome.IsDecided) break;
+            }
+            string result = !outcome.IsDecided ? "undecided" : outcome.IsDraw ? "draw" : outcome.Winner.Value == 0 ? "slot0" : "slot1";
+            var sb = new StringBuilder();
+            sb.Append("{\"matchup\":\"" + matchup + "\",\"game\":" + game + ",\"seed\":\"" + seed + "\",\"result\":\"" + result + "\",\"end_tick\":" + Math.Max(last, 0)
+                + ",\"state_hash\":\"" + sim.ComputeStateHash() + "\",\"slot0\":\"" + players[0].FactionId + "\",\"slot1\":\"" + players[1].FactionId + "\"");
+            sb.Append(",\"first_kill\":" + firstKill + ",\"first_army_kill\":" + firstArmyKill + ",\"simult_ticks\":" + simTicks + ",\"simult_units\":" + simUnits);
+            sb.Append(",\"shots\":" + shots + ",\"landed\":" + landed + ",\"dead_target\":" + dead + ",\"other_unlanded\":" + other + ",\"other_dome\":" + otherDome + ",\"other_alive\":" + otherAlive + ",\"pending_at_end\":" + pending.Count
+                + ",\"wasted_damage\":" + wasted.ToString("0.0", CultureInfo.InvariantCulture));
+            sb.Append(",\"worker_losses\":[" + workerLoss[0] + "," + workerLoss[1] + "],\"windows\":[");
+            bool firstW = true;
+            foreach (var kv in windows) { if (!firstW) sb.Append(','); firstW = false; sb.Append("[" + kv.Key + "," + kv.Value[0] + "," + kv.Value[1] + "]"); }
+            sb.Append("],\"defs\":{");
+            bool firstD = true;
+            foreach (var kv in defs)
+            {
+                if (!firstD) sb.Append(','); firstD = false;
+                sb.Append("\"" + kv.Key + "\":[" + kv.Value.Shots + "," + kv.Value.Dead + "," + kv.Value.Kills + "," + kv.Value.Dealt.ToString("0.0", CultureInfo.InvariantCulture) + "]");
+            }
+            sb.Append("}}");
+            Console.WriteLine(sb.ToString());
+        }
+    }
+}

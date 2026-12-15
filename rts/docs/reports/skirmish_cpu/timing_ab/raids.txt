@@ -1,0 +1,13 @@
+faction | arm | games | both checks passed | completed_coverage passed | workers killed (sum of the legacy-window kills, both waves) | worst-wave loss (max over games) | distinct final hashes
+skai   control  8 | 8 | 6 | 23 | 3 | 8
+skai   timing   8 | 6 | 8 | 20 | 4 | 8
+  skai: games with the same final hash in both arms: 0 of 8
+water  control  8 | 8 | 8 | 12 | 2 | 8
+water  timing   8 | 7 | 8 | 19 | 6 | 8
+  water: games with the same final hash in both arms: 0 of 8
+earth  control  8 | 7 | 8 | 10 | 2 | 8
+earth  timing   8 | 7 | 8 | 23 | 6 | 8
+  earth: games with the same final hash in both arms: 0 of 8
+fire   control  8 | 7 | 8 | 13 | 3 | 8
+fire   timing   8 | 4 | 8 | 27 | 6 | 8
+  fire: games with the same final hash in both arms: 0 of 8

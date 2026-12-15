@@ -1,0 +1,21 @@
+pairing,arm,games,wins_first,wins_second,draws,undecided,median_seconds,slot0_wins,slot1_wins
+earth_vs_earth,control,12,n/a (mirror),,0,0,618.0,5,7
+earth_vs_earth,timing,12,n/a (mirror),,0,0,674.2,4,8
+earth_vs_fire,control,24,13,11,0,0,577.6,9,15
+earth_vs_fire,timing,24,8,16,0,0,574.3,8,16
+earth_vs_skai,control,24,0,24,0,0,585.2,12,12
+earth_vs_skai,timing,24,2,22,0,0,663.7,12,12
+earth_vs_water,control,24,17,7,0,0,586.1,9,15
+earth_vs_water,timing,24,16,8,0,0,613.9,8,16
+fire_vs_fire,control,12,n/a (mirror),,0,0,496.6,6,6
+fire_vs_fire,timing,12,n/a (mirror),,0,0,551.4,5,7
+fire_vs_skai,control,24,2,22,0,0,573.5,14,10
+fire_vs_skai,timing,24,2,22,0,0,617.5,14,10
+fire_vs_water,control,24,12,12,0,0,648.5,8,16
+fire_vs_water,timing,24,17,7,0,0,681.5,13,11
+skai_vs_skai,control,12,n/a (mirror),,0,0,600.3,3,9
+skai_vs_skai,timing,12,n/a (mirror),,0,0,648.2,6,6
+skai_vs_water,control,24,23,1,0,0,596.3,13,11
+skai_vs_water,timing,24,23,1,0,0,691.6,11,13
+water_vs_water,control,12,n/a (mirror),,0,0,708.0,5,7
+water_vs_water,timing,12,n/a (mirror),,0,0,593.9,6,6
