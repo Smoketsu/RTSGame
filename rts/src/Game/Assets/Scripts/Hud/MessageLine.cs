@@ -50,7 +50,10 @@ namespace Rts.Game.Hud
 
         private readonly List<(Image Panel, RawImage Icon, Text Label, Image Stripe)> _rows =
             new List<(Image, RawImage, Text, Image)>();
-        private Minimap _map;
+        internal BattleWatch Watch { get; private set; }
+        internal int TrayBottom => 124 + _offset + _entries.Count*62;
+        private int _offset;
+        private bool _playback;
         private int _nextAttack;
         private Rts.Sim.Core.PlayerId _viewer = Rts.Sim.Core.PlayerId.None;
         private Simulation _match;
@@ -86,6 +89,7 @@ namespace Rts.Game.Hud
         /// <summary>Builds the Text child, anchored upper right.</summary>
         private void Awake()
         {
+            Watch = new BattleWatch(transform);
             maxLines = Mathf.Clamp(maxLines, 1, 5);
             for (int i = 0; i < maxLines; i++)
             {
@@ -105,15 +109,25 @@ namespace Rts.Game.Hud
         {
             if (_commands == null || !_commands.IsReady) return;
             Simulation sim = _commands.Host.Match;
-            if (_match != sim || _viewer != _commands.LocalPlayer || sim.Clock.Tick < _lastTick)
+            Watch.Sync(_commands);
+            if (_match != sim || _playback != _commands.Host.IsPlayback || _viewer != _commands.LocalPlayer || sim.Clock.Tick < _lastTick)
             {
                 if (_match != null) _entries.Clear();
+                _playback = _commands.Host.IsPlayback;
                 _match = sim;
                 _viewer = _commands.LocalPlayer;
                 _nextAttack = 0;
                 _dirty = true;
             }
             _lastTick = sim.Clock.Tick;
+        }
+
+        // Sound is shared across engagements. A quiet period must never suppress a new location.
+        private void AttackSound(int tick, Simulation sim)
+        {
+            if (tick < _nextAttack) return;
+            _nextAttack = tick + sim.Clock.TicksPerSecond * 5;
+            Sound(HudCue.Attack);
         }
 
         private void Sound(HudCue cue)
@@ -137,6 +151,8 @@ namespace Rts.Game.Hud
             }
             // Real time now. Unit: seconds.
             RefreshViewer();
+            int offset = Watch.Refresh();
+            if (offset != _offset) { _dirty = true; _offset = offset; }
             float now = Time.unscaledTime;
             for (int i = _entries.Count - 1; i >= 0; i--)
             {
@@ -151,7 +167,7 @@ namespace Rts.Game.Hud
             {
                 float ease = HudFeedback.Fade(_entries[_entries.Count - 1 - i].Created, .19f);
                 if (_dirty || _rows[i].Panel.rectTransform.anchoredPosition.x != -18)
-                    _rows[i].Panel.rectTransform.anchoredPosition = new Vector2(-18 - 14 * ease, -124 - i * 62);
+                    _rows[i].Panel.rectTransform.anchoredPosition = new Vector2(-18 - 14 * ease, -124 - _offset - i * 62);
             }
             if (_dirty)
             {
@@ -192,13 +208,23 @@ namespace Rts.Game.Hud
             RefreshViewer();
             if (simEvent is UnitDamagedEvent hit)
             {
-                if (hit.Tick < _nextAttack || hit.Damage <= Rts.Sim.Core.Fix64.Zero ||
-                    !TryGetOwn(sim, hit.Target, out Unit target)) return;
-                _nextAttack = hit.Tick + sim.Clock.TicksPerSecond * 5;
-                Sound(HudCue.Attack);
-                Notice(target.Definition.DisplayName + " under attack", HudSkin.Alert);
-                if (_map == null) _map = GetComponent<Minimap>();
-                if (_map != null) _map.Ping(sim, _commands.LocalPlayer, target);
+                if (hit.Damage <= Rts.Sim.Core.Fix64.Zero || !TryGetOwn(sim, hit.Target, out Unit target)) return;
+                if (_playback)
+                {
+                    if (hit.Tick >= _nextAttack)
+                    {
+                        _nextAttack = hit.Tick + sim.Clock.TicksPerSecond * 5;
+                        Notice(target.Definition.DisplayName + " under attack", HudSkin.Alert);
+                    }
+                    return;
+                }
+                Watch.Hit(target);
+                AttackSound(hit.Tick, sim);
+            }
+            else if (simEvent is UnitKilledEvent killed && !_playback && killed.VictimOwner == _viewer)
+            {
+                Watch.Lost(killed.Victim, killed.VictimOwner);
+                AttackSound(killed.Tick, sim);
             }
             else if (simEvent is CommandRejectedEvent rejected)
             {

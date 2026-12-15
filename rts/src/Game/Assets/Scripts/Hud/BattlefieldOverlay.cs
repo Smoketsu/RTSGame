@@ -23,6 +23,8 @@ namespace Rts.Game.Hud
         private SelectionController _selection;
         private AbilityTargeting _ability;
         private Camera _camera;
+        private MessageLine _messages;
+        private readonly FieldDirections _directions = new FieldDirections();
         private CoreWidget _core;
         private TimelineBar _timeline;
         private PlayerId _viewer = PlayerId.None;
@@ -82,6 +84,7 @@ namespace Rts.Game.Hud
             }
             if (_camera == null) _camera = Camera.main;
             if (_selection == null) _selection = FindAnyObjectByType<SelectionController>();
+            if (_messages == null) _messages = transform.parent.GetComponent<MessageLine>();
             if (_core == null) _core = transform.parent.GetComponent<CoreWidget>();
             if (_timeline == null) _timeline = transform.parent.GetComponent<TimelineBar>();
             if (_ability == null) _ability = transform.parent.GetComponent<AbilityTargeting>();
@@ -171,6 +174,7 @@ namespace Rts.Game.Hud
                 }
             }
             if (playback) return;
+            _directions.Draw(_ink, _commands, _selection, _messages, _camera, rectTransform.rect);
             float age = (Time.unscaledTime - _started) / .82f;
             if (age >= 0 && age < 1 && InView(_point))
                 _ink.Marker(ScreenPoint(_point), _order, age, HudFeedback.Reduced);

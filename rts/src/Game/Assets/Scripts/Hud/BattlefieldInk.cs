@@ -223,6 +223,66 @@ namespace Rts.Game.Hud
             return new Vector2(right-10, y+7);
         }
 
+        internal void Direction(Vector2 p, Vector2 direction, int index, Color32 tone)
+        {
+            // Filled badge and high-contrast arrowhead. No screen-edge hit target over the terrain.
+            Vector2 d = direction.normalized;
+            Vector2 side = new Vector2(-d.y, d.x);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                Color32 c = pass == 0 ? Dark : tone;
+                float w = pass == 0 ? 12 : 6;
+                Stroke(p+d*26+side*13, p+d*37, w, c);
+                Stroke(p+d*26-side*13, p+d*37, w, c);
+            }
+            BadgeLetter(p, index, tone);
+        }
+
+        internal void Arrival(Vector2 p, int index, Color32 tone)
+        {
+            for (int pass = 0; pass < 2; pass++)
+            {
+                Color32 c = pass == 0 ? Dark : tone;
+                float w = pass == 0 ? 8 : 4;
+                for (int i = 0; i < 48; i += 12)
+                    for (int j = i; j < i+6; j++)
+                    {
+                        Vector2 a = Circle[j], b = Circle[j+1];
+                        a.y *= .7f;
+                        b.y *= .7f;
+                        Quad(p+a*(66-w*.5f),p+a*(66+w*.5f),p+b*(66+w*.5f),p+b*(66-w*.5f),c);
+                    }
+            }
+            BadgeLetter(p+new Vector2(0,-54),index,tone);
+        }
+
+        private void BadgeLetter(Vector2 p, int index, Color32 tone)
+        {
+            Diamond(p, 26, Dark);
+            Diamond(p, 23, tone);
+            Diamond(p, 19, Dark);
+            if (index < 0)
+            {
+                Box(p.x-5,p.y-8,2.5f,16,White);
+                Box(p.x-3,p.y+1,10,7,tone);
+                return;
+            }
+            for (int x = -1; x <= 1; x++)
+                for (int y = -2; y <= 2; y++)
+                    if (BattleWatch.Ink(index,x,y)) Box(p.x+4*x-2,p.y+3.5f*y-1.8f,4.1f,3.6f,White);
+        }
+
+        internal void RallyFlag(Vector2 p)
+        {
+            Diamond(p,8,Dark);
+            Diamond(p,5,Mint);
+            Box(p.x-3,p.y+4,6,36,Dark);
+            Box(p.x-1.5f,p.y+4,3,34,White);
+            Box(p.x,p.y+18,26,21,Dark);
+            Box(p.x+2,p.y+21,21,15,Mint);
+            Box(p.x+3,p.y+31,19,3,White);
+        }
+
         internal void Aim(Vector2 p, AimState state)
         {
             if (state == AimState.Ready) { Marker(p, FieldOrder.Cast, 0, true); return; }
