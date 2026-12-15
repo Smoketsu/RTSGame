@@ -22,10 +22,10 @@ The developer decided on 21 Nov: **get every feature usable by a player first, t
 
 | Check | New value |
 | --- | --- |
-| Harness, default script `rts/data/scripts/smoke.json` | `STATE_HASH=433a4c0c38556d50` |
-| Harness, `--script rts/data/scripts/economy_smoke.json` (the script `SimulationHost` plays by default; builds a tower, so its play is the one the P-009 tower values touch) | `STATE_HASH=86fb867f29d4bdb9` |
-| Harness, `--script rts/data/scripts/earth_smoke.json` (Skai against Earth; new in Earth E1, re-pinned in E2, E5, Fire F1, P-010, P-009/P-011 and P-012, not played by Unity) | `STATE_HASH=7346a883211d532f` |
-| Harness, `--script rts/data/scripts/fire_smoke.json` (Fire against Water; new in Fire F1, re-pinned in F2, F3, P-010 (burn 1 to 2), P-009/P-011 and P-012, not played by Unity) | `STATE_HASH=bf332a6ec5ee029e` |
+| Harness, default script `rts/data/scripts/smoke.json` | `STATE_HASH=64f9671fa77edd1e` |
+| Harness, `--script rts/data/scripts/economy_smoke.json` (the script `SimulationHost` plays by default; builds a tower, so its play is the one the P-009 tower values touch) | `STATE_HASH=debd14c38f156037` |
+| Harness, `--script rts/data/scripts/earth_smoke.json` (Skai against Earth; new in Earth E1, re-pinned in E2, E5, Fire F1, P-010, P-009/P-011, P-012 and the flood-rules fix of 15 Dec, not played by Unity) | `STATE_HASH=ff333c6913608d49` |
+| Harness, `--script rts/data/scripts/fire_smoke.json` (Fire against Water; new in Fire F1, re-pinned in F2, F3, P-010 (burn 1 to 2), P-009/P-011, P-012 and the flood-rules fix of 15 Dec, not played by Unity) | `STATE_HASH=b740d6fb52f0a310` |
 
 - **P-012 option A (10 Dec 2026): every hash above moved once more, play did not outside Fire against Water.** Old values: smoke `cfd57e23fa35ba91`, economy_smoke `45623cf69a85f8c0`, earth_smoke `60991fa32d2ed032`, fire_smoke `30d3169524cf5609`. Why: the new key `burnout_doused_by_damage_type` (and its comment line) in `tuning/fire.json` changed the content digest, and the Fire mechanic's hash now writes one more count (the douse buffer, always 0 at hash time) and registers an incoming-hit hook. End ticks and outcomes of all 16 scripts under `rts/data/scripts` that were played are identical to before, and one-game traces of skai_vs_earth, earth_vs_water, fire_vs_skai, earth_vs_fire, fire_vs_fire and water_vs_water (games 0 and 1, seed 7701042219) have the same end tick, winner, play signature and trace text. Only Fire against Water can differ: a drench hit on a burning Fire unit now ends its Burnout burst. **The PC session repeats the Unity hash check for every script it plays against the values in this table.**
 
@@ -44,7 +44,7 @@ The developer decided on 21 Nov: **get every feature usable by a player first, t
 
 ### Earth for the PC session (E-U, 3 Dec 2026)
 
-Packages E1 to E5 are merged on main; current hashes smoke `433a4c0c38556d50`, economy_smoke `86fb867f29d4bdb9`, earth_smoke `7346a883211d532f` (all moved by Fire F1, by P-010, by P-009/P-011 and by P-012); new command kinds `recast_unit` and `raise_ground` (23 kinds, `ProtocolVersion` 3, replay format 2 unchanged).
+Packages E1 to E5 are merged on main; current hashes smoke `64f9671fa77edd1e`, economy_smoke `debd14c38f156037`, earth_smoke `ff333c6913608d49` (all moved by Fire F1, by P-010, by P-009/P-011, by P-012 and by the flood-rules fix of 15 Dec); new command kinds `recast_unit` and `raise_ground` (23 kinds, `ProtocolVersion` 3, replay format 2 unchanged).
 
 1. Earth in the skirmish faction list; cubes until models exist.
 2. Command card:
@@ -89,7 +89,7 @@ Fire F0 to F3 are merged on main (`rts/docs/specs/fire_faction.md`, revision 2).
 
 ## 4. The hash check (run first, and after every package)
 
-1. Headless: `dotnet run --project rts/tools/BalanceHarness -- --data rts/data --script rts/data/scripts/economy_smoke.json`. Note the `STATE_HASH=` line; with P-012 it is `86fb867f29d4bdb9` (it was `45623cf69a85f8c0` after P-009/P-011, `27e0a3f9f318c6ed` after P-010, `40b4d352b3931f29` after Fire F1, `fcc1c3c1ff6b32fe` before Fire F1, `98b2e00d9babe167` before roster_numbers_1, `3c51166b41f970cb` before Earth E1).
+1. Headless: `dotnet run --project rts/tools/BalanceHarness -- --data rts/data --script rts/data/scripts/economy_smoke.json`. Note the `STATE_HASH=` line; with the flood-rules fix of 15 Dec it is `debd14c38f156037` (it was `86fb867f29d4bdb9` after P-012, `45623cf69a85f8c0` after P-009/P-011, `27e0a3f9f318c6ed` after P-010, `40b4d352b3931f29` after Fire F1, `fcc1c3c1ff6b32fe` before Fire F1, `98b2e00d9babe167` before roster_numbers_1, `3c51166b41f970cb` before Earth E1).
 2. Unity: enter Play Mode with the default script and no input. The final hash it logs must be the same.
 3. If they differ, stop and report it in `STATUS.md` before building anything. A mismatch means Unity and the headless run have diverged, and every later check would be meaningless.
 
