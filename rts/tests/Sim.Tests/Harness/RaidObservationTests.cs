@@ -384,14 +384,15 @@ namespace Rts.Sim.Tests.Harness
             Assert.That(ResponseRunner.Run(Data, folder, test, "aggressive_s5", true, 77UL, null, true).RaidObservation, Is.EqualTo(on.RaidObservation));
         }
 
-        /// <summary>The full seed-1234 Skai raid of aggressive_s5 still ends in the pinned hash b400666c894e6aa2 with the observation on (the same pin as RaidTraceTests.RefusalObservation_ChangesNoCommand).</summary>
+        /// <summary>The full seed-1234 Skai raid of aggressive_s5 still ends in the pinned hash 03a0a39638bce9e6 (b400666c894e6aa2 before P-013 option C) with the observation on (the same pin as RaidTraceTests.RefusalObservation_ChangesNoCommand).</summary>
         [Test]
         public void ObservationOn_KeepsThePinnedFullGameHash()
         {
             string folder = TestData.FindDataDirectory();
             ResponseTest test = AiEvalSettings.Load(folder).ResponseTests.First(t => t.Script == "response_worker_raid_skai.json");
             ResponseResult on = ResponseRunner.Run(Data, folder, test, "aggressive_s5", true, 2316436243785421356UL, null, true);
-            Assert.That(on.FinalHash, Is.EqualTo(0xb400666c894e6aa2UL));
+            // Re-pinned for P-013 option C (water_unit_dry_speed_multiplier 0.85 to 1.0 changes the content digest and Water play): play changed (Water units are not slowed on dry ground). Old value 0xb400666c894e6aa2 (same game as RaidTraceTests.RefusalObservation_ChangesNoCommand).
+            Assert.That(on.FinalHash, Is.EqualTo(0x03a0a39638bce9e6UL));
             Assert.That(on.RaidObservation, Is.Not.Null);
         }
 
