@@ -320,7 +320,7 @@ namespace Rts.Game.Presentation
                 Vector3 right = camera.transform.right;
                 Vector3 left = cube.position + Vector3.up * (cube.localScale.y * 0.5f + 0.35f) - right * (width * 0.5f);
                 _pool.Line(left, left + right * width, new Color(0.1f, 0.1f, 0.1f, 0.9f), 0.12f);
-                _pool.Line(left, left + right * (width * fraction), Color.Lerp(new Color(1f, 0.2f, 0.2f, 1f), new Color(0.3f, 1f, 0.35f, 1f), fraction), 0.09f);
+                _pool.Line(left, left + right * (width * fraction), Color.Lerp(new Color(1f, 0.2f, 0.2f, 1f), new Color(0.3f, 1f, 0.35f, 1f), fraction), 0.09f, 1);
             }
             foreach (EntityId id in _expired)
             {

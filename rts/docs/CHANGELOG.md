@@ -441,6 +441,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- Unity: health bars sometimes showed only their dark background. The coloured fill and the background are two lines at the same spot, and Unity sorted them by camera distance, so the background could draw over the fill. The fill now has a higher sorting order (`LinePool.Line` takes an optional draw order). Presentation only.
 - Unity: wall and gate pieces now turn along their line. A piece with an own wall above or below it and none to its left or right is drawn a quarter turn from the default, so walls dragged north to south no longer show as sideways pieces; each piece and its four neighbours are re-checked when a wall is built or removed (`SimulationHost.OrientWall`). Presentation only.
 - Skirmish AI: a build placement the simulation rejects as `tile_blocked` (an enemy structure hidden in the fog) is remembered and not retried until the tile is visible; before, one player re-sent the same rejected depot every 5 s for minutes. Tests: the rejected-site case, and two AIs on `prototype_1v1` placing their first structures on exact mirror tiles.
 

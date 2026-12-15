@@ -53,9 +53,11 @@ namespace Rts.Game.Presentation
         /// <param name="to">End point.</param>
         /// <param name="color">Colour, RGBA 0 to 1.</param>
         /// <param name="width">Line width. Unit: world units. Range: 0.01 to 1.</param>
-        public void Line(Vector3 from, Vector3 to, Color color, float width)
+        /// <param name="order">Draw order among the pool's lines; higher draws on top whatever the camera distance. Range: any int; default 0.</param>
+        public void Line(Vector3 from, Vector3 to, Color color, float width, int order = 0)
         {
             LineRenderer line = Next(color, 2, false, width);
+            line.sortingOrder = order;
             line.SetPosition(0, from);
             line.SetPosition(1, to);
         }
@@ -141,6 +143,7 @@ namespace Rts.Game.Presentation
             line.positionCount = points;
             line.loop = loop;
             line.widthMultiplier = width;
+            line.sortingOrder = 0;
             line.startColor = color;
             line.endColor = color;
             return line;
