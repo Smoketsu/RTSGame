@@ -5,6 +5,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using Rts.Sim.Terrain;
 using NUnit.Framework;
 using Rts.Ai;
 using Rts.Sim;
@@ -387,11 +389,11 @@ namespace Rts.Sim.Tests.Ai
             foreach (string id in Data.AiProfiles.Keys)
             {
                 AiProfile profile = AiProfile.FromDataSet(Data, id);
-                Assert.That(profile.UseCasts, Is.EqualTo(id == "aggressive_s5_m" || id == "aggressive_s5_pd"), id);
+                Assert.That(profile.UseCasts, Is.EqualTo(id == "aggressive_s5_m" || id == "aggressive_s5_pd" || id == "aggressive_s5_rxdd_tcw"), id);
                 Assert.That(profile.WaveMinEnemySupply, Is.EqualTo(Fix64.FromInt(4)), id);
                 Assert.That(profile.WaveMeleeRangeTiles, Is.EqualTo(Fix64.One), id);
-                Assert.That(profile.WaveAimMeleeWeight, Is.EqualTo(id == "aggressive_s5_m" || id == "aggressive_s5_pd" ? 50 : 100), id);
-                Assert.That(profile.WaveAimAllWeight, Is.EqualTo(id == "aggressive_s5_m" || id == "aggressive_s5_pd" ? 50 : 0), id);
+                Assert.That(profile.WaveAimMeleeWeight, Is.EqualTo(id == "aggressive_s5_m" || id == "aggressive_s5_pd" ? 50 : id == "aggressive_s5_rxdd_tcw" ? 0 : 100), id);
+                Assert.That(profile.WaveAimAllWeight, Is.EqualTo(id == "aggressive_s5_m" || id == "aggressive_s5_pd" ? 50 : id == "aggressive_s5_rxdd_tcw" ? 100 : 0), id);
                 Assert.That(profile.WaveMaxCommandsPerThink, Is.EqualTo(4), id);
                 Assert.That(profile.GroundingMinAirSupply, Is.EqualTo(3), id);
                 Assert.That(profile.GroundingMaxCommandsPerThink, Is.EqualTo(4), id);
@@ -693,13 +695,14 @@ namespace Rts.Sim.Tests.Ai
             foreach (string id in Data.AiProfiles.Keys)
             {
                 AiProfile profile = AiProfile.FromDataSet(Data, id);
-                Assert.That(profile.UseSupportUnits, Is.EqualTo(id == "aggressive_s5_m" || id == "aggressive_s5_pd"), id);
-                Assert.That(profile.SupportMaxPerType, Is.EqualTo(3), id);
+                bool tc = id == "aggressive_s5_rxdd_tc" || id == "aggressive_s5_rxdd_tcw";
+                Assert.That(profile.UseSupportUnits, Is.EqualTo(id == "aggressive_s5_m" || id == "aggressive_s5_pd" || tc), id);
+                Assert.That(profile.SupportMaxPerType, Is.EqualTo(tc ? 1 : 3), id);
                 Assert.That(profile.SupportTrailTiles, Is.EqualTo(Fix64.FromInt(3)), id);
                 Assert.That(profile.SupportRegroupTiles, Is.EqualTo(Fix64.FromInt(3)), id);
                 foreach (AiFactionPlan plan in profile.Factions.Values)
                 {
-                    Assert.That(plan.SupportUnits.Count, Is.EqualTo(id == "aggressive_s5_m" || id == "aggressive_s5_pd" ? 1 : 0), id);
+                    Assert.That(plan.SupportUnits.Count, Is.EqualTo(id == "aggressive_s5_m" || id == "aggressive_s5_pd" || (tc && plan.FactionId == "water") ? 1 : 0), id);
                 }
             }
             AiProfile candidate = Candidate;
@@ -812,7 +815,7 @@ namespace Rts.Sim.Tests.Ai
             {
                 foreach (AiFactionPlan plan in AiProfile.FromDataSet(Data, id).Factions.Values)
                 {
-                    Assert.That(plan.SupportNeeds.Count, Is.EqualTo((id == "aggressive_s5_m" || id == "aggressive_s5_pd") && plan.FactionId == "skai" ? 1 : 0), id);
+                    Assert.That(plan.SupportNeeds.Count, Is.EqualTo(((id == "aggressive_s5_m" || id == "aggressive_s5_pd") && plan.FactionId == "skai") || ((id == "aggressive_s5_rxdd_tc" || id == "aggressive_s5_rxdd_tcw") && plan.FactionId == "water") ? 1 : 0), id);
                 }
             }
         }
@@ -1707,6 +1710,573 @@ namespace Rts.Sim.Tests.Ai
             string a = Key(DecideFor(NaturalScene(), P0, profile, WallMemory(profile, "water", WallStyle.Sealed), "water"));
             string b = Key(DecideFor(NaturalScene(), P0, profile, WallMemory(profile, "water", WallStyle.Sealed), "water"));
             Assert.That(a, Is.EqualTo(b));
+        }
+
+        // ------------------------------------------------------------------ Water ability path (ai_water_wave.md)
+
+        /// <summary>Step 1 candidate: the Standard profile plus one escorted Tidecaller and no production stall (aggressive_s5_rxdd_tc).</summary>
+        private static AiProfile Tc => AiProfile.FromDataSet(Data, "aggressive_s5_rxdd_tc");
+
+        /// <summary>Step 2 candidate: step 1 plus casts with the fixed all aim (aggressive_s5_rxdd_tcw).</summary>
+        private static AiProfile Tcw => AiProfile.FromDataSet(Data, "aggressive_s5_rxdd_tcw");
+
+        /// <summary>The text of a shipped profile file with line endings normalised.</summary>
+        /// <param name="id">Profile ID (file name without extension).</param>
+        private static string WwText(string id)
+        {
+            return File.ReadAllText(Path.Combine(TestData.FindDataDirectory(), "ai", id + ".json")).Replace("\r\n", "\n");
+        }
+
+        /// <summary>A profile parsed from the text of <paramref name="id"/> with the given old/new pairs applied (each old text must occur once or more).</summary>
+        /// <param name="id">Profile ID.</param>
+        /// <param name="oldNewPairs">Old text, new text, old text, new text and so on.</param>
+        private static AiProfile WwEdited(string id, params string[] oldNewPairs)
+        {
+            // The text being edited.
+            string text = WwText(id);
+            // Index of the old text of the pair being applied. Range: even numbers from 0.
+            for (int i = 0; i < oldNewPairs.Length; i += 2)
+            {
+                Assert.That(text, Does.Contain(oldNewPairs[i]));
+                text = text.Replace(oldNewPairs[i], oldNewPairs[i + 1]);
+            }
+            return AiProfile.Parse(text, "ai/" + id + ".json", Data.Content);
+        }
+
+        /// <summary>The step 1 candidate with no support unit at all (the reference of WW-4 to WW-6).</summary>
+        private static AiProfile TcNoSupport()
+        {
+            return WwEdited("aggressive_s5_rxdd_tc", "\"support_units\": { \"water.tidecaller\": 12 },", "\"support_units\": {},", "\"support_needs\": { \"water.tidecaller\": [\"ground\", \"water\"] },", "\"support_needs\": {},");
+        }
+
+        /// <summary>A memory with the sighted-need entry of WW-3 (a water-layer Grasper type seen now).</summary>
+        /// <param name="sim">The scene, for its tick.</param>
+        private static AiMemory NeedMemory(Simulation sim)
+        {
+            // The memory under test, with an attack threshold set so the first think does not draw.
+            AiMemory memory = new AiMemory { AttackThreshold = 8 };
+            memory.EnemyTypes["water.grasper"] = new EnemyTypeEstimate { Count = Fix64.One, LastSeenTick = sim.Clock.Tick };
+            return memory;
+        }
+
+        /// <summary>A memory for a step 2 caster: variety from the profile itself (no test hook).</summary>
+        private static AiMemory TcwMemory()
+        {
+            return new AiMemory { AttackThreshold = 8, Variety = AiVariety.Create(Tcw, Tcw.RequireFaction("water"), 1, 20) };
+        }
+
+        /// <summary>True when the Train intents contain a Tidecaller.</summary>
+        private static bool TrainsTidecaller(List<AiIntent> intents)
+        {
+            return Trains(intents).Exists(t => t.EndsWith(":water.tidecaller"));
+        }
+
+        /// <summary>Sets P0's stock.</summary>
+        private static void Stock(Simulation sim, int common, int rare)
+        {
+            Assert.That(sim.Players.TryGet(P0, out Player? player), Is.True);
+            player!.SetStock(common, rare);
+        }
+
+        /// <summary>WW-3: 12 army supply and money for it: one Tidecaller before any composition unit; with one Tidecaller already, none (max 1).</summary>
+        [Test]
+        public void Ww3_OneTidecallerWhenAffordable()
+        {
+            EntityId pool = SupportWaterScene(out Simulation sim, 6);
+            AiFactionPlan plan = Tc.RequireFaction("water");
+            List<string> trains = Trains(Decide(sim, Tc, NeedMemory(sim), "water"));
+            // Position of the Tidecaller purchase in the list.
+            int at = trains.IndexOf(pool.Value + ":water.tidecaller");
+            Assert.That(at, Is.GreaterThanOrEqualTo(0));
+            for (int i = 0; i < at; i++)
+            {
+                Assert.That(plan.Composition.ContainsKey(trains[i].Substring(trains[i].IndexOf(':') + 1)), Is.False);
+            }
+            SupportWaterScene(out Simulation full, 27, 1);
+            Assert.That(TrainsTidecaller(Decide(full, Tc, NeedMemory(full), "water")), Is.False);
+        }
+
+        /// <summary>WW-4: with no enemy type sighted, or only an air type, no Tidecaller is trained and the think equals the one with no support unit.</summary>
+        [Test]
+        public void Ww4_NeedUnmetNoTidecaller()
+        {
+            SupportWaterScene(out Simulation none, 6);
+            AiMemory empty = new AiMemory { AttackThreshold = 8 };
+            List<AiIntent> noneIntents = Decide(none, Tc, empty, "water");
+            Assert.That(TrainsTidecaller(noneIntents), Is.False);
+            SupportWaterScene(out Simulation reference, 6);
+            Assert.That(Key(noneIntents), Is.EqualTo(Key(Decide(reference, TcNoSupport(), new AiMemory { AttackThreshold = 8 }, "water"))));
+            SupportWaterScene(out Simulation air, 6);
+            AiMemory airMemory = new AiMemory { AttackThreshold = 8 };
+            airMemory.EnemyTypes["skai.roc_rider"] = new EnemyTypeEstimate { Count = Fix64.FromInt(4), LastSeenTick = air.Clock.Tick };
+            List<AiIntent> airIntents = Decide(air, Tc, airMemory, "water");
+            Assert.That(TrainsTidecaller(airIntents), Is.False);
+            SupportWaterScene(out Simulation airReference, 6);
+            // The same air-only sighting, so the counter-mix is the same on both sides.
+            AiMemory airTwin = new AiMemory { AttackThreshold = 8 };
+            airTwin.EnemyTypes["skai.roc_rider"] = new EnemyTypeEstimate { Count = Fix64.FromInt(4), LastSeenTick = airReference.Clock.Tick };
+            Assert.That(Key(airIntents), Is.EqualTo(Key(Decide(airReference, TcNoSupport(), airTwin, "water"))));
+        }
+
+        /// <summary>One Tender sent to the first resource field and stepped until it is not idle, so rule R's income test holds.</summary>
+        /// <param name="sim">The scene.</param>
+        private void StartGathering(Simulation sim)
+        {
+            EntityId tender = Spawn(sim, "water.tender", P0, "12", "12");
+            sim.Submit(new GatherCommand(sim.Clock.Tick, P0, _sequence++, tender, 0));
+            sim.Step();
+            // True when the view reports a worker that is not idle.
+            bool working = false;
+            foreach (AiUnitView unit in AiWorldView.Build(sim, P0).OwnUnits)
+            {
+                working |= unit.IsWorker && unit.GatherState != GatherState.Idle;
+            }
+            Assert.That(working, Is.True, "a worker is gathering");
+        }
+
+        /// <summary>WW-5: one rare short of the Tidecaller: with the key on it is skipped (the composition goes on, equal to the think without the unit); with the key false and a gathering worker nothing is trained at all (the stall).</summary>
+        [Test]
+        public void Ww5_RareShortFallsBack()
+        {
+            SupportWaterScene(out Simulation sim, 6);
+            Stock(sim, 5000, 24);
+            List<AiIntent> on = Decide(sim, Tc, NeedMemory(sim), "water");
+            Assert.That(TrainsTidecaller(on), Is.False);
+            Assert.That(Trains(on).Count, Is.GreaterThanOrEqualTo(1));
+            SupportWaterScene(out Simulation reference, 6);
+            Stock(reference, 5000, 24);
+            Assert.That(Key(on), Is.EqualTo(Key(Decide(reference, TcNoSupport(), NeedMemory(reference), "water"))));
+            // The same with a gathering worker and the key written false: the reservation ends Produce.
+            AiProfile stall = WwEdited("aggressive_s5_rxdd_tc", "\"support_skip_unaffordable\": true,", "\"support_skip_unaffordable\": false,");
+            SupportWaterScene(out Simulation held, 6);
+            StartGathering(held);
+            Stock(held, 5000, 24);
+            // Workers are trained by other rules; the stall is that no army unit is bought.
+            Assert.That(Trains(Decide(held, stall, NeedMemory(held), "water")).FindAll(t => !t.EndsWith(":water.tender")), Is.Empty, "the stall the key removes");
+            SupportWaterScene(out Simulation freed, 6);
+            StartGathering(freed);
+            Stock(freed, 5000, 24);
+            Assert.That(Trains(Decide(freed, Tc, NeedMemory(freed), "water")).FindAll(t => !t.EndsWith(":water.tender")).Count, Is.GreaterThanOrEqualTo(1));
+        }
+
+        /// <summary>WW-6: common short of the Tidecaller: skipped like WW-5.</summary>
+        [Test]
+        public void Ww6_CommonShortFallsBack()
+        {
+            SupportWaterScene(out Simulation sim, 6);
+            Stock(sim, 99, 400);
+            List<AiIntent> on = Decide(sim, Tc, NeedMemory(sim), "water");
+            Assert.That(TrainsTidecaller(on), Is.False);
+            SupportWaterScene(out Simulation reference, 6);
+            Stock(reference, 99, 400);
+            Assert.That(Key(on), Is.EqualTo(Key(Decide(reference, TcNoSupport(), NeedMemory(reference), "water"))));
+        }
+
+        /// <summary>WW-7: with both Tidepools busy the composition is trained at the Shell Forge and no Tidecaller; with rare short and then paid, the Tidecaller follows on the next think.</summary>
+        [Test]
+        public void Ww7_ProductionResumesWhenBlocked()
+        {
+            SupportWaterScene(out Simulation sim, 6);
+            // Both Tidepools, in ID order.
+            List<EntityId> pools = new List<EntityId>();
+            foreach (AiUnitView unit in AiWorldView.Build(sim, P0).OwnUnits)
+            {
+                if (unit.Definition.Id == "water.tidepool")
+                {
+                    pools.Add(unit.Id);
+                }
+            }
+            Assert.That(pools.Count, Is.EqualTo(2));
+            foreach (EntityId pool in pools)
+            {
+                sim.Submit(new TrainUnitCommand(sim.Clock.Tick, P0, _sequence++, pool, "water.grasper"));
+            }
+            sim.Step();
+            EntityId forge = Spawn(sim, "water.shell_forge", P0, "20.5", "10.5");
+            List<AiIntent> blocked = Decide(sim, Tc, NeedMemory(sim), "water");
+            Assert.That(TrainsTidecaller(blocked), Is.False);
+            Assert.That(Of(blocked, AiIntentKind.Train).Exists(i => i.Unit == forge), Is.True, "a composition unit at the Shell Forge");
+            SupportWaterScene(out Simulation later, 6);
+            Stock(later, 5000, 24);
+            AiMemory memory = NeedMemory(later);
+            Assert.That(TrainsTidecaller(Decide(later, Tc, memory, "water")), Is.False);
+            Stock(later, 5000, 400);
+            Assert.That(TrainsTidecaller(Decide(later, Tc, memory, "water")), Is.True);
+        }
+
+        /// <summary>WW-8: after the only Tidecaller is removed the next think trains another.</summary>
+        [Test]
+        public void Ww8_CasterDeathRetrains()
+        {
+            SupportWaterScene(out Simulation sim, 6);
+            EntityId caller = Spawn(sim, "water.tidecaller", P0, "15", "19");
+            AiMemory memory = NeedMemory(sim);
+            Assert.That(TrainsTidecaller(Decide(sim, Tc, memory, "water")), Is.False);
+            sim.Submit(new RemoveUnitCommand(sim.Clock.Tick, PlayerId.None, _sequence++, caller));
+            sim.Step();
+            Assert.That(TrainsTidecaller(Decide(sim, Tc, memory, "water")), Is.True);
+        }
+
+        /// <summary>WW-9: in stance Attack the Tidecaller of the step 1 candidate is moved to the trail point and gets no attack-move.</summary>
+        [Test]
+        public void Ww9_EscortTrails()
+        {
+            Simulation sim = SupportBase("water");
+            // The three armed group members, and the Tidecaller at (18.5, 17.5).
+            List<EntityId> group = new List<EntityId>
+            {
+                Spawn(sim, "water.grasper", P0, "29.5", "17.5"),
+                Spawn(sim, "water.grasper", P0, "30.5", "17.5"),
+                Spawn(sim, "water.grasper", P0, "31.5", "17.5"),
+            };
+            EntityId tidecaller = Spawn(sim, "water.tidecaller", P0, "18.5", "17.5");
+            // Sum of the group's positions and the HQ position, for the expected trail point.
+            Fix64 sumX = Fix64.Zero;
+            Fix64 sumY = Fix64.Zero;
+            FixVec2 home = FixVec2.Zero;
+            foreach (Unit unit in sim.Units.All)
+            {
+                if (group.Contains(unit.Id))
+                {
+                    sumX += unit.Position.X;
+                    sumY += unit.Position.Y;
+                }
+                if (unit.Owner == P0 && unit.Definition.Hq != null)
+                {
+                    home = unit.Position;
+                }
+            }
+            FixVec2 expected = new FixVec2(sumX / 3, sumY / 3).MoveTowards(home, Fix64.FromInt(3));
+            AiMemory memory = new AiMemory { AttackThreshold = 8, Stance = AiStance.Attack, AttackStaged = true };
+            foreach (EntityId id in group)
+            {
+                memory.AttackGroup.Add(id);
+            }
+            List<AiIntent> intents = Decide(sim, Tc, memory, "water");
+            List<AiIntent> moves = intents.FindAll(i => i.Kind == AiIntentKind.Move && i.Unit == tidecaller);
+            Assert.That(moves.Count, Is.EqualTo(1));
+            Assert.That(moves[0].Point, Is.EqualTo(expected));
+            Assert.That(intents.Exists(i => i.Kind == AiIntentKind.AttackMove && i.Unit == tidecaller), Is.False);
+        }
+
+        /// <summary>Applies a cast and returns the direction and the pushed units of the step.</summary>
+        private (int DirX, int DirY, List<EntityId> Pushed) ApplyCast(Simulation sim, AiIntent cast)
+        {
+            Apply(sim, cast);
+            // Direction and pushed units of the step, from its events.
+            int dirX = -9;
+            int dirY = -9;
+            List<EntityId> pushed = new List<EntityId>();
+            foreach (SimEvent evt in sim.Events.Current)
+            {
+                if (evt is WaveCastEvent wave)
+                {
+                    dirX = wave.DirX;
+                    dirY = wave.DirY;
+                }
+                if (evt is UnitPushedEvent push)
+                {
+                    pushed.Add(push.Unit);
+                }
+            }
+            return (dirX, dirY, pushed);
+        }
+
+        /// <summary>WW-10: with the profile's own variety (no test hook) the aim is All; the melee ball of M2-2 gets one cast east that pushes all three Pummelers, and M2-3's ranged ball one cast north.</summary>
+        [Test]
+        public void Ww10_ValidGroupCasts()
+        {
+            var scene = WaveScene();
+            AiMemory memory = TcwMemory();
+            Assert.That(memory.Variety!.WaveAim, Is.EqualTo(WaveAim.All));
+            List<AiIntent> casts = Of(Decide(scene.Sim, Tcw, memory, "water"), AiIntentKind.CastWave);
+            Assert.That(casts.Count, Is.EqualTo(1));
+            AssertCast(casts[0], scene.Caster, "22.5", "17.5");
+            var result = ApplyCast(scene.Sim, casts[0]);
+            Assert.That(result.DirX, Is.EqualTo(1));
+            Assert.That(result.DirY, Is.EqualTo(0));
+            foreach (EntityId pummeler in scene.Pummelers)
+            {
+                Assert.That(result.Pushed, Does.Contain(pummeler));
+            }
+            Simulation sim = Greybox("water", "water");
+            Hq(sim, "water");
+            EntityId caster = Spawn(sim, "water.tidecaller", P0, "18.5", "17.5");
+            Spawn(sim, "water.ink_lobber", P1, "18.5", "19.5");
+            Spawn(sim, "water.ink_lobber", P1, "18.5", "20.5");
+            Spawn(sim, "water.ink_lobber", P1, "17.5", "21.5");
+            List<AiIntent> ranged = Of(Decide(sim, Tcw, TcwMemory(), "water"), AiIntentKind.CastWave);
+            Assert.That(ranged.Count, Is.EqualTo(1));
+            AssertCast(ranged[0], caster, "18.5", "21.5");
+        }
+
+        /// <summary>One Tidecaller at (18.5, 17.5) with the given Grasper enemies; returns the number of CastWave intents of the step 2 candidate.</summary>
+        /// <param name="enemyXs">X of each enemy Grasper, on row 17.5.</param>
+        private int CastsAgainst(params string[] enemyXs)
+        {
+            Simulation sim = Greybox("water", "water");
+            Hq(sim, "water");
+            Spawn(sim, "water.tidecaller", P0, "18.5", "17.5");
+            foreach (string x in enemyXs)
+            {
+                Spawn(sim, "water.grasper", P1, x, "17.5");
+            }
+            return Of(Decide(sim, Tcw, TcwMemory(), "water"), AiIntentKind.CastWave).Count;
+        }
+
+        /// <summary>WW-11: three Pummelers beyond the strip, or one Pummeler (2 supply) in it, give no cast; two (4 supply, the bound) give one.</summary>
+        [Test]
+        public void Ww11_EmptyLaneNoCast()
+        {
+            Assert.That(CastsAgainst("26.5", "27.5", "28.5"), Is.EqualTo(0), "outside every strip");
+            Assert.That(CastsAgainst("21.5"), Is.EqualTo(0), "supply 2 is below 4");
+            Assert.That(CastsAgainst("21.5", "22.5"), Is.EqualTo(1), "supply 4 meets the bound");
+        }
+
+        /// <summary>WW-12: Pummelers on high ground the Tidecaller cannot see give no cast; an own Reef Runner beside them reveals them and one cast follows.</summary>
+        [Test]
+        public void Ww12_HiddenUnitsNoCast()
+        {
+            MapDefinition map = Data.RequireMap("prototype_1v1");
+            List<PlayerSetup> players = new List<PlayerSetup>
+            {
+                new PlayerSetup(P0, new TeamId(0), "water", "A"),
+                new PlayerSetup(P1, new TeamId(1), "water", "B"),
+            };
+            Simulation sim = new Simulation(new SimulationConfig(Data.CreateMatchSettings(1234), Data.Content, players,
+                BuiltInMechanics.CreateRegistry(), Data.Tuning, map, Data.Cycles.Values));
+            sim.Start();
+            foreach (Command command in StandardMatchStart.Commands(Data, map, players))
+            {
+                sim.Submit(command);
+            }
+            sim.Step();
+            TerrainGrid grid = sim.Terrain;
+            // Tile and direction found by the row-major search; -1 when none.
+            int found = -1;
+            int dx = 0;
+            int dy = 0;
+            // Tile index of the search. Range: 0 to tile count - 1.
+            for (int index = 0; index < grid.TileCount && found < 0; index++)
+            {
+                if (!OpenTile(grid, index))
+                {
+                    continue;
+                }
+                // Axis direction tried (east, north, west, south).
+                for (int d = 0; d < 4 && found < 0; d++)
+                {
+                    int ax = new[] { 1, 0, -1, 0 }[d];
+                    int ay = new[] { 0, 1, 0, -1 }[d];
+                    // True while every tile at 2, 3 and 4 steps is open and higher.
+                    bool high = true;
+                    for (int step = 2; step <= 4; step++)
+                    {
+                        int x = grid.XOf(index) + ax * step;
+                        int y = grid.YOf(index) + ay * step;
+                        high &= grid.Contains(x, y) && OpenTile(grid, grid.IndexOf(x, y)) && grid.At(x, y).Height > grid[index].Height;
+                    }
+                    if (high)
+                    {
+                        found = index;
+                        dx = ax;
+                        dy = ay;
+                    }
+                }
+            }
+            Assert.That(found, Is.GreaterThanOrEqualTo(0), "the map has a tile with higher open tiles 2 to 4 steps along an axis");
+            // Centre text of the tile at a number of steps along the direction.
+            string X(int step) => (grid.XOf(found) + dx * step).ToString() + ".5";
+            string Y(int step) => (grid.YOf(found) + dy * step).ToString() + ".5";
+            EntityId caster = Spawn(sim, "water.tidecaller", P0, X(0), Y(0));
+            List<EntityId> pummelers = new List<EntityId>
+            {
+                Spawn(sim, "water.grasper", P1, X(2), Y(2)),
+                Spawn(sim, "water.grasper", P1, X(3), Y(3)),
+                Spawn(sim, "water.grasper", P1, X(4), Y(4)),
+            };
+            AiWorldView view = AiWorldView.Build(sim, P0);
+            foreach (AiUnitView enemy in view.VisibleEnemies)
+            {
+                Assert.That(pummelers, Does.Not.Contain(enemy.Id), "guard: the high-ground Pummelers are hidden");
+            }
+            Assert.That(Of(Decide(sim, Tcw, TcwMemory(), "water"), AiIntentKind.CastWave), Is.Empty);
+            Spawn(sim, "water.reef_runner", P0, X(3), Y(3));
+            List<AiIntent> casts = Of(Decide(sim, Tcw, TcwMemory(), "water"), AiIntentKind.CastWave);
+            Assert.That(casts.Count, Is.EqualTo(1));
+            Assert.That(casts[0].Unit, Is.EqualTo(caster));
+        }
+
+        /// <summary>True when the tile is open ground for ground and water units and not a ramp.</summary>
+        private static bool OpenTile(TerrainGrid grid, int index)
+        {
+            return grid.IsStandable(index, MovementLayer.Ground) && grid.IsStandable(index, MovementLayer.Water) && !grid[index].IsRamp;
+        }
+
+        /// <summary>Removes every unit of P1 (script commands, one step).</summary>
+        private void ClearEnemies(Simulation sim)
+        {
+            // Units to remove, collected first because the step changes the collection.
+            List<EntityId> doomed = new List<EntityId>();
+            foreach (Unit unit in sim.Units.All)
+            {
+                if (unit.Owner == P1)
+                {
+                    doomed.Add(unit.Id);
+                }
+            }
+            foreach (EntityId id in doomed)
+            {
+                sim.Submit(new RemoveUnitCommand(sim.Clock.Tick, PlayerId.None, _sequence++, id));
+            }
+            sim.Step();
+        }
+
+        /// <summary>WW-13: after a cast no think casts before the cooldown ends (WaveReadyTick is T+600) although a valid group stands east at T+10, T+300 and T+590; at T+600 one cast, and the simulation accepts it. The enemies are removed between thinks so they do not kill the caster.</summary>
+        [Test]
+        public void Ww13_CooldownAndNoReject()
+        {
+            var scene = WaveScene();
+            Simulation sim = scene.Sim;
+            AiMemory memory = TcwMemory();
+            List<AiIntent> first = Of(Decide(sim, Tcw, memory, "water"), AiIntentKind.CastWave);
+            Assert.That(first.Count, Is.EqualTo(1));
+            // The tick of the cast. Unit: ticks.
+            int castTick = sim.Clock.Tick;
+            Apply(sim, first[0]);
+            foreach (AiUnitView own in AiWorldView.Build(sim, P0).OwnUnits)
+            {
+                if (own.Id == scene.Caster)
+                {
+                    Assert.That(own.WaveReadyTick, Is.EqualTo(castTick + 600));
+                }
+            }
+            ClearEnemies(sim);
+            foreach (int offset in new[] { 10, 300, 590, 600 })
+            {
+                while (sim.Clock.Tick < castTick + offset - 3)
+                {
+                    sim.Step();
+                }
+                Spawn(sim, "water.grasper", P1, "21.5", "17.5");
+                Spawn(sim, "water.grasper", P1, "22.5", "17.5");
+                Spawn(sim, "water.grasper", P1, "23.5", "17.5");
+                Assert.That(sim.Clock.Tick, Is.LessThanOrEqualTo(castTick + offset));
+                while (sim.Clock.Tick < castTick + offset)
+                {
+                    sim.Step();
+                }
+                List<AiIntent> think = Of(Decide(sim, Tcw, memory, "water"), AiIntentKind.CastWave);
+                if (offset < 600)
+                {
+                    Assert.That(think, Is.Empty, "tick offset " + offset);
+                    ClearEnemies(sim);
+                    continue;
+                }
+                Assert.That(think.Count, Is.EqualTo(1));
+                Apply(sim, think[0]);
+                foreach (SimEvent evt in sim.Events.Current)
+                {
+                    Assert.That(evt, Is.Not.InstanceOf<CommandRejectedEvent>());
+                }
+            }
+        }
+
+        /// <summary>WW-14: three casters with a valid group each and wave_max_commands_per_think 2 give exactly two casts, for the two lowest caster IDs.</summary>
+        [Test]
+        public void Ww14_CommandLimit()
+        {
+            AiProfile profile = WwEdited("aggressive_s5_rxdd_tcw", "\"wave_max_commands_per_think\": 4", "\"wave_max_commands_per_think\": 2");
+            Simulation sim = Greybox("water", "water");
+            Hq(sim, "water");
+            // The three casters, in spawn (ID) order.
+            List<EntityId> casters = new List<EntityId>();
+            foreach (string y in new[] { "12.5", "17.5", "22.5" })
+            {
+                casters.Add(Spawn(sim, "water.tidecaller", P0, "18.5", y));
+                Spawn(sim, "water.grasper", P1, "21.5", y);
+                Spawn(sim, "water.grasper", P1, "22.5", y);
+            }
+            AiMemory memory = new AiMemory { AttackThreshold = 8, Variety = AiVariety.Create(profile, profile.RequireFaction("water"), 1, 20) };
+            List<AiIntent> casts = Of(Decide(sim, profile, memory, "water"), AiIntentKind.CastWave);
+            Assert.That(casts.Count, Is.EqualTo(2));
+            Assert.That(casts[0].Unit, Is.EqualTo(casters[0]));
+            Assert.That(casts[1].Unit, Is.EqualTo(casters[1]));
+        }
+
+        /// <summary>WW-15: a fixed wave aim draws nothing: the step 1 and step 2 candidates draw the same opening, plans, expansion offset and five attack offsets for seeds 1 to 50, and report the aims All and Melee.</summary>
+        [Test]
+        public void Ww15_FixedAimDrawsNothing()
+        {
+            AiProfile one = Tc;
+            AiProfile two = Tcw;
+            Assert.That(two.UseCasts, Is.True);
+            // Composition of a plan as text, in key order.
+            string Mix(AiFactionPlan plan) => string.Join(",", System.Linq.Enumerable.Select(plan.Composition, p => p.Key + "=" + p.Value));
+            // Match seed. Range: 1 to 50.
+            for (ulong seed = 1; seed <= 50; seed++)
+            {
+                AiVariety a = AiVariety.Create(one, one.RequireFaction("water"), AiVariety.SeedFor(seed, P0), 20);
+                AiVariety b = AiVariety.Create(two, two.RequireFaction("water"), AiVariety.SeedFor(seed, P0), 20);
+                Assert.That(a.WaveAim, Is.EqualTo(WaveAim.Melee));
+                Assert.That(b.WaveAim, Is.EqualTo(WaveAim.All));
+                Assert.That(b.OpeningId, Is.EqualTo(a.OpeningId));
+                Assert.That(Mix(b.MainPlan), Is.EqualTo(Mix(a.MainPlan)));
+                Assert.That(Mix(b.OpeningPlan), Is.EqualTo(Mix(a.OpeningPlan)));
+                Assert.That(b.ExpandOffsetSeconds, Is.EqualTo(a.ExpandOffsetSeconds));
+                for (int i = 0; i < 5; i++)
+                {
+                    a.DrawAttackAdvantageOffset(one);
+                    b.DrawAttackAdvantageOffset(two);
+                    Assert.That(b.AttackAdvantageOffset, Is.EqualTo(a.AttackAdvantageOffset));
+                }
+            }
+        }
+
+        /// <summary>WW-2: the candidate files are the Standard file plus exactly their keys (comments, id lines and skirmish_difficulty ignored).</summary>
+        [Test]
+        public void Ww2_CandidatesAreRxddPlusTheirKeys()
+        {
+            // The significant lines of a profile file: not comments, not the id lines, not skirmish_difficulty.
+            List<string> Lines(string id) => WwText(id).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("//", StringComparison.Ordinal) && !l.StartsWith("\"id\"", StringComparison.Ordinal) && !l.StartsWith("\"skirmish_difficulty\"", StringComparison.Ordinal)).ToList();
+            List<string> rxdd = Lines("aggressive_s5_rxdd");
+            List<string> tc = Lines("aggressive_s5_rxdd_tc");
+            List<string> tcw = Lines("aggressive_s5_rxdd_tcw");
+            Assert.That(tc.Count(l => l == "\"support_skip_unaffordable\": true,"), Is.EqualTo(1));
+            tc.Remove("\"support_skip_unaffordable\": true,");
+            Assert.That(tc.Count, Is.EqualTo(rxdd.Count));
+            // The lines at which the two lists differ, as "old => new".
+            List<string> changed = new List<string>();
+            for (int i = 0; i < rxdd.Count; i++)
+            {
+                if (rxdd[i] != tc[i])
+                {
+                    changed.Add(rxdd[i] + " => " + tc[i]);
+                }
+            }
+            Assert.That(changed, Is.EqualTo(new List<string>
+            {
+                "\"use_support_units\": false, => \"use_support_units\": true,",
+                "\"support_max_per_type\": 3, => \"support_max_per_type\": 1,",
+                "\"support_units\": {}, => \"support_units\": { \"water.tidecaller\": 12 },",
+                "\"support_needs\": {}, => \"support_needs\": { \"water.tidecaller\": [\"ground\", \"water\"] },",
+            }));
+            List<string> tcPlus = Lines("aggressive_s5_rxdd_tc");
+            Assert.That(tcw.Count, Is.EqualTo(tcPlus.Count));
+            // The lines at which the step 1 and step 2 files differ.
+            List<string> stepTwo = new List<string>();
+            for (int i = 0; i < tcPlus.Count; i++)
+            {
+                if (tcPlus[i] != tcw[i])
+                {
+                    stepTwo.Add(tcPlus[i] + " => " + tcw[i]);
+                }
+            }
+            Assert.That(stepTwo, Is.EqualTo(new List<string>
+            {
+                "\"use_casts\": false, => \"use_casts\": true,",
+                "\"wave_aim_weights\": { \"melee\": 100, \"all\": 0 }, => \"wave_aim_weights\": { \"melee\": 0, \"all\": 100 },",
+            }));
         }
     }
 }

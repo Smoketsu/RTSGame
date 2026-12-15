@@ -69,6 +69,21 @@ namespace Rts.Tools.BalanceHarness
         }
 
         /// <summary>
+        /// As <see cref="PairedProfileInSlot(int, int, string, string)"/> with the candidate limited to one faction (--candidate-faction, ai_water_wave.md 3.1): the candidate (B) only when the slot is the candidate's slot g % 2
+        /// and plays <paramref name="candidateFaction"/>, else the baseline (A). An empty <paramref name="candidateFaction"/> gives the plain rule.
+        /// </summary>
+        /// <param name="game">Game index. Unit: games. Range: 0 upward.</param>
+        /// <param name="slot">Player slot. Range: 0 or 1.</param>
+        /// <param name="profileA">Baseline profile ID.</param>
+        /// <param name="profileB">Candidate profile ID.</param>
+        /// <param name="factionInSlot">Faction the slot plays in this game (FactionInSlot of the pair). Range: a faction ID.</param>
+        /// <param name="candidateFaction">Faction the candidate may play, or empty for any. Range: a faction ID or empty.</param>
+        public static string PairedProfileInSlot(int game, int slot, string profileA, string profileB, string factionInSlot, string candidateFaction)
+        {
+            return slot == game % 2 && (candidateFaction.Length == 0 || factionInSlot == candidateFaction) ? profileB : profileA;
+        }
+
+        /// <summary>
         /// Plays game <paramref name="game"/> of a ladder cell with the ladder's seat rule (unpaired: <see cref="LadderProfileInSlot"/>, seed of the game index, factions swap on odd games) or the paired
         /// layout of M.1.2 (profile <see cref="PairedProfileInSlot"/>, seed and factions of pair g / 2, so both games of a pair share them). The one place ladder games are played: workers, the
         /// determinism spot check and --trace all call it, so the seat rule cannot drift between them.
@@ -85,8 +100,9 @@ namespace Rts.Tools.BalanceHarness
         /// <param name="seedXor">Value xor-ed into the seed (test fault only). Range: any ulong; 0 normally.</param>
         /// <param name="trace">Optional read-only observer.</param>
         /// <param name="summary">Optional read-only summary observer; its per-slot summaries go to the record.</param>
+        /// <param name="candidateFaction">Paired layout only: the candidate plays only the seat of this faction (<see cref="PairedProfileInSlot(int, int, string, string, string, string)"/>), the other seat plays A. Range: a faction ID, or empty for the plain layout.</param>
         public static GameRecord PlayLadder(DataSet data, string mapId, string matchupId, int game, ulong baseSeed, string profileA, string profileB, int maxGameSeconds, bool paired,
-            ulong seedXor = 0, GameTrace? trace = null, SummaryObserver? summary = null)
+            ulong seedXor = 0, GameTrace? trace = null, SummaryObserver? summary = null, string candidateFaction = "")
         {
             // Index the seed derives from: the pair when paired, else the game.
             int seedIndex = paired ? game / 2 : game;
@@ -95,7 +111,10 @@ namespace Rts.Tools.BalanceHarness
             {
                 return Play(data, mapId, matchupId, game, seed, LadderProfileInSlot(game, 0, profileA, profileB), LadderProfileInSlot(game, 1, profileA, profileB), maxGameSeconds, trace, -1, -1, summary);
             }
-            return Play(data, mapId, matchupId, game, seed, PairedProfileInSlot(game, 0, profileA, profileB), PairedProfileInSlot(game, 1, profileA, profileB), maxGameSeconds, trace, game / 2, game % 2, summary);
+            // The profile of each slot: the plain paired rule, or with a candidate faction the candidate only in its own faction's seat (the factions follow the pair).
+            string slot0 = PairedProfileInSlot(game, 0, profileA, profileB, FactionInSlot(matchupId, game / 2, 0), candidateFaction);
+            string slot1 = PairedProfileInSlot(game, 1, profileA, profileB, FactionInSlot(matchupId, game / 2, 1), candidateFaction);
+            return Play(data, mapId, matchupId, game, seed, AiProfile.FromDataSet(data, slot0), AiProfile.FromDataSet(data, slot1), slot0, slot1, maxGameSeconds, trace, game / 2, game % 2, string.Empty, summary, candidateFaction);
         }
 
         /// <summary>
@@ -160,8 +179,9 @@ namespace Rts.Tools.BalanceHarness
         /// <param name="candidateSlot">Slot of the candidate in a paired game, written to the record. Range: -1 (unpaired), 0 or 1.</param>
         /// <param name="member">Pool member ID written to the record, or empty. Range: empty, or a pool member ID.</param>
         /// <param name="summary">Optional read-only summary observer; null in every mode that does not need a summary.</param>
+        /// <param name="candidateFaction">Faction of the candidate-only seat (--candidate-faction), written to the record, or empty. Range: a faction ID or empty.</param>
         public static GameRecord Play(DataSet data, string mapId, string matchupId, int game, ulong seed, AiProfile profile0, AiProfile profile1, string name0, string name1, int maxGameSeconds,
-            GameTrace? trace = null, int pair = -1, int candidateSlot = -1, string member = "", SummaryObserver? summary = null)
+            GameTrace? trace = null, int pair = -1, int candidateSlot = -1, string member = "", SummaryObserver? summary = null, string candidateFaction = "")
         {
             string profileSlot0 = name0;
             string profileSlot1 = name1;
@@ -277,7 +297,7 @@ namespace Rts.Tools.BalanceHarness
             // The per-slot summaries, when an observer was attached.
             GameSummary[]? summaries = summary?.Finish(Math.Max(lastTick, 0));
             return new GameRecord(mapId, matchupId, game, seed, FactionInSlot(matchupId, factionIndex, 0), FactionInSlot(matchupId, factionIndex, 1), profileSlot0, profileSlot1, result,
-                Math.Max(lastTick, 0), sim.ComputeStateHash(), signature.Hash, sim.ContentDigest, kills, opening0, opening1, pair, candidateSlot, member, summaries?[0], summaries?[1]);
+                Math.Max(lastTick, 0), sim.ComputeStateHash(), signature.Hash, sim.ContentDigest, kills, opening0, opening1, pair, candidateSlot, member, summaries?[0], summaries?[1], candidateFaction);
         }
 
         /// <summary>Damage and death ticks of one HQ unit while a game runs.</summary>

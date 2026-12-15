@@ -1493,7 +1493,7 @@ namespace Rts.Sim.Tests.Ai
             }
             foreach (string id in Data.AiProfiles.Keys)
             {
-                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidExposure, Is.EqualTo(id == "aggressive_s5_rx" || id == "aggressive_s5_rxr" || id == "aggressive_s5_rxdd" || id == "aggressive_s5_rxdb" || id == "aggressive_s5_rxds"), id);
+                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidExposure, Is.EqualTo(id == "aggressive_s5_rx" || id == "aggressive_s5_rxr" || id == "aggressive_s5_rxdd" || id == "aggressive_s5_rxdb" || id == "aggressive_s5_rxds" || id == "aggressive_s5_rxdd_tc" || id == "aggressive_s5_rxdd_tcw"), id);
             }
         }
 
@@ -1822,7 +1822,7 @@ namespace Rts.Sim.Tests.Ai
             Assert.That(Hand("\"use_static_defence\": false", "\"use_static_defence\": false, \"use_raided_depot_defence\": false").UseRaidedDepotDefence, Is.False);
             foreach (string id in Data.AiProfiles.Keys)
             {
-                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidedDepotDefence, Is.EqualTo(id == "aggressive_s5_dd" || id == "aggressive_s5_rxdd" || id == "aggressive_s5_rxdb" || id == "aggressive_s5_rxds"), id);
+                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidedDepotDefence, Is.EqualTo(id == "aggressive_s5_dd" || id == "aggressive_s5_rxdd" || id == "aggressive_s5_rxdb" || id == "aggressive_s5_rxds" || id == "aggressive_s5_rxdd_tc" || id == "aggressive_s5_rxdd_tcw"), id);
             }
         }
 

@@ -65,13 +65,17 @@ namespace Rts.Tools.BalanceHarness
         /// <summary>The production and defence metrics (spec ai_production_defence.md section 7), or null for a summary collected without them (every older record and every observer built without settings). Their keys come after the older ones.</summary>
         public ProductionMetrics? Production { get; }
 
+        /// <summary>The wave metrics (spec ai_water_wave.md 3.2), or null for a summary collected without --wave-observe (every older record). Written as the last member "wave".</summary>
+        public WaveMetrics? Wave { get; }
+
         /// <summary>Bundles the values; the last four default to empty (a record from before package B0, or before the first-tick map).</summary>
         public GameSummary(int spentCommon, int spentRare, IReadOnlyDictionary<string, int[]> spent, IReadOnlyList<int[]?> bank, IReadOnlyList<int[]> income, IReadOnlyList<int[]> hqMoves,
             IReadOnlyDictionary<string, int> trained, IReadOnlyDictionary<string, int> completed, IReadOnlyDictionary<string, int> mechanics,
             IReadOnlyList<int?>? workers = null, IReadOnlyList<int>? dropOffTicks = null,
             IReadOnlyDictionary<string, int>? firstTick = null, ProductionMetrics? production = null,
-            IReadOnlyList<int>? workersByBucket = null, IReadOnlyList<int[]>? spentOtherByBucket = null, IReadOnlyList<int[]>? dropOffLife = null, HarassMetrics? harass = null)
+            IReadOnlyList<int>? workersByBucket = null, IReadOnlyList<int[]>? spentOtherByBucket = null, IReadOnlyList<int[]>? dropOffLife = null, HarassMetrics? harass = null, WaveMetrics? wave = null)
         {
+            Wave = wave;
             DropOffLife = dropOffLife ?? Array.Empty<int[]>();
             Harass = harass ?? HarassMetrics.Empty;
             WorkersByBucket = workersByBucket ?? Array.Empty<int>();
@@ -151,6 +155,10 @@ namespace Rts.Tools.BalanceHarness
             if (Production != null)
             {
                 sb.Append(Production.ToJsonMembers());
+            }
+            if (Wave != null)
+            {
+                sb.Append(Wave.ToJsonMember());
             }
             sb.Append('}');
             return sb.ToString();
@@ -241,7 +249,8 @@ namespace Rts.Tools.BalanceHarness
             IReadOnlyDictionary<string, int>? firstTick = node.TryGetMember("first_tick", out JsonValue? firstNode) ? ReadCounts(firstNode) : null;
             return new GameSummary(node.RequireInt("spent_common", int.MinValue, int.MaxValue), node.RequireInt("spent_rare", int.MinValue, int.MaxValue), spent, bank, income, moves,
                 ReadCounts(node.Require("trained")), ReadCounts(node.Require("completed")), ReadCounts(node.Require("mechanics")), workers, dropOffs, firstTick,
-                node.TryGetMember(ProductionMetrics.FirstKey, out _) ? ProductionMetrics.Parse(node) : null, workersByBucket, spentOther, dropOffLife, harass);
+                node.TryGetMember(ProductionMetrics.FirstKey, out _) ? ProductionMetrics.Parse(node) : null, workersByBucket, spentOther, dropOffLife, harass,
+                node.TryGetMember("wave", out JsonValue? waveNode) ? WaveMetrics.Parse(waveNode) : null);
         }
 
         /// <summary>An integer as invariant text.</summary>

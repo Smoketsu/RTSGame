@@ -533,9 +533,22 @@ namespace Rts.Tools.BalanceHarness
             {
                 throw new HarnessException("--paired-faction '" + options.PairedFaction + "' is not a faction of the data set");
             }
+            if (options.CandidateFaction.Length > 0 && !data.Content.Factions.ContainsKey(options.CandidateFaction))
+            {
+                throw new HarnessException("--candidate-faction '" + options.CandidateFaction + "' is not a faction of the data set");
+            }
 
             List<string> common = new List<string> { "--data", options.DataDirectory, "--seed", baseSeed.ToString(CultureInfo.InvariantCulture), "--max-game-seconds", maxSeconds.ToString(CultureInfo.InvariantCulture),
                 "--games", games.ToString(CultureInfo.InvariantCulture), "--profile-a", options.ProfileA, "--profile-b", options.ProfileB, "--paired", "--summary" };
+            if (options.CandidateFaction.Length > 0)
+            {
+                common.Add("--candidate-faction");
+                common.Add(options.CandidateFaction);
+            }
+            if (options.WaveObserve)
+            {
+                common.Add("--wave-observe");
+            }
             if (options.TestFault.Length > 0)
             {
                 common.Add("--test-fault");
@@ -546,7 +559,7 @@ namespace Rts.Tools.BalanceHarness
             // Determinism spot check: the first games of the first cell run again in this process, summaries included.
             int verify = Math.Min(settings.LadderVerifyGames, games);
             int mismatches = SpotCheck(records, g => GameRunner.PlayLadder(data, maps[0], matchups[0], g, baseSeed, options.ProfileA, options.ProfileB, maxSeconds, true, 0UL, null,
-                settings.NewObserver()), verify, maps[0], matchups[0]);
+                settings.NewObserver(options.WaveObserve), options.CandidateFaction), verify, maps[0], matchups[0]);
 
             // Lines: per check the candidate then the baseline.
             List<string> lines = new List<string>();

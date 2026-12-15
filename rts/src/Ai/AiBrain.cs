@@ -3928,7 +3928,7 @@ namespace Rts.Ai
             /// <summary>
             /// Rule SU (ai_mechanic_use.md M2.1, with use_support_units or with the plan's abilities.casters, see SupportEntries): for each support entry in ordinal ID order that is wanted and not had, trains it at the lowest-ID free producer
             /// when its requirements are met. A free producer that cannot be paid reserves the cost (rule R, only while the player has income) or records the army want (budget queues) and
-            /// stops Produce (returns true); without income the unit is skipped. No free producer, or no supply: the unit is skipped.
+            /// stops Produce (returns true); without income the unit is skipped. No free producer, or no supply: the unit is skipped. With support_skip_unaffordable, an entry that cannot be paid now is skipped (no reservation, no want, Produce continues).
             /// </summary>
             private bool TrainSupport()
             {
@@ -3957,13 +3957,17 @@ namespace Rts.Ai
                     {
                         if (!BqCanPay(AiBudget.Army, definition))
                         {
+                            if (_profile.SupportSkipUnaffordable)
+                            {
+                                continue;
+                            }
                             BqWant(AiBudget.Army, definition);
                             return true;
                         }
                     }
                     else if (!CanPay(definition))
                     {
-                        if (!_income)
+                        if (!_income || _profile.SupportSkipUnaffordable)
                         {
                             continue;
                         }

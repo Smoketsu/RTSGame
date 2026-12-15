@@ -734,5 +734,36 @@ namespace Rts.Sim.Tests.Ai
             AiProfile rxddTwin = AiProfile.Parse(ProfileText("aggressive_s5_rxds").Replace("\"use_safe_defence_pairs\": true,", "\"use_safe_defence_pairs\": false,").Replace("aggressive_s5_rxds", "aggressive_s5_rxdd"), "ai/aggressive_s5_rxdd.json", Data.Content);
             Assert.That(Trace(rxddTwin, rxddTwin), Is.EqualTo(Trace(rxdd, rxdd)));
         }
+
+        /// <summary>WW-1 (ai_water_wave.md): support_skip_unaffordable written false changes nothing: aggressive_s5 with the key still ends in the pinned hash; Standard Water with the key written false plays the game of the unchanged file; only the two candidate profiles have it on.</summary>
+        [Test]
+        public void Ww1_KeyOffIsStandard()
+        {
+            AiProfile twin = AiProfile.Parse(ProfileText("aggressive_s5").Replace("\"use_static_defence\": true,", "\"use_static_defence\": true, \"support_skip_unaffordable\": false,"), "ai/aggressive_s5.json", Data.Content);
+            Assert.That(twin.SupportSkipUnaffordable, Is.False);
+            Assert.That(Trace(twin, twin), Does.EndWith("|hash " + PinnedS5Hash));
+            AiProfile rxdd = AiProfile.Parse(ProfileText("aggressive_s5_rxdd"), "ai/aggressive_s5_rxdd.json", Data.Content);
+            // The rxdd text with the key written after support_regroup_tiles, as the candidates carry it.
+            string keyed = ProfileText("aggressive_s5_rxdd").Replace("\"support_regroup_tiles\": 3,", "\"support_regroup_tiles\": 3,\n  \"support_skip_unaffordable\": false,");
+            Assert.That(keyed, Does.Contain("\"support_skip_unaffordable\": false"));
+            AiProfile rxddTwin = AiProfile.Parse(keyed, "ai/aggressive_s5_rxdd.json", Data.Content);
+            Assert.That(Trace(rxdd, rxddTwin), Is.EqualTo(Trace(rxdd, rxdd)));
+            foreach (string id in Data.AiProfiles.Keys)
+            {
+                Assert.That(AiProfile.FromDataSet(Data, id).SupportSkipUnaffordable, Is.EqualTo(id == "aggressive_s5_rxdd_tc" || id == "aggressive_s5_rxdd_tcw"), id);
+            }
+        }
+
+        /// <summary>WW-16: the step 1 and step 2 candidates as the Water seat against Standard Skai play the same 4000-tick game twice, with the same commands, draws and final state hash.</summary>
+        [Test]
+        public void Ww16_CandidateGamesTwice()
+        {
+            AiProfile rxdd = AiProfile.Parse(ProfileText("aggressive_s5_rxdd"), "ai/aggressive_s5_rxdd.json", Data.Content);
+            foreach (string id in new[] { "aggressive_s5_rxdd_tc", "aggressive_s5_rxdd_tcw" })
+            {
+                AiProfile candidate = AiProfile.Parse(ProfileText(id), "ai/" + id + ".json", Data.Content);
+                Assert.That(Trace(rxdd, candidate), Is.EqualTo(Trace(rxdd, candidate)), id);
+            }
+        }
     }
 }

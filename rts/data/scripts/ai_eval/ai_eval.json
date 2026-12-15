@@ -54,6 +54,14 @@
   "bank_mean_from_seconds": 60,
   // Overrun cut of the reported-only alternative reading: enemy army supply near the slot's base that marks the main attack, not a raid. Unit: supply. Range: 1 to 200. Source: rts/docs/specs/ai_production_defence.md R2.2; placeholder.
   "overrun_supply": 20,
+  // Least visible enemy army supply (armed, not flying) in one wave strip of a ready caster for a second to count as an opportunity and for a cast to count as valid (wave observer, --wave-observe). Kept apart from the profile's wave_min_enemy_supply so the measure does not move with the profile. Unit: supply. Range: 0.5 to 200. Source: rts/docs/specs/ai_water_wave.md 3.2; placeholder.
+  "wave_valid_min_supply": 4,
+  // Radius around a caster in which a visible enemy and an own armed army unit make the second contested (wave observer). Unit: tiles. Range: 1 to 40. Source: rts/docs/specs/ai_water_wave.md 3.2; placeholder.
+  "wave_contest_radius_tiles": 8,
+  // How long after a cast the caster must live to count as surviving, and the window of the per-cast army value lost (wave observer). Unit: seconds. Range: 1 to 60. Source: rts/docs/specs/ai_water_wave.md 3.2 (the plan's ten-second survival).
+  "wave_survival_seconds": 10,
+  // End of the window for army value lost (trades) (wave observer). Unit: seconds. Range: 60 to 2400. Source: rts/docs/specs/ai_water_wave.md 3.2; placeholder.
+  "wave_trade_window_seconds": 600,
   // Base seed of the response guard RG: game g of a scenario plays match seed SeedDerivation.GameSeed(base, map, script stem, g). Unit: seed. Range: 0 to 2147483647. Source: rts/docs/specs/response_suite_guard.md 3.1; placeholder.
   "response_guard_base_seed": 20261128,
   // Games per scenario in a guard run (--seeds default bound; the flag may give fewer or more within the range). Unit: games per scenario. Range: 1 to 64. Source: rts/docs/specs/response_suite_guard.md 3.1; placeholder.
