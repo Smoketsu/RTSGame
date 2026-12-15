@@ -19,6 +19,9 @@ namespace Rts.Ai
             /// <summary>Most free workers examined per site. Fixed by the work item's specification, not a tuning value. Unit: workers. Range: 3.</summary>
             private const int SafePairBuilders = 3;
 
+            /// <summary>Observation only (read by no decision): "" or the suffix the note of the last safe-pair order gets: "_alt_site" when the site was not the preferred one, "_alt_builder" when the builder was not the nearest free worker to its site, both together "_alt_site_builder". Unit: text.</summary>
+            private string _pairSuffix = string.Empty;
+
             /// <summary>
             /// The exempt order of rule SD with safe pairs: sets <c>_buildRefusal</c> to "no_safe_pair" when no candidate pair is safe, otherwise orders the first safe pair through <see cref="TryBuild"/> (its code is then the usual one).
             /// With no free worker at all the old single-pair path runs, so the code is the usual "no_builder".
@@ -66,8 +69,12 @@ namespace Rts.Ai
                 }
                 // True once any site has a free worker. Unit: boolean.
                 bool anyBuilder = false;
+                _pairSuffix = string.Empty;
+                // Rank of the site being examined (0 is the preferred one). Unit: sites. Range: 0 to 3.
+                int siteRank = -1;
                 foreach ((int x, int y) in sites)
                 {
+                    siteRank++;
                     // Centre of the site. Unit: tiles.
                     FixVec2 centre = _view.CentreOf(x, y);
                     List<AiUnitView> builders = NearestFreeBuilders(centre, SafePairBuilders);
@@ -76,10 +83,14 @@ namespace Rts.Ai
                     {
                         continue;
                     }
+                    // Rank of the worker being examined at this site (0 is the nearest). Unit: workers. Range: 0 to 2.
+                    int builderRank = -1;
                     foreach (AiUnitView builder in builders)
                     {
+                        builderRank++;
                         if (PathExposed(builder.Position, centre) == 0)
                         {
+                            _pairSuffix = (siteRank > 0 ? "_alt_site" : string.Empty) + (builderRank > 0 ? "_alt_builder" : string.Empty);
                             _forcedBuilder = builder;
                             try
                             {

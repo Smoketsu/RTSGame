@@ -3047,7 +3047,7 @@ namespace Rts.Ai
                         {
                             BuildDefence(dropOff.Position, _memory.RaidPosition[dropOff.Id], new List<MovementLayer>());
                         }
-                        NoteDefence(dropOff.Id, exempt && _buildRefusal == "ordered" ? "ordered_cap_exempt" : _buildRefusal);
+                        NoteDefence(dropOff.Id, exempt && _buildRefusal == "ordered" ? "ordered_cap_exempt" + (_profile.UseSafeDefencePairs ? _pairSuffix : string.Empty) : _buildRefusal);
                         NoteRest(dropOffs, "not_reached_after_build_order");
                         return;
                     }

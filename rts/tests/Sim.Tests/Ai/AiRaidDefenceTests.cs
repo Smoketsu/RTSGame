@@ -2028,7 +2028,7 @@ namespace Rts.Sim.Tests.Ai
             return found;
         }
 
-        /// <summary>SP-1: the nearest worker's way crosses the raiders' reach (worker at (33.5, 7.5), raiders at (28.5, 7.5), site not reached), a second worker at (10.5, 7.5) is farther but its way is clear: with pairs on the second is sent to the preferred site; with pairs off the nearest (blocked) one is.</summary>
+        /// <summary>SP-1: the nearest worker's way crosses the raiders' reach (worker at (33.5, 7.5), raiders at (28.5, 7.5), site not reached), a second worker at (10.5, 7.5) is farther but its way is clear: with pairs on the second is sent to the preferred site (note ordered_cap_exempt_alt_builder); with pairs off the nearest (blocked) one is.</summary>
         [Test]
         public void SP1_BlockedNearestBuilderSendsTheSecond()
         {
@@ -2041,10 +2041,10 @@ namespace Rts.Sim.Tests.Ai
             List<string> on = SpOrders(Decide(sim, SpHand(true), memory));
             Assert.That(on.Count, Is.EqualTo(1));
             Assert.That(on[0], Is.EqualTo(workers[1].Value + ">" + off[0].Substring(off[0].IndexOf('>') + 1)), "the second worker goes to the same, preferred, site");
-            Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("ordered_cap_exempt"));
+            Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("ordered_cap_exempt_alt_builder"));
         }
 
-        /// <summary>SP-2: the preferred tile is exactly at the raiders' reach (raiders at (27.5, 7.5), the tile at (22.5, 7.5)); the next ranked tile is just outside it and nearer the threat than the depot: the order goes there, not to the preferred tile.</summary>
+        /// <summary>SP-2: the preferred tile is exactly at the raiders' reach (raiders at (27.5, 7.5), the tile at (22.5, 7.5)); the next ranked tile is just outside it and nearer the threat than the depot: the order goes there, not to the preferred tile; the note says ordered_cap_exempt_alt_site.</summary>
         [Test]
         public void SP2_ExposedPreferredTileUsesAnAlternateSite()
         {
@@ -2055,7 +2055,7 @@ namespace Rts.Sim.Tests.Ai
             List<string> orders = SpOrders(Decide(sim, SpHand(true), memory));
             Assert.That(orders.Count, Is.EqualTo(1));
             Assert.That(orders[0], Is.Not.EqualTo(preferred[0]), "an alternate site");
-            Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("ordered_cap_exempt"));
+            Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("ordered_cap_exempt_alt_site"));
         }
 
         /// <summary>SP-3: every candidate site is inside the raiders' reach (raiders at (23.5, 8.5)): no order of any kind, the note is no_safe_pair, the retry timer of the tower is not set, and the same think with pairs off does order (the refusal is the new switch's).</summary>
