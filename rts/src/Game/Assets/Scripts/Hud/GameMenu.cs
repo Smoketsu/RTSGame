@@ -30,6 +30,8 @@ namespace Rts.Game.Hud
         /// <summary>Key that opens and closes the menu (player_interface.md key table, placeholder).</summary>
         private const KeyCode MenuKey = KeyCode.F10;
 
+        internal bool BlocksCameraJump => _menu.activeSelf || _confirm.activeSelf || _end.activeSelf;
+
         /// <summary>The menu panel (Surrender, Resume). Range: non-null after Awake.</summary>
         private GameObject _menu;
 

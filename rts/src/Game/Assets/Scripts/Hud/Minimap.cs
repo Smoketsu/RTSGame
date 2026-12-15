@@ -66,16 +66,8 @@ namespace Rts.Game.Hud
         private CommandRail _rail;
         private PlayerId _lastViewer = PlayerId.None;
         private Simulation _match;
-        private int _alarmTile = -1;
-        private int _alarmUntil;
-
-        /// <summary>Record only the last location of a damaged friendly unit, never its attacker.</summary>
-        internal void Ping(Simulation sim, PlayerId owner, Unit target)
-        {
-            if (owner != target.Owner || (_match != null && sim != _match)) return;
-            _alarmTile = sim.Terrain.TileOf(target.Position);
-            _alarmUntil = sim.Clock.Tick + sim.Clock.TicksPerSecond * 5;
-        }
+        private MessageLine _messages;
+        private readonly RallyTargets _rallies = new RallyTargets();
 
         /// <summary>One pixel per tile; null until the match runs.</summary>
         private Texture2D _texture;
@@ -155,7 +147,6 @@ namespace Rts.Game.Hud
             {
                 _lastViewer = _commands.LocalPlayer;
                 _match = sim;
-                _alarmTile = -1;
                 _baseTick = -1;
                 HudSkin.Paint(_trim, HudSkin.Faction(sim, _lastViewer));
                 if (_texture != null && (_texture.width != width || _texture.height != height))
@@ -187,13 +178,39 @@ namespace Rts.Game.Hud
             DrawUnits(sim, team, width, height);
             DrawCore(sim, width, height);
             DrawCameraFrame(width, height);
-            if (_alarmTile >= 0 && sim.Clock.Tick < _alarmUntil)
-            {
-                int radius = HudFeedback.Reduced ? 5 : 2 + (sim.Clock.Tick % sim.Clock.TicksPerSecond) * 5 / sim.Clock.TicksPerSecond;
-                Diamond(_alarmTile % width, _alarmTile / width, radius, new Color32(255, 89, 58, 255), width, height);
-            }
+            if (!_commands.Host.IsPlayback) DrawLocations(sim, width, height);
             _texture.SetPixels32(_frame);
             _texture.Apply(false);
+        }
+
+        private void DrawLocations(Simulation sim, int width, int height)
+        {
+            if (_selection == null) _selection = FindAnyObjectByType<SelectionController>();
+            _rallies.Collect(sim, _lastViewer, _selection);
+            for (int i = 0; i < _rallies.Count; i++)
+            {
+                int tile = sim.Terrain.TileOf(_rallies.Points[i]);
+                int x = tile % width, y = tile / width;
+                int dx = x+5 < width ? 1 : -1, dy = y+6 < height ? 1 : -1;
+                for (int j = 0; j <= 6; j++) Plot(x, y+j*dy, MenuArt.Light, width, height);
+                for (int j = 1; j <= 5; j++)
+                    for (int k = 3; k <= 6; k++) Plot(x+j*dx, y+k*dy, MenuArt.Mint, width, height);
+            }
+            if (_messages == null) _messages = GetComponent<MessageLine>();
+            BattleWatch watch = _messages?.Watch;
+            if (watch == null || !watch.Current(_commands)) return;
+            for (int i = 0; i < BattleWatch.Limit; i++)
+            {
+                if (!watch.Read(i, out BattleWatch.Site site)) continue;
+                int x = Mathf.Clamp((int)site.Point.x, 0, width-1);
+                int y = Mathf.Clamp((int)site.Point.y, 0, height-1);
+                int r = HudFeedback.Reduced ? 7 : 6 + (sim.Clock.Tick % sim.Clock.TicksPerSecond)*3 / sim.Clock.TicksPerSecond;
+                Diamond(x, y, r, site.Tint, width, height);
+                int cx = Mathf.Clamp(x, 2, width-3), cy = Mathf.Clamp(y, 3, height-4);
+                for (int j = -2; j <= 2; j++)
+                    for (int k = -3; k <= 3; k++)
+                        Plot(cx+j, cy+k, BattleWatch.Ink(i, j, k) ? MenuArt.Light : MenuArt.Ink, width, height);
+            }
         }
 
         /// <summary>Only disclose deposits and depletion inside current vision.</summary>
