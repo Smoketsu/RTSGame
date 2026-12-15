@@ -1,7 +1,7 @@
 // rts/src/Game/Assets/Scripts/Presentation/FogView.cs
 // Fog of war drawing (player_interface.md UI-6). The simulation computes vision (architecture rule 7); this only draws it for the
 // local player's team: one translucent quad per tile laid on the terrain, clear where the team sees the tile now
-// (Vision.IsTileVisible), dimmed where it has explored it before (IsTileExplored), black where it never has; and every cube of a
+// (Vision.IsTileVisible), dimmed where it has explored it before (IsTileExplored), deep blue where it never has; and every cube of a
 // unit that is not on the local team is hidden unless the team sees it (Vision.IsUnitVisibleTo). Other presentation code asks
 // CanSee before drawing or picking an enemy. F8 in the editor toggles "Show All" for testing (never in a build). Lives on the
 // SimulationHost object, added by AutoBootstrap. Shortcut: only tile tops are covered, so cliff faces stay visible in black fog;
@@ -22,10 +22,10 @@ namespace Rts.Game.Presentation
     public sealed class FogView : MonoBehaviour
     {
         /// <summary>Overlay colour of explored tiles the team does not see now. Unit: RGBA, each channel 0 to 1.</summary>
-        [SerializeField] private Color exploredColor = new Color(0f, 0f, 0f, 0.5f);
+        [SerializeField] private Color exploredColor = new Color(.025f, .07f, .15f, .61f);
 
         /// <summary>Overlay colour of tiles the team has never seen. Unit: RGBA, each channel 0 to 1.</summary>
-        [SerializeField] private Color unexploredColor = new Color(0.02f, 0.02f, 0.03f, 1f);
+        [SerializeField] private Color unexploredColor = new Color(.025f, .055f, .11f, 1f);
 
         /// <summary>Height of the overlay above each tile's surface. Unit: world units. Range: 0.005 to 0.2.</summary>
         private const float Lift = 0.03f;
@@ -59,6 +59,12 @@ namespace Rts.Game.Presentation
 
         /// <summary>Show All setting the overlay was last coloured with. Unit: on/off.</summary>
         private bool _coloredShowAll;
+        private Simulation _coloredMatch;
+        private PlayerId _coloredViewer;
+        private byte[] _visibility;
+        private Vector3[] _vertices;
+        private GameObject _overlay;
+        private Material _material;
 
         /// <summary>True when terrain heights changed and the quads must be rebuilt. Unit: on/off.</summary>
         private bool _heightsDirty = true;
@@ -115,12 +121,18 @@ namespace Rts.Game.Presentation
                 _host.EventRaised += OnSimEvent;
                 _subscribed = true;
             }
-            if (_mesh == null || _heightsDirty)
+            if (_mesh == null || _coloredMatch != sim || sim.Clock.Tick < _coloredTick)
             {
                 BuildMesh(sim);
                 _coloredTick = -1;
             }
-            if (sim.Clock.Tick != _coloredTick || ShowAll != _coloredShowAll)
+            else if (_heightsDirty)
+            {
+                _mesh.vertices = _vertices;
+                _mesh.RecalculateBounds();
+                _heightsDirty = false;
+            }
+            if (sim.Clock.Tick != _coloredTick || ShowAll != _coloredShowAll || _commands.LocalPlayer != _coloredViewer)
             {
                 Recolor(sim);
             }
@@ -156,6 +168,8 @@ namespace Rts.Game.Presentation
             if (_mesh != null)
             {
                 Destroy(_mesh);
+                Destroy(_material);
+                Destroy(_overlay);
             }
         }
 
@@ -163,10 +177,13 @@ namespace Rts.Game.Presentation
         /// <param name="simEvent">An event of the tick that just ran.</param>
         private void OnSimEvent(SimEvent simEvent)
         {
-            if (simEvent is TerrainChangedEvent)
-            {
-                _heightsDirty = true;
-            }
+            // Flooding and scorch events do not change the height of the fog mesh.
+            if (!(simEvent is TerrainChangedEvent change) || _vertices == null || _coloredMatch != _host.Match) return;
+            int first = change.TileIndex*4;
+            float height = change.Tile.Height*_host.LayerHeightWorldUnits + Lift;
+            if (_vertices[first].y == height) return;
+            for (int i = first; i < first+4; i++) _vertices[i].y = height;
+            _heightsDirty = true;
         }
 
         /// <summary>(Re)builds the overlay: one quad per tile at its surface height, on a child object with an unlit alpha-blended material.</summary>
@@ -204,17 +221,18 @@ namespace Rts.Game.Presentation
             {
                 _mesh = new Mesh { name = "Fog Overlay" };
                 _mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-                GameObject overlay = new GameObject("Fog Overlay");
-                overlay.AddComponent<MeshFilter>().sharedMesh = _mesh;
-                MeshRenderer renderer = overlay.AddComponent<MeshRenderer>();
+                _overlay = new GameObject("Fog Overlay");
+                _overlay.AddComponent<MeshFilter>().sharedMesh = _mesh;
+                MeshRenderer renderer = _overlay.AddComponent<MeshRenderer>();
                 // Sprites/Default is always included in builds, unlit, alpha blended and draws the vertex colour.
-                renderer.sharedMaterial = new Material(Shader.Find("Sprites/Default"));
+                renderer.sharedMaterial = _material = new Material(Shader.Find("Sprites/Default"));
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
             }
             _mesh.Clear();
-            _mesh.vertices = vertices;
+            _mesh.vertices = _vertices = vertices;
             _mesh.triangles = triangles;
+            _visibility = new byte[tiles];
             _colors = new Color32[vertices.Length];
             _mesh.colors32 = _colors;
             _mesh.RecalculateBounds();
@@ -227,23 +245,31 @@ namespace Rts.Game.Presentation
             _coloredTick = sim.Clock.Tick;
             _coloredShowAll = ShowAll;
             TeamId team = sim.Players.TeamOf(_commands.LocalPlayer);
-            Color32 clear = new Color32(0, 0, 0, 0);
+            _coloredMatch = sim;
+            _coloredViewer = _commands.LocalPlayer;
             Color32 explored = exploredColor;
             Color32 unexplored = unexploredColor;
-            int width = sim.Terrain.Width;
-            int height = sim.Terrain.Height;
-            for (int y = 0; y < height; y++)
+            // The outer edge stays fully opaque. Feather only toward the brighter side.
+            unexplored.a = 255;
+            Color32 rim = new Color32(16,37,66,64);
+            Color32 dusk = new Color32(explored.r,explored.g,explored.b,(byte)Mathf.Max(207,explored.a));
+            int w = sim.Terrain.Width, h = sim.Terrain.Height;
+            for (int i = 0; i < _visibility.Length; i++)
+                _visibility[i] = (byte)(ShowAll || sim.Vision.IsTileVisible(team,i%w,i/w) ? 2 :
+                    sim.Vision.IsTileExplored(team,i%w,i/w) ? 1 : 0);
+            for (int i = 0; i < _visibility.Length; i++)
             {
-                for (int x = 0; x < width; x++)
-                {
-                    Color32 color = ShowAll || sim.Vision.IsTileVisible(team, x, y) ? clear
-                        : sim.Vision.IsTileExplored(team, x, y) ? explored : unexplored;
-                    int v = (y * width + x) * 4;
-                    _colors[v] = color;
-                    _colors[v + 1] = color;
-                    _colors[v + 2] = color;
-                    _colors[v + 3] = color;
-                }
+                byte level = _visibility[i];
+                Color32 fill = level == 2 ? default : level == 1 ? explored : unexplored;
+                Color32 edge = level == 2 ? rim : dusk;
+                bool left = i%w > 0 && _visibility[i-1] < level;
+                bool right = i%w < w-1 && _visibility[i+1] < level;
+                bool bottom = i >= w && _visibility[i-w] < level;
+                bool top = i < w*(h-1) && _visibility[i+w] < level;
+                _colors[4*i] = left || bottom ? edge : fill;
+                _colors[4*i+1] = left || top ? edge : fill;
+                _colors[4*i+2] = right || top ? edge : fill;
+                _colors[4*i+3] = right || bottom ? edge : fill;
             }
             _mesh.colors32 = _colors;
         }
