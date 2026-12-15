@@ -1,0 +1,91 @@
+--- a/rts/src/Game/Assets/Scripts/Presentation/ElementalBatch.cs
++++ b/rts/src/Game/Assets/Scripts/Presentation/ElementalBatch.cs
+@@ -70,5 +70,5 @@
+         }
+
+-        internal static int Windup(int index) => index==16 ? 5 : 0;
++        internal static int Windup(int index) => index==16 ? 1 : 0;
+         internal static float Lifetime(int index) => index < 0 ? .1f : Table[index].Life;
+
+--- a/rts/src/Game/Assets/Scripts/Bootstrap/SimulationHost.cs
++++ b/rts/src/Game/Assets/Scripts/Bootstrap/SimulationHost.cs
+@@ -130,4 +130,6 @@
+             // Offset only the animated child. The gameplay root and owner ring stay put.
+             public float ContactAge = 1f;
++            /// <summary>Brinecaster attack start in simulation ticks, or -1 before firing.</summary>
++            public int ShellShotTick = -1;
+             public Vector3 VisualStep;
+
+@@ -1026,5 +1028,12 @@
+                 Vector3 position = Vector3.Lerp(view.Previous, view.Current, _alpha);
+                 view.Transform.position = position;
+-                if (view.ContactAge < .46f && view.Child != null && view.ModelId != null)
++                if (view.ShellShotTick >= 0 && view.Clips?.Current == ClipPlayer.Attack && _sim != null)
++                {
++                    // Match EventView's interpolated shot clock, also during pause and fast replay.
++                    float elapsedTicks = Mathf.Max(0f, (_sim.Clock.Tick - 1 - view.ShellShotTick) + _alpha);
++                    view.ContactAge = elapsedTicks * _tickSeconds;
++                    view.Clips.SampleShellAttack(elapsedTicks, _tickSeconds);
++                }
++                else if (view.ContactAge < .46f && view.Child != null && view.ModelId != null)
+                 {
+                     float t = view.ContactAge += Time.deltaTime;
+@@ -1038,5 +1047,5 @@
+                     float dx = position.x - view.LastFramePosition.x;
+                     float dz = position.z - view.LastFramePosition.z;
+-                    if (view.ContactAge >= (view.ModelId == "water.ink_lobber" ? .45f : .18f) && dx * dx + dz * dz > turnThreshold)
++                    if (view.ContactAge >= .18f && dx * dx + dz * dz > turnThreshold)
+                     {
+                         SetYaw(view, Mathf.Atan2(dx, dz) * Mathf.Rad2Deg);
+@@ -1290,4 +1299,5 @@
+                     // The attacker plays its attack clip and turns to its target (presentation only; the simulation has no facing).
+                     attacker.Fired = true;
++                    if (attacker.ModelId == "water.ink_lobber") attacker.ShellShotTick = shot.Tick;
+                     if (attacker.ModelId != null && _views.TryGetValue(shot.Target, out UnitView target))
+                     {
+@@ -1360,5 +1370,5 @@
+                     else if (view.Clips.Current == ClipPlayer.Attack && view.Clips.PlayingOnce
+                         && !(view.Clips.CanResumeTravel
+-                            && (view.ModelId != "water.ink_lobber" || view.ContactAge >= .45f)
++                            && (view.ModelId != "water.ink_lobber" || view.ContactAge >= .18f)
+                             && dx * dx + dz * dz > turnThreshold))
+                     {
+@@ -1529,4 +1539,5 @@
+             }
+             view.ContactAge = 1f;
++            view.ShellShotTick = -1;
+             view.VisualStep = Vector3.zero;
+             view.ModelId = modelId;
+--- a/rts/src/Game/Assets/Scripts/Presentation/ClipPlayer.cs
++++ b/rts/src/Game/Assets/Scripts/Presentation/ClipPlayer.cs
+@@ -140,4 +140,21 @@
+         }
+
++        /// <summary>Fit the baked shell lift into tick one, then play the recoil at its original rate.</summary>
++        public void SampleShellAttack(float ticks, float secondsPerTick)
++        {
++            if (Current != Attack || !_playable.IsValid() || _clip == null) return;
++            // The underside reaches the release pose 250 ms into the authored clip.
++            float poseSeconds = .25f * Mathf.Clamp01(ticks) + Mathf.Max(0f, ticks - 1f) * secondsPerTick;
++            _playable.SetSpeed(0d);
++            _playable.SetTime(Mathf.Min(poseSeconds, _clip.length));
++            if (Profiled && _mixer.IsValid())
++            {
++                // Finish blending into the attack by release, including at 2x playback.
++                _fade = _fadeLength * Mathf.Clamp01(ticks);
++                Mix();
++            }
++            _graph.Evaluate(0f);
++        }
++
+         /// <summary>Advance once per render frame, including on a detached dying model.</summary>
+         public void AdvanceBlend(float seconds)
+--- a/rts/src/Game/Assets/Scripts/Editor/ElementalShotImport.cs
++++ b/rts/src/Game/Assets/Scripts/Editor/ElementalShotImport.cs
+@@ -49,4 +49,6 @@
+             {
+                 string[] row=timing[i].Split(',');
++                if (row.Length != 2 || row[1] != "2")
++                    throw new System.InvalidOperationException("Expected the original two-tick ranged delay.");
+                 string path=System.IO.Path.Combine(Application.dataPath,"../../../data/units/",row[0].Replace('.', '/')+".json");
+                 string content=System.IO.File.ReadAllText(path);

@@ -1,7 +1,20 @@
 <!-- rts/docs/SOLSTICE_UNITY.md -->
 # Solstice V18 implementation plan for the Unity session
 
-Use this in place of the V16 archive directions for work item 3. The review branch holds candidate simulation and timing changes. Presentation source, models, material palettes and baked terrain come from the two local releases. The PC session owns editor integration. The headless session owns the controlled gameplay comparisons.
+Use this in place of the V16 archive directions for work item 3. The review branch keeps the original two-tick ranged delays and the candidate terrain rules. Presentation source, models, material palettes and baked terrain come from the two local releases. The PC session owns editor integration. The headless session owns the controlled gameplay comparisons.
+
+## Update the existing PC worktree · 15 Dec 2026
+
+The longer shot delay experiment is retired. Keep the imported art, Wave event, local compile fixes, siege scripts and vertical walls. Close Unity, save local work and run the following from the root of the existing pc/solstice-v18 worktree. Its previous upstream was 19401aa.
+
+```powershell
+git fetch origin review/art-v18
+git merge --no-edit origin/review/art-v18
+python rts/tools/Solstice/setup.py --timing-only
+git diff --stat
+```
+
+The merge restores the 18 unit files and the timing CSV. The last command that runs Python applies a small local presentation patch with context checks. It can be run again safely. If Git reports a conflict, retain PC-specific changes and reconcile only the shot edits. Do not reinstall the ZIPs. For a new worktree follow section 1 instead.
 
 ## 1. Assemble the local worktree
 
@@ -17,20 +30,13 @@ python rts/tools/Solstice/setup.py
 git status --short
 ```
 
-Pass the directory containing both releases as the optional argument to setup.py. The script checks both SHA-256 digests, applies only Game changes in a temporary staging directory and merges 122 Unity files in order. Existing metadata is preserved. It makes no commits. The local worktree should show asset changes after setup. Do not apply the full archive patches again. Keep any local art separate from public code changes.
+Pass the directory containing both releases as the optional argument to setup.py. The script checks both SHA-256 digests, applies only Game changes in a temporary staging directory and merges the Unity files in order, keeps the tracked timing table and applies the shell timing patch. Existing metadata is preserved. It makes no commits. The local worktree should show asset changes after setup. Do not apply the full archive patches again. Keep any local art separate from public code changes.
 
-## 2. Establish controls and isolate gameplay
+## 2. Verify the original timing
 
-The integration base is f99c2cb. Compare these variants on the same scripts, Standard profiles and seeds. Preserve the original controls and identify the code and content digest in each report.
+All 18 ranged attacks land two simulation ticks after firing (100 ms at 20 Hz). Most launch immediately. The Brinecaster reaches its authored release pose on tick one, then the shot travels for one tick. Cooldowns, damage and melee timing are unchanged. The presentation samples the shell from the interpolated simulation clock.
 
-| Variant | Revision | Check |
-| --- | --- | --- |
-| Control | f99c2cb | Record the four smoke scripts and original timings |
-| Timing only | 5155639 | Check the 18 unit edits and ElementalTiming.csv against actual impact ticks |
-| Terrain only | Apply b4bbce1 on a disposable control checkout | Check cliff transfers, raised ground routing, ownership and evaporation |
-| Combined | review/art-v18 with local setup | Compare harness, Unity and replay hashes within the same version |
-
-Run the .NET 8 build and tests from the Git root. Record failures before changing any expected hash. Compare first kill, dead-target shots, trades, worker losses, predictor eligibility and paired wins. If restoring the original timings, adjust the windup, flight and visual checks together. Keep both gameplay changes off main pending review.
+Compare against main for unit definitions. Run the .NET 8 suite and the four smoke scripts. Check Loader_HitDelayTicks, projectile impact events, both local V18 scenarios and same-version replay hashes. Record results before editing any pins. The terrain changes remain independent and can still affect flood tests. The long-delay previews and their hashes are historical only. Re-record siege and diversion from the original command scripts and refresh the player data before rebuilding. Keep the old build for old recordings.
 
 ```powershell
 dotnet restore rts/RtsGame.sln
@@ -42,7 +48,7 @@ dotnet test rts/RtsGame.sln -c Release --no-build
 
 1. Open rts/src/Game in Unity 6000.6.7f1. Resolve compile and shader issues first. Check importer changes and retain existing GUIDs.
 2. Run RTS → Import Four Faction Pack, RTS → Check V18 Motion and RTS → Check V11 Projectiles. Motion invokes Check cliff flow. Verify 63 models, 202 clips, nine stationary lava pools, 18 ranged profiles and 33 destruction plans.
-3. Inspect all factions at the 55° in-game camera and 1× speed. Check thin rings, melee contact and recovery, the Lancer's grip and the Brinecaster's rotating shell. Its underside should release after five ticks of lift, followed by five ticks of travel.
+3. Inspect all factions at the 55° in-game camera and 1× speed. Check thin rings, melee contact and recovery, the Lancer's grip and the Brinecaster's rotating shell. Check one tick of lift and one of flight. The underside should be aligned at release, with damage and impact together on tick two.
 4. Drive the Tidecaller support animation from a visible WaveCastEvent. Add no simulated shot or duplicate water. Check fog, movement interrupts, death during a queued shot, pause and replay.
 5. Pause for three real seconds during gathering, placement, a shot, steam and building collapse. Compare identical ticks at 0.5×, 1× and 2×. Test repair, unfinished buildings, uprooting, hidden destruction, persistent ruins, rebuilding, reclamation and restart. Ensure decorative remains cannot obstruct movement or leak vision.
 
