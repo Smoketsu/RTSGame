@@ -16,6 +16,9 @@ namespace Rts.Game.Bootstrap
     [RequireComponent(typeof(SimulationHost))]
     public sealed class LocalCommands : MonoBehaviour
     {
+        // One presentation acknowledgement per submitted command. A later rules refusal still goes to MessageLine.
+        internal event Action<Command> Submitted;
+
         /// <summary>Player slot this machine controls. Unit: player slot. Range: 0 to 254; must exist in the match (default 0, the first player of the script).</summary>
         [SerializeField, Range(0, 254)] private int localPlayerSlot = 0;
 
@@ -113,7 +116,9 @@ namespace Rts.Game.Bootstrap
             catch (Exception exception) when (exception is InvalidOperationException || exception is ArgumentException)
             {
                 Debug.LogWarning("[LocalCommands] Submit refused " + command + ": " + exception.Message);
+                return;
             }
+            Submitted?.Invoke(command);
         }
     }
 }

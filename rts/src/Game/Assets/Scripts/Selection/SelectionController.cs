@@ -36,7 +36,7 @@ using EntityId = Rts.Sim.Core.EntityId;
 
 namespace Rts.Game.UnitSelection
 {
-    /// <summary>Selection, control groups, selection rings and order commands for the local player. One per scene.</summary>
+    /// <summary>Selection, control groups and order commands for the local player. One per scene.</summary>
     [DisallowMultipleComponent]
     public sealed class SelectionController : MonoBehaviour
     {
@@ -62,18 +62,6 @@ namespace Rts.Game.UnitSelection
         /// <summary>Order target resolution: each tile is split into this many cells per axis and orders aim at the centre of a cell. Unit: cells per tile. Range: 1 to 8; default 4 (quarter tiles).</summary>
         [SerializeField, Range(1, 8)] private int targetCellsPerTile = 4;
 
-        /// <summary>Selection disc diameter as a multiple of the unit's cube edge. Unit: ratio. Range: 1 to 4; default 1.6.</summary>
-        [SerializeField, Range(1f, 4f)] private float ringDiameterPerCubeSize = 1.6f;
-
-        /// <summary>Smallest selection disc diameter. Unit: world units. Range: 0.3 to 4; default 0.9.</summary>
-        [SerializeField, Range(0.3f, 4f)] private float ringMinDiameter = 0.9f;
-
-        /// <summary>Thickness of the flat selection disc. Unit: world units. Range: 0.01 to 0.3; default 0.04.</summary>
-        [SerializeField, Range(0.01f, 0.3f)] private float ringThickness = 0.04f;
-
-        /// <summary>Colour of the selection disc. Unit: RGBA, each channel 0 to 1. Default bright green.</summary>
-        [SerializeField] private Color ringColor = new Color(0.25f, 1f, 0.35f, 1f);
-
         /// <summary>Fill colour of the drag rectangle. Unit: RGBA, each channel 0 to 1; default translucent green.</summary>
         [SerializeField] private Color boxFillColor = new Color(0.25f, 1f, 0.35f, 0.15f);
 
@@ -85,9 +73,6 @@ namespace Rts.Game.UnitSelection
 
         /// <summary>Number of control groups, keys 0 to 9. Unit: groups.</summary>
         private const int ControlGroupCount = 10;
-
-        /// <summary>Height of the selection disc above the terrain surface, to avoid z-fighting with it. Unit: world units. Range: 0.01 to 0.2.</summary>
-        private const float RingLiftWorldUnits = 0.05f;
 
         /// <summary>Ground offset of the ray height test below which a ray counts as horizontal and cannot pick ground. Unit: unitless (ray direction Y). Range: tiny positive.</summary>
         private const float MinRayDirectionY = 1e-4f;
@@ -127,15 +112,6 @@ namespace Rts.Game.UnitSelection
 
         /// <summary>Where the left button went down. Unit: screen pixels, origin bottom-left.</summary>
         private Vector2 _dragStart;
-
-        /// <summary>Selection disc per selected unit, a child of the unit's cube. Values may be destroyed (Unity null) when the unit dies.</summary>
-        private readonly Dictionary<EntityId, GameObject> _rings = new Dictionary<EntityId, GameObject>();
-
-        /// <summary>Scratch list reused by SyncRings to avoid allocating every frame.</summary>
-        private readonly List<EntityId> _scratch = new List<EntityId>();
-
-        /// <summary>Material shared by all discs, copied from a primitive's default material so it suits the render pipeline. Range: null until the first disc.</summary>
-        private Material _ringMaterial;
 
         /// <summary>Increases whenever the selection or the armed state changes, so the status text is rebuilt only then. Unit: counter.</summary>
         private int _stateVersion;
@@ -179,15 +155,6 @@ namespace Rts.Game.UnitSelection
             HandleMouse();
         }
 
-        /// <summary>Keeps one selection disc under every selected unit. Runs after the host has moved the cubes.</summary>
-        private void LateUpdate()
-        {
-            if (_host != null && _host.Match != null)
-            {
-                SyncRings();
-            }
-        }
-
         /// <summary>Draws the drag rectangle and the status text.</summary>
         private void OnGUI()
         {
@@ -202,23 +169,6 @@ namespace Rts.Game.UnitSelection
             if (showStatusText && _host != null && _host.Match != null)
             {
                 DrawStatusText();
-            }
-        }
-
-        /// <summary>Destroys the discs and their material.</summary>
-        private void OnDestroy()
-        {
-            foreach (GameObject ring in _rings.Values)
-            {
-                if (ring != null)
-                {
-                    Destroy(ring);
-                }
-            }
-            _rings.Clear();
-            if (_ringMaterial != null)
-            {
-                Destroy(_ringMaterial);
             }
         }
 
@@ -314,6 +264,16 @@ namespace Rts.Game.UnitSelection
             {
                 IssueGather();
             }
+        }
+
+        internal bool ContainsSelection(EntityId id) => _selectedSet.Contains(id);
+        internal IReadOnlyList<EntityId> Group(int index) => _groups[index];
+
+        internal void RecallFromHud(int index, bool add)
+        {
+            if (!EnsureReady() || _host.IsPlayback || index < 0 || index >= ControlGroupCount) return;
+            SetAttackMoveArmed(false);
+            RecallGroup(index, add);
         }
 
         /// <summary>Stores the current selection in a control group.</summary>
@@ -864,81 +824,6 @@ namespace Rts.Game.UnitSelection
         private void Submit(Command command)
         {
             _commands.Submit(command);
-        }
-
-        // ------------------------------------------------------------------ rings
-
-        /// <summary>Creates a disc under each newly selected unit and removes the discs of deselected or dead units.</summary>
-        private void SyncRings()
-        {
-            _scratch.Clear();
-            foreach (KeyValuePair<EntityId, GameObject> pair in _rings)
-            {
-                if (pair.Value == null || !_selectedSet.Contains(pair.Key))
-                {
-                    _scratch.Add(pair.Key);
-                }
-            }
-            foreach (EntityId id in _scratch)
-            {
-                if (_rings[id] != null)
-                {
-                    Destroy(_rings[id]);
-                }
-                _rings.Remove(id);
-            }
-            foreach (EntityId id in _selected)
-            {
-                if (!_rings.ContainsKey(id) && _host.TryGetViewTransform(id, out Transform cube))
-                {
-                    _rings.Add(id, CreateRing(cube));
-                }
-            }
-        }
-
-        /// <summary>Builds a flat cylinder child of a unit's cube, lying just above the terrain beneath the unit.</summary>
-        /// <param name="cube">The unit's cube transform (uniformly scaled, unrotated).</param>
-        private GameObject CreateRing(Transform cube)
-        {
-            GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            ring.name = "Selection Ring";
-            Collider ringCollider = ring.GetComponent<Collider>();
-            if (ringCollider != null)
-            {
-                Destroy(ringCollider);
-            }
-            Renderer ringRenderer = ring.GetComponent<Renderer>();
-            if (_ringMaterial == null)
-            {
-                _ringMaterial = new Material(ringRenderer.sharedMaterial);
-                _ringMaterial.name = "Selection Ring";
-                _ringMaterial.color = ringColor;
-            }
-            ringRenderer.sharedMaterial = _ringMaterial;
-            ringRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-
-            // Cube edge length (the cube is uniformly scaled and its parent has unit scale). Unit: world units.
-            float cubeSize = Mathf.Max(0.01f, cube.localScale.x);
-            // Disc diameter. Unit: world units.
-            float diameter = Mathf.Max(ringMinDiameter, cubeSize * ringDiameterPerCubeSize);
-            // Terrain surface height under the cube. Unit: world units.
-            float groundY = GroundHeightAt(cube.position);
-            // Local scale compensates the parent's scale. A Unity cylinder primitive is 1 wide and 2 tall at scale 1.
-            ring.transform.SetParent(cube, false);
-            ring.transform.localScale = new Vector3(diameter / cubeSize, ringThickness / (2f * cubeSize), diameter / cubeSize);
-            ring.transform.localPosition = new Vector3(0f, (groundY + RingLiftWorldUnits - cube.position.y) / cubeSize, 0f);
-            ring.transform.localRotation = Quaternion.identity;
-            return ring;
-        }
-
-        /// <summary>World height of the terrain surface under a world position (tile layer x layer height).</summary>
-        /// <param name="world">World position; only X and Z are used.</param>
-        private float GroundHeightAt(Vector3 world)
-        {
-            TerrainGrid grid = _host.Match.Terrain;
-            int tileX = Mathf.Clamp(Mathf.FloorToInt(world.x), 0, grid.Width - 1);
-            int tileY = Mathf.Clamp(Mathf.FloorToInt(world.z), 0, grid.Height - 1);
-            return grid.At(tileX, tileY).Height * _host.LayerHeightWorldUnits;
         }
 
         // ------------------------------------------------------------------ GUI

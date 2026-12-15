@@ -112,6 +112,10 @@ namespace Rts.Game.Presentation
         /// <summary>Each cube's last non-zero movement direction on the ground plane. Unit: unit vector.</summary>
         private readonly Dictionary<EntityId, Vector3> _headings = new Dictionary<EntityId, Vector3>();
 
+        // Reuse the existing team-filtered damage window. Keep world lines as a fallback for scenes without the HUD.
+        internal Dictionary<EntityId, float> RecentDamage => _healthBars;
+        internal bool ScreenBars { get; set; }
+
         /// <summary>Scratch list of units whose health bar expired this frame.</summary>
         private readonly List<EntityId> _expired = new List<EntityId>();
 
@@ -309,7 +313,7 @@ namespace Rts.Game.Presentation
                     _expired.Add(bar.Key);
                     continue;
                 }
-                if (camera == null || !FogView.CanSee(sim, team, unit))
+                if (ScreenBars || camera == null || !FogView.CanSee(sim, team, unit))
                 {
                     continue;
                 }

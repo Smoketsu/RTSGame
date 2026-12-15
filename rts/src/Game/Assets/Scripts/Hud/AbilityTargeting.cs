@@ -114,6 +114,9 @@ namespace Rts.Game.Hud
 
         /// <summary>True while an ability is being targeted. Unit: on/off.</summary>
         public bool IsActive => _kind.HasValue;
+        internal int PreviewFrame { get; private set; } = -1;
+        internal Vector3 AimPoint { get; private set; }
+        internal bool Cooling { get; private set; }
 
         /// <summary>Starts targeting an ability; replaces any targeting in progress.</summary>
         /// <param name="kind">The ability.</param>
@@ -247,6 +250,9 @@ namespace Rts.Game.Hud
             }
             FixVec2 target = _selection.ToSimPoint(point);
             Unit chosen = ChooseCaster(sim, kind, target);
+            AimPoint = point;
+            Cooling = CooldownTicks(sim, chosen, kind) > 0;
+            PreviewFrame = Time.frameCount;
             if (kind == AbilityKind.Grounding)
             {
                 DrawCircle(point, chosen.Definition.GroundingAbility.RadiusTiles.ToFloatForPresentation(), effectColor);
