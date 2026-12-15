@@ -125,8 +125,8 @@ All keys of this table and of 2b.7 are added in F1, so neither F2 nor F3 moves t
 | `scorch_burn_interval_seconds` | seconds | 0.05 to 10 | 1 | placeholder |
 | `scorch_burn_min_health` | health points | 1 to 1000 | 1 | placeholder (Q-5) |
 | `scorch_boils_water` | boolean | true, false | true | FD4 |
-| `scorch_boil_deep_remaining_depth` | depth units | above 0, below `deep_water_depth_threshold` (0.5 shipped), multiple of 1/256 | 0.25 | FD4 ("deep to shallow"); placeholder (Q-7) |
-| `scorch_source_boil_depth_per_hit` | depth units (1.0 = one tile of water height) | 0 to 1.0, multiple of 1/256; 0 switches the source rule off | 0.0625 (16 drops; low on purpose: mostly steam, not a direct counter) | developer's decision 15 Dec 2026; placeholder |
+| `scorch_boil_deep_remaining_depth` | depth units | above 0, below `deep_water_depth_threshold` (0.5 shipped), multiple of 1/256 | 0.21875 (56 drops) | FD4 ("deep to shallow"); placeholder (Q-7) |
+| `scorch_source_boil_depth_per_hit` | depth units (1.0 = one tile of water height) | 0 to 1.0, multiple of 1/256; 0 switches the source rule off | 0.078125 (20 drops) | developer's decision 15 Dec 2026; placeholder |
 | `scorch_display_name` | text | 1 to 40 characters | "Scorching" | FD1 |
 | `scorch_description` | text | 1 to 200 characters | "Ground hit by heavy fire weapons burns for a while: enemies on it are slowed and singed, and shallow water on it boils away." | placeholder |
 
@@ -440,8 +440,8 @@ Scope: all of section 2: the shot hook and speed modifier registered in `OnMatch
 - S-8 Slow: an enemy ground unit on a team-1 tile moves `0.8 x` its speed (fold through `MovementSystem.StepLength`); own unit full speed; an airborne enemy flyer full speed; a grounded enemy flyer `0.8 x`; an enemy water unit on a scorched shallow tile `0.8 x` its water multiplier (boiling off; test sets `scorch_boils_water` false).
 - S-9 Burn: an enemy light unit at 100 health on a team-1 tile loses 1 on each tick with `tick % 20 == 0`, each with `UnitDamagedEvent` attacker `None`, and stops at 1; untouched: a structure, an HQ Rooted and Uprooted, a unit under construction, an invulnerable HQ, an own unit, an airborne flyer; an enemy worker is burned.
 - S-10 Burn and Attunement: an Earth unit burned ten times has no Attunement entry (`TryGetAttunement` false).
-- S-11 Boil: a shallow tile (0.25 deep, team 2) scorched becomes 0 with team None; a deep tile (0.75) becomes 0.25 with team 2; two requests on one deep tile in one tick leave it dry; with `scorch_boils_water` false nothing changes.
-- S-11b Source rule (developer's decision 15 Dec 2026; `ScorchBoilTests`): a hit on a Tidepool or a Tidecaller takes 16 drops off each wet, unblocked, same-`Height`, non-raised, field-free cardinal neighbour at radius 0 and at radius 1 (the standard loop first, then the source rule, so a deep neighbour at radius 1 ends at 64 - 16 = 48 drops), never off other neighbours, 0 switches it off, a non-source target never triggers it, and every `WaterBoiledEvent.drops` equals the real depth change.
+- S-11 Boil: a shallow tile (0.25 deep, team 2) scorched becomes 0 with team None; a deep tile (0.75) becomes 0.21875 with team 2; two requests on one deep tile in one tick leave it dry; with `scorch_boils_water` false nothing changes.
+- S-11b Source rule (developer's decision 15 Dec 2026; `ScorchBoilTests`): a hit on a Tidepool or a Tidecaller takes 20 drops off each wet, unblocked, same-`Height`, non-raised, field-free cardinal neighbour at radius 0 and at radius 1 (the standard loop first, then the source rule, so a deep neighbour at radius 1 ends at 56 - 20 = 36 drops), never off other neighbours, 0 switches it off, a non-source target never triggers it, and every `WaterBoiledEvent.drops` equals the real depth change.
 - S-12 Pathing: scorching a dry tile leaves `TerrainGrid.Version` unchanged; boiling a shallow tile dry advances it once. The report states flow-field rebuilds in a 60 s `fire_smoke` run with Scorching on and with `scorch_units` emptied (information, the G-6 method).
 - S-13 Two runs equal at every hash tick; a Slagfist blow one tick later changes the next hash.
 - S-14 Hash coverage: flipping the scorched count, one tile's index, team or expiry changes the state hash and restores it when undone (the A-10 method, internal test access to the tile set).
@@ -622,7 +622,7 @@ On 3 Dec 2026 the developer delegated these decisions to the coordinator (header
 | Q-4 | How does ground get scorched? | **Decided by coordinator, 3 Dec:** hits of `scorch_units` (Slagfist, Magma Mortar, Pyroclast) and of any burning unit (2b.3). | none |
 | Q-5 | Can burn kill? | **Decided by coordinator, 3 Dec:** no; it stops at 1 health point (quake pattern). The Burnout cost cannot kill either (2b.2). | none |
 | Q-6 | Burn and slow numbers and targets. | **Decided by coordinator, 3 Dec:** enemy mobile ground and water units including workers; never structures, HQs or airborne flyers; 1 health point per second, speed x0.8, 8 s, the struck tile only. | none |
-| Q-7 | Boiling. | **Decided by coordinator, 3 Dec:** once per scorch that touches the tile; deep water left at 0.25 depth; scorched tiles still take water (ADR-006). | none |
+| Q-7 | Boiling. | **Decided by coordinator, 3 Dec:** once per scorch that touches the tile; deep water left at the tuned shallow depth; scorched tiles still take water (ADR-006). | none |
 | Q-8 | Amend ADR-006 (scorch kept in mechanic state)? | **Decided by coordinator, 3 Dec:** yes, a one-line amendment when F2 merges; `SurfaceState.Scorched` and `ground_scorched_speed_multiplier` stay, unused. | none |
 | Q-9 | Two teams scorch one tile on one tick. | **Decided by coordinator, 3 Dec:** the later shot in the tick (the attacker with the higher ID); across ticks, the latest scorch. | none |
 | Q-10 | Fire's identity. | **Decided by coordinator, 3 Dec:** as measured (1.2, 3): a melee splash backbone with ranged anti-air, faster than Earth, slower than Skai; Burnout as the burst. | none |

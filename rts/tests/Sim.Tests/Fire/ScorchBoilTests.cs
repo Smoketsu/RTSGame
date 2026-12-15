@@ -1,6 +1,6 @@
 // rts/tests/Sim.Tests/Fire/ScorchBoilTests.cs
 // Tests of the Fire boil rules after the flood-rules fix (developer's decisions 15 Dec 2026, D2 and D3), review cases 12 to 16: the standard boil of a direct hit
-// (shallow dries, deep keeps 64 drops), the flood-source rule (scorch_source_boil_depth_per_hit, 16 drops, per wet unblocked same-Height non-raised field-free cardinal
+// (shallow dries, deep keeps 56 drops), the flood-source rule (scorch_source_boil_depth_per_hit, 20 drops, per wet unblocked same-Height non-raised field-free cardinal
 // neighbour, at every scorch radius), WaterBoiledEvent.Drops against the real depth change, and the Fire mechanic naming no other faction (the source question goes through
 // the core's IFloodSourceQuery). Part of Rts.Sim.Tests; uses the scene helpers of ScorchingTests. Set-up: shipped data on the flat 32 x 32 map; player 0 Fire (team 0), player 1
 // Skai (team 1), player 2 Water (team 1). The Tidepool (a flood source with a footprint) and the Tidecaller (a mobile one) stand at tile (10, 10); the Slagfist fires from far away.
@@ -81,22 +81,22 @@ namespace Rts.Sim.Tests.Fire
             Assert.That(Boiled(s).All(e => e.Tile >= 0 && e.Drops > 0), Is.True);
         }
 
-        /// <summary>Review 12, 13 and 16. A direct hit dries a shallow tile (event 64 drops, the whole depth) and leaves 64 drops on a deep one (event 128 of 192); event drops equal the real change.</summary>
+        /// <summary>Review 12, 13 and 16. A direct hit dries a shallow tile (event 64 drops, the whole depth) and leaves 56 drops on a deep one (event 136 of 192); event drops equal the real change.</summary>
         [Test]
-        public void Boil_DirectHitShallowDriesAndDeepLeaves64Drops()
+        public void Boil_DirectHitShallowDriesAndDeepLeaves56Drops()
         {
             Scene s = NewScene(water: true);
             List<EntityId> ids = Spawn(s, ("fire.slagfist", ScorchingTests.Fire, "25.5", "25.5"), ("skai.windrunner", Enemy, "5.5", "5.5"), ("skai.windrunner", Enemy, "10.5", "5.5"));
             Fill(s, 5, 5, 64);
             Fill(s, 10, 5, 192);
             HookShots(s, (ids[0], ids[1]), (ids[0], ids[2]));
-            Assert.That((DropsAt(s, 5, 5), DropsAt(s, 10, 5)), Is.EqualTo((0, 64)));
-            Assert.That(Boiled(s).Select(e => (e.Tile, e.Drops)), Is.EqualTo(new[] { (Tile(s, 5, 5), 64), (Tile(s, 10, 5), 128) }));
+            Assert.That((DropsAt(s, 5, 5), DropsAt(s, 10, 5)), Is.EqualTo((0, 56)));
+            Assert.That(Boiled(s).Select(e => (e.Tile, e.Drops)), Is.EqualTo(new[] { (Tile(s, 5, 5), 64), (Tile(s, 10, 5), 136) }));
             AssertEventsEqualTheDepthChange(s, new Dictionary<int, int> { { Tile(s, 5, 5), 64 }, { Tile(s, 10, 5), 192 } });
             Assert.That(s.Sim.Terrain[Tile(s, 5, 5)].WaterTeam, Is.EqualTo(TeamId.None));
         }
 
-        /// <summary>Review 14. A hit on a flood source (a Tidepool) takes 16 drops (the tuned cap) off each wet, unblocked cardinal neighbour at the same Height; a neighbour at another Height, a raised one and one with a resource field keep their water; a second source hit in the same tick takes another 16; a neighbour with less than the cap is dried.</summary>
+        /// <summary>Review 14. A hit on a flood source (a Tidepool) takes 20 drops (the tuned cap) off each wet, unblocked cardinal neighbour at the same Height; a neighbour at another Height, a raised one and one with a resource field keep their water; a second source hit in the same tick takes another 20; a neighbour with less than the cap is dried.</summary>
         [Test]
         public void SourceHit_BoilsTheTunedCapOffEligibleNeighboursOnly()
         {
@@ -112,20 +112,20 @@ namespace Rts.Sim.Tests.Fire
                 Fill(s, x, y, 128);
             }
             HookShots(s, (ids[0], ids[1]));
-            Assert.That(new[] { DropsAt(s, 10, 11), DropsAt(s, 11, 10), DropsAt(s, 10, 9), DropsAt(s, 9, 10) }, Is.EqualTo(new[] { 112, 128, 128, 128 }));
-            Assert.That(Boiled(s).Select(e => (e.Tile, e.Drops)), Is.EqualTo(new[] { (Tile(s, 10, 11), 16) }));
-            // Two hits in one tick: another 16 each time, and a tile with 10 drops is dried (event 10).
+            Assert.That(new[] { DropsAt(s, 10, 11), DropsAt(s, 11, 10), DropsAt(s, 10, 9), DropsAt(s, 9, 10) }, Is.EqualTo(new[] { 108, 128, 128, 128 }));
+            Assert.That(Boiled(s).Select(e => (e.Tile, e.Drops)), Is.EqualTo(new[] { (Tile(s, 10, 11), 20) }));
+            // Two hits in one tick: another 20 each time, and a tile with 10 drops is dried (event 10).
             Fill(s, 10, 11, 128);
             Fill(s, 11, 10, 0);
             Do(s, sim => sim.Terrain.SetSurface(sim, Tile(s, 11, 10), SurfaceState.Dry));
             Fill(s, 11, 10, 10);
             s.Log.Clear();
             HookShots(s, (ids[0], ids[1]), (ids[0], ids[1]));
-            Assert.That((DropsAt(s, 10, 11), DropsAt(s, 11, 10)), Is.EqualTo((96, 0)));
-            Assert.That(Boiled(s).Select(e => (e.Tile, e.Drops)), Is.EqualTo(new[] { (Tile(s, 10, 11), 16), (Tile(s, 11, 10), 10), (Tile(s, 10, 11), 16) }));
+            Assert.That((DropsAt(s, 10, 11), DropsAt(s, 11, 10)), Is.EqualTo((88, 0)));
+            Assert.That(Boiled(s).Select(e => (e.Tile, e.Drops)), Is.EqualTo(new[] { (Tile(s, 10, 11), 20), (Tile(s, 11, 10), 10), (Tile(s, 10, 11), 20) }));
         }
 
-        /// <summary>Decision D2. The source rule applies at EVERY radius and runs after the standard loop: at radius 0 a 64-drop neighbour keeps 48 (16 boiled, shallow water of a neighbour is only touched by the source rule); at radius 1 the standard loop dries the shallow tile (64) and cuts the deep ones to 64 (192 loses 128; 130, just over the deep threshold of 128, loses 66), then the source rule takes 16 off each tile that is still wet (48 left). A source hit never dries a deep tile (second review, major 1). Event drops equal the real change at both radii.</summary>
+        /// <summary>Decision D2. The source rule applies at EVERY radius and runs after the standard loop: at radius 0 a 64-drop neighbour keeps 44 (20 boiled, shallow water of a neighbour is only touched by the source rule); at radius 1 the standard loop dries the shallow tile (64) and cuts the deep ones to 56 (192 loses 136; 130, just over the deep threshold of 128, loses 74), then the source rule takes 20 off each tile that is still wet (36 left). A source hit never dries a deep tile (second review, major 1). Event drops equal the real change at both radii.</summary>
         [Test]
         public void SourceHit_AppliesAtEveryRadiusAfterTheStandardLoop()
         {
@@ -134,7 +134,7 @@ namespace Rts.Sim.Tests.Fire
             Fill(zero, 10, 11, 64);
             Fill(zero, 11, 10, 192);
             HookShots(zero, (a[0], a[1]));
-            Assert.That((DropsAt(zero, 10, 11), DropsAt(zero, 11, 10)), Is.EqualTo((48, 176)));
+            Assert.That((DropsAt(zero, 10, 11), DropsAt(zero, 11, 10)), Is.EqualTo((44, 172)));
             AssertEventsEqualTheDepthChange(zero, new Dictionary<int, int> { { Tile(zero, 10, 11), 64 }, { Tile(zero, 11, 10), 192 } });
             // radius 1.
             DataSet radius1 = Edited(("tuning/fire.json", "\"scorch_radius_tiles\": 0", "\"scorch_radius_tiles\": 1"));
@@ -143,11 +143,11 @@ namespace Rts.Sim.Tests.Fire
             Fill(one, 11, 10, 192);
             Fill(one, 9, 10, 130);
             HookShots(one, (b[0], b[1]));
-            Assert.That((DropsAt(one, 10, 11), DropsAt(one, 11, 10), DropsAt(one, 9, 10)), Is.EqualTo((0, 48, 48)));
+            Assert.That((DropsAt(one, 10, 11), DropsAt(one, 11, 10), DropsAt(one, 9, 10)), Is.EqualTo((0, 36, 36)));
             // The standard loop in ascending tile index (row y = 10: x = 9 then x = 11; then row y = 11), then the source rule (N, E, S, W; the south tile is already dry).
             Assert.That(Boiled(one).Select(e => (e.Tile, e.Drops)).ToList(), Is.EqualTo(new[]
             {
-                (Tile(one, 9, 10), 66), (Tile(one, 11, 10), 128), (Tile(one, 10, 11), 64), (Tile(one, 11, 10), 16), (Tile(one, 9, 10), 16),
+                (Tile(one, 9, 10), 74), (Tile(one, 11, 10), 136), (Tile(one, 10, 11), 64), (Tile(one, 11, 10), 20), (Tile(one, 9, 10), 20),
             }));
             AssertEventsEqualTheDepthChange(one, new Dictionary<int, int> { { Tile(one, 10, 11), 64 }, { Tile(one, 11, 10), 192 }, { Tile(one, 9, 10), 130 } });
         }
@@ -156,7 +156,7 @@ namespace Rts.Sim.Tests.Fire
         [Test]
         public void SourceHit_OffByTheKeyAndNeverForOrdinaryTargets()
         {
-            DataSet off = Edited(("tuning/fire.json", "\"scorch_source_boil_depth_per_hit\": 0.0625", "\"scorch_source_boil_depth_per_hit\": 0"));
+            DataSet off = Edited(("tuning/fire.json", "\"scorch_source_boil_depth_per_hit\": 0.078125", "\"scorch_source_boil_depth_per_hit\": 0"));
             (Scene s, List<EntityId> ids) = Struck(off, Tidepool);
             Fill(s, 10, 11, 128);
             HookShots(s, (ids[0], ids[1]));
@@ -177,7 +177,7 @@ namespace Rts.Sim.Tests.Fire
             Assert.That(s.Sim.FloodSources!.IsActiveFloodSource(s.Sim, U(s, ids[1])), Is.True);
             Fill(s, 10, 11, 128);
             HookShots(s, (ids[0], ids[1]));
-            Assert.That(DropsAt(s, 10, 11), Is.EqualTo(112));
+            Assert.That(DropsAt(s, 10, 11), Is.EqualTo(108));
             // The Fire source files reference no Water namespace.
             string fireFolder = Path.Combine(TestData.FindDataDirectory(), "..", "src", "Sim", "Factions", "Fire");
             foreach (string file in Directory.GetFiles(fireFolder, "*.cs"))

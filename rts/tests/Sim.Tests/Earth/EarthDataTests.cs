@@ -265,7 +265,8 @@ namespace Rts.Sim.Tests.Earth
             // Re-pinned for P-009 and P-011 (tower values, AI profiles and their comment lines change the content digest; old value c63fae59d1631c21): hash only; end tick and winner unchanged (compared against origin/main data, reports/p009_p011).
             // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest, Fire hash and hook list grow): hash only; end tick and outcome unchanged. Old value 60991fa32d2ed032.
             // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026): the new fire.json key scorch_source_boil_depth_per_hit and its comment change the tuning digest of every game; hash only, end tick, winner and play signature unchanged (compared against a tree with only that key added). Old value 7346a883211d532f.
-            Assert.That(first, Does.Contain("STATE_HASH=ff333c6913608d49\n"));
+            // Updated for the Scorch evaporation tuning in fire.json, which changes the content digest.
+            Assert.That(first, Does.Contain("STATE_HASH=3c4a15d7a698b66f\n"));
         }
 
         /// <summary>E1-8: the Earth smoke script plays as written: Quarriers, a Forge Ring, two Sentinels and a Bruiser appear, no command is rejected.</summary>

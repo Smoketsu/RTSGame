@@ -18,10 +18,10 @@
   "scorch_burn_min_health": 1,
   // Whether scorching boils water on the tile: shallow water dries, deep water is cut to scorch_boil_deep_remaining_depth. Unit: boolean. Range: true or false. Source: fire_faction.md 2.7 (FD4: scorch boils shallow water dry); design.
   "scorch_boils_water": true,
-  // Depth that boiling leaves on a deep tile. Unit: depth units (1.0 = one tile of water height). Range: above 0 and below deep_water_depth_threshold in terrain.json, a whole multiple of 1/256. Source: fire_faction.md 2.7 (Q-7; FD4: deep to shallow); placeholder.
-  "scorch_boil_deep_remaining_depth": 0.25,
-  // Depth of water boiled off each wet, unblocked, same-Height, non-raised cardinal neighbour (without a resource field) of a tile where a scorch request strikes a flood source, at every scorch radius; 0 switches the source rule off. Low on purpose: mostly steam, not a direct counter. Unit: depth units, 1.0 = one tile of water height, a whole multiple of 1/256 (0.0625 = 16 drops). Range: 0 to 1.0. Source: developer's decision 15 Dec 2026; placeholder.
-  "scorch_source_boil_depth_per_hit": 0.0625,
+  // Depth that boiling leaves on a deep tile (56 drops). Unit: depth units (1.0 = one tile of water height). Range: above 0 and below deep_water_depth_threshold in terrain.json, a whole multiple of 1/256. Source: fire_faction.md 2.7 (Q-7; FD4: deep to shallow); placeholder.
+  "scorch_boil_deep_remaining_depth": 0.21875,
+  // Depth of water boiled off each wet, unblocked, same-Height, non-raised cardinal neighbour (without a resource field) of a tile where a scorch request strikes a flood source, at every scorch radius; 0 switches the source rule off. Low on purpose: mostly steam, not a direct counter. Unit: depth units, 1.0 = one tile of water height, a whole multiple of 1/256 (0.078125 = 20 drops). Range: 0 to 1.0. Source: developer's decision 15 Dec 2026; placeholder.
+  "scorch_source_boil_depth_per_hit": 0.078125,
   // Name of the Scorching mechanic shown to players. Unit: text. Range: 1 to 40 characters. Source: fire_faction.md 2.7 (FD1).
   "scorch_display_name": "Scorching",
   // One-line description of Scorching shown to players. Unit: text. Range: 1 to 200 characters. Source: fire_faction.md 2.7; placeholder.

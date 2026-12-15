@@ -66,7 +66,8 @@ namespace Rts.Sim.Tests.Ai
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
             // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: was slot0 10557 hash 3df2da0079a111cc, now undecided at 11999 (compared against origin/main data, reports/p009_p011).
             // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026): the new fire.json key scorch_source_boil_depth_per_hit and its comment change the tuning digest of every game; hash only, end tick, winner and play signature unchanged (compared against a tree with only that key added). Old value 5496ab1eb595e234.
-            Assert.That(output, Does.Contain("\"result\":\"undecided\",\"end_tick\":11999,\"state_hash\":\"6b10f1549fc94e91\""));
+            // Updated for the Scorch evaporation tuning in fire.json, which changes the content digest.
+            Assert.That(output, Does.Contain("\"result\":\"undecided\",\"end_tick\":11999,\"state_hash\":\"5a70e78452b782dc\""));
         }
 
         /// <summary>AI-2: both Earth matchups end decided in time with fewer than 1 rejected command per 10 issued.</summary>

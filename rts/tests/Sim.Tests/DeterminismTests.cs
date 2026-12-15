@@ -107,7 +107,8 @@ namespace Rts.Sim.Tests
         // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
         // Re-pinned for P-012 (burnout_doused_by_damage_type joins fire.json in the content digest; the incoming-hit hook list and the Fire hash gain an entry): hash only. Old value 0x38bbb50346929f71.
         // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026): the new fire.json key scorch_source_boil_depth_per_hit and its comment change the tuning digest of every game; hash only, end tick, winner and play signature unchanged (compared against a tree with only that key added). Old value 0xa159b4f9c4b0733e.
-        private const ulong GoldenFinalHash = 0xc3819b8e96da5bbcUL;
+        // Updated for the Scorch evaporation tuning in fire.json, which changes the content digest.
+        private const ulong GoldenFinalHash = 0xeea0bb3a13ff6e63UL;
 
         [Test]
         public void GoldenHash_IsPinned()

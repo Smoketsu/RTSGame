@@ -119,7 +119,8 @@ namespace Rts.Sim.Tests.Harness
             ResponseTest test = AiEvalSettings.Load(folder).ResponseTests.First(t => t.Script == Script);
             // Hash of the same game as the build without the observation ended in. Unit: 64-bit state hash.
             // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026): the new fire.json key scorch_source_boil_depth_per_hit and its comment change the tuning digest of every game; hash only, end tick, winner and play signature unchanged (compared against a tree with only that key added). Old value 0xb400666c894e6aa2.
-            const ulong before = 0x6759552e9ec84087UL;
+            // Updated for the Scorch evaporation tuning in fire.json, which changes the content digest.
+            const ulong before = 0x78f733802eb8019aUL;
             // Game seed of that run. Unit: seed. Range: 0 to 2^64 - 1.
             const ulong seed = 2316436243785421356UL;
             Assert.That(ResponseRunner.Run(Data, folder, test, "aggressive_s5", true, seed).FinalHash, Is.EqualTo(before));

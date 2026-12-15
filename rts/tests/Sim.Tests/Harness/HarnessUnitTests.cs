@@ -182,12 +182,14 @@ namespace Rts.Sim.Tests.Harness
             // Re-pinned for P-009 and P-011 (tower values, AI profiles and their comment lines change the content digest; old value 64841a3e4b66a196): hash only; end tick and winner unchanged (compared against origin/main data, reports/p009_p011).
             // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest, Fire hash and hook list grow): hash only; end tick and outcome unchanged. Old value cfd57e23fa35ba91.
             // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026): the new fire.json key scorch_source_boil_depth_per_hit and its comment change the tuning digest of every game; hash only, end tick, winner and play signature unchanged (compared against a tree with only that key added). Old value 433a4c0c38556d50.
-            Assert.That(output, Does.Contain("STATE_HASH=64f9671fa77edd1e\n"));
+            // Updated for the Scorch evaporation tuning in fire.json, which changes the content digest.
+            Assert.That(output, Does.Contain("STATE_HASH=460ffdee88863e90\n"));
             Assert.That(HarnessTestSupport.Run(new[] { "--data", folder, "--script", System.IO.Path.Combine(folder, "scripts", "economy_smoke.json") }, out string economy, out _), Is.EqualTo(0));
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
             // Re-pinned for P-009 and P-011 (tower values, AI profiles and their comment lines change the content digest; old value 27e0a3f9f318c6ed): the script builds a tower, so the hash moves with the tower values; end tick and winner unchanged (compared against origin/main data, reports/p009_p011).
             // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026): the new fire.json key scorch_source_boil_depth_per_hit and its comment change the tuning digest of every game; hash only, end tick, winner and play signature unchanged (compared against a tree with only that key added). Old value 86fb867f29d4bdb9.
-            Assert.That(economy, Does.Contain("STATE_HASH=debd14c38f156037\n"));
+            // Updated for the Scorch evaporation tuning in fire.json, which changes the content digest.
+            Assert.That(economy, Does.Contain("STATE_HASH=340f8127d39856f9\n"));
         }
 
         /// <summary>The shipped data set.</summary>

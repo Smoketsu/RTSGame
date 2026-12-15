@@ -73,17 +73,20 @@ namespace Rts.Sim.Tests.Ai
         {
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
             // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026): the new fire.json key scorch_source_boil_depth_per_hit and its comment change the tuning digest of every game; hash only, end tick, winner and play signature unchanged (compared against a tree with only that key added). Old value 5496ab1eb595e234.
-            Assert.That(Play("skai_vs_water", "600", out string _), Does.Contain("\"result\":\"undecided\",\"end_tick\":11999,\"state_hash\":\"6b10f1549fc94e91\""));
+            // Updated for the Scorch evaporation tuning in fire.json, which changes the content digest.
+            Assert.That(Play("skai_vs_water", "600", out string _), Does.Contain("\"result\":\"undecided\",\"end_tick\":11999,\"state_hash\":\"5a70e78452b782dc\""));
             // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: skai_vs_water 600 s was slot0 10557 hash 3df2da0079a111cc, now undecided at 11999 (the Skai side no longer wins inside 600 s); the Earth rows are those of A5-4 (compared against origin/main data, reports/p009_p011).
             // The Earth pins are those of A5-4 (GameRunner with the raw seed 20261026, not the harness command line's derived game seed).
             GameRecord skai = GameRunner.Play(Data, "prototype_1v1", "earth_vs_skai", 0, 20261026UL, "aggressive_s5", "aggressive_s5", 2400);
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
             // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026): the new fire.json key scorch_source_boil_depth_per_hit and its comment change the tuning digest of every game; hash only, end tick, winner and play signature unchanged (compared against a tree with only that key added). Old value fe9bf0bf02c46851.
-            Assert.That(skai.StateHash.ToString("x16") + "/" + skai.EndTick, Is.EqualTo("3b12b749e636c05e/8745"));
+            // Updated for the Scorch evaporation tuning in fire.json, which changes the content digest.
+            Assert.That(skai.StateHash.ToString("x16") + "/" + skai.EndTick, Is.EqualTo("ff3adb1a7d5e0949/8745"));
             GameRecord water = GameRunner.Play(Data, "prototype_1v1", "earth_vs_water", 0, 20261026UL, "aggressive_s5", "aggressive_s5", 2400);
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
             // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026; a water game, the flood itself moved; a tree with only the new fire.json key gives fb377209aea1156c): end tick 10599 unchanged. Old value 8e4d9ba818b07215.
-            Assert.That(water.StateHash.ToString("x16") + "/" + water.EndTick, Is.EqualTo("fae799ed597e1da7/10599"));
+            // Updated for the Scorch evaporation tuning in fire.json, which changes the content digest.
+            Assert.That(water.StateHash.ToString("x16") + "/" + water.EndTick, Is.EqualTo("63e5734f9c9299d6/10599"));
         }
 
         /// <summary>Rejected commands by reason in the trace's rejected= columns, summed over both players. Unit: commands. Range: 0 upward each.</summary>

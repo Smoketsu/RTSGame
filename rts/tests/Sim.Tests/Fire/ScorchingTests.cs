@@ -514,7 +514,7 @@ namespace Rts.Sim.Tests.Fire
             Assert.That(tailoring.AttunementCount, Is.EqualTo(0));
         }
 
-        /// <summary>S-11: boil. A shallow tile (0.25, team 1) scorched becomes 0 with team None; a deep tile (0.75) becomes 0.25 with team 1; two requests on one deep tile in one tick leave it dry; with scorch_boils_water false nothing changes.</summary>
+        /// <summary>S-11: boil. A shallow tile (0.25, team 1) scorched becomes 0 with team None; a deep tile (0.75) becomes 0.21875 with team 1; two requests on one deep tile in one tick leave it dry; with scorch_boils_water false nothing changes.</summary>
         [Test]
         public void S11_Boil()
         {
@@ -531,7 +531,7 @@ namespace Rts.Sim.Tests.Fire
             });
             HookShots(s, (ids[0], ids[1]), (ids[0], ids[2]), (ids[0], ids[3]), (ids[0], ids[3]));
             Assert.That((s.Sim.Terrain[shallow].WaterDepth, s.Sim.Terrain[shallow].WaterTeam), Is.EqualTo((Fix64.Zero, TeamId.None)));
-            Assert.That((s.Sim.Terrain[deep].WaterDepth, s.Sim.Terrain[deep].WaterTeam), Is.EqualTo((F("0.25"), new TeamId(1))));
+            Assert.That((s.Sim.Terrain[deep].WaterDepth, s.Sim.Terrain[deep].WaterTeam), Is.EqualTo((F("0.21875"), new TeamId(1))));
             Assert.That(s.Sim.Terrain[twice].WaterDepth, Is.EqualTo(Fix64.Zero), "deep to shallow to dry in one tick");
             Assert.That(s.Mech.ScorchedTileCount, Is.EqualTo(3));
             // With boiling off, the same set-up changes no water.
