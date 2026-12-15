@@ -112,13 +112,17 @@ namespace Rts.Game.Hud
 
         /// <summary>Builds the panel background, the single-unit widgets and the overflow label.</summary>
         private ControlGroupStrip _groups;
+        private BattlefieldOverlay _field;
+        private Image _report;
+        private readonly Text[] _counts = new Text[4];
+        private readonly int[] _lastCounts = { -1, -1, -1, -1 };
         private Image _summary, _summaryFill;
         private Text _size, _condition, _critical;
         private int _lastSize = -1, _lastPercent = -1, _lastCritical = -1;
 
         private void Awake()
         {
-            BattlefieldOverlay.Create(transform);
+            _field = BattlefieldOverlay.Create(transform);
             _groups = new ControlGroupStrip(transform);
             _panel = HudBuild.Image(transform, "Selection Panel", new Vector2(0.5f, 0f), new Vector2(-32f, 19f), new Vector2(panelWidth, Mathf.Max(212f, panelHeight)), HudBuild.PanelColor);
             // The panel blocks clicks so they do not select or order through it.
@@ -150,13 +154,23 @@ namespace Rts.Game.Hud
                 _stats[i] = MenuArt.Label(_attributes.transform, "", x + 31, 2, i == 1 ? 75 : i == 2 ? 44 : 34, 38, 16, MenuArt.Light);
                 _stats[i].resizeTextMinSize = 11;
             }
-            _summary = MenuArt.Box(panel, 16, 105, 748, 80, MenuArt.Ink);
+            _summary = MenuArt.Box(panel, 16, 90, 748, 69, MenuArt.Ink);
             Transform strip = _summary.transform;
             _size = MenuArt.Label(strip, "", 16, 7, 200, 40, 23, MenuArt.Light);
             _condition = MenuArt.Label(strip, "", 223, 7, 282, 40, 19, MenuArt.Mint, TextAnchor.MiddleCenter);
             _critical = MenuArt.Label(strip, "", 512, 7, 218, 40, 19, MenuArt.Soft, TextAnchor.MiddleRight);
             MenuArt.Box(strip, 16, 53, 716, 9, MenuArt.Tile);
             _summaryFill = MenuArt.Box(strip, 16, 53, 716, 9, MenuArt.Mint);
+            _report = MenuArt.Box(panel, 16, 163, 625, 34, MenuArt.Ink);
+            for (int i = 0; i < 4; i++)
+            {
+                float x = 3 + 156*i;
+                if (i == 0) HudSkin.Icon(_report.transform, HudSkin.Damage, x, 3, 28);
+                else if (i == 1) RosterArt.Bind(MenuArt.Art(_report.transform,null,x,3,28,28,Color.white), "#grounding");
+                else if (i == 2) HudSkin.Icon(_report.transform, HudSkin.Timepiece, x, 3, 28);
+                else MenuArt.Art(_report.transform,"TidalWave",x,3,28,28,Color.white);
+                _counts[i] = MenuArt.Label(_report.transform,"",x+34,0,118,34,17,MenuArt.Soft);
+            }
             _overflow = HudBuild.Text(panel, "Overflow", new Vector2(1f, 0f), new Vector2(-12f, 8f), new Vector2(120f, 28f), 20, TextAnchor.LowerRight);
             _panel.gameObject.SetActive(false);
         }
@@ -172,6 +186,7 @@ namespace Rts.Game.Hud
             {
                 _selection = FindAnyObjectByType<SelectionController>();
             }
+            _field.Hovered = EntityId.None;
             bool hasGroups = _groups.Refresh(_commands, _selection);
             _guide.AboveGroups(hasGroups);
             // Keep the display order while the same living units remain selected.
@@ -373,7 +388,11 @@ namespace Rts.Game.Hud
                 Unit unit = _units[i];
                 icon.Background.gameObject.SetActive(true);
                 RosterArt.Bind(icon.Art, unit.Definition.Id);
-                if (icon.Hint.Active) _guide.Selected(_commands.Host.Match, unit);
+                if (icon.Hint.Active)
+                {
+                    _field.Hovered = unit.Id;
+                    _guide.Selected(_commands.Host.Match, unit);
+                }
                 float hp = HealthFraction(unit);
                 SetFill(icon.HealthFill, IconSize - 8f, hp);
                 icon.HealthFill.GetComponent<Image>().color = hp <= .25f ? MenuArt.Coral : hp <= .5f ? MenuArt.Gold : healthColor;
@@ -400,7 +419,40 @@ namespace Rts.Game.Hud
             {
                 _icons[i].Background.gameObject.SetActive(false);
             }
+            ShowReport(count);
             _overflow.text = count > capacity ? "+" + (count - capacity) : "";
+        }
+
+        private void ShowReport(int count)
+        {
+            bool show = count > 1 && panelWidth >= 780 && (count <= iconsPerRow * 2 || iconRows <= 2) &&
+                !_commands.Host.IsPlayback;
+            _report.gameObject.SetActive(show);
+            if (!show) return;
+            int hit = 0, ground = 0, slow = 0, wet = 0;
+            int tick = _commands.Host.Match.Clock.Tick;
+            // Include selected members beyond the visible portrait slots.
+            for (int i = 0; i < count; i++)
+            {
+                Unit unit = _units[i];
+                if (unit.Owner != _commands.LocalPlayer) continue;
+                if (_field.Signals.Read(unit.Id).HitUntil > tick) hit++;
+                if (unit.Statuses.IsGrounded) ground++;
+                if (unit.Statuses.IsSlowed) slow++;
+                if (unit.Statuses.DrenchHits > 0) wet++;
+            }
+            SetCount(0, hit, " hit", MenuArt.Coral);
+            SetCount(1, ground, " grounded", MenuArt.Gold);
+            SetCount(2, slow, " slowed", MenuArt.Light);
+            SetCount(3, wet, " drenched", MenuArt.Mint);
+        }
+
+        private void SetCount(int index, int count, string label, Color tint)
+        {
+            if (_lastCounts[index] == count) return;
+            _lastCounts[index] = count;
+            _counts[index].text = count + label;
+            _counts[index].color = count == 0 ? MenuArt.Soft : tint;
         }
 
         /// <summary>Creates the icon for slot <paramref name="index"/> (row-major from the top left) and adds it to the pool.</summary>

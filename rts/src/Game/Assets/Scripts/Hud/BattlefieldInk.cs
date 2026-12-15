@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using Rts.Sim.Statuses;
 
 namespace Rts.Game.Hud
 {
@@ -17,6 +18,8 @@ namespace Rts.Game.Hud
         private static readonly Vector2[] Circle = MakeCircle();
         private readonly Rect[] _taken = new Rect[384];
         private int _used;
+        private Rect _timeline, _core;
+        private float _height;
         private VertexHelper _v;
 
         private static Vector2[] MakeCircle()
@@ -35,9 +38,25 @@ namespace Rts.Game.Hud
             vertices.Clear();
             _v = vertices;
             _used = 0;
+            _height = float.MaxValue;
         }
 
         // Preserve room for one order marker and the aim reticle below uGUI's 65k vertex limit.
+        internal void Layout(Rect canvas, RectTransform timeline, RectTransform core)
+        {
+            _height = canvas.height;
+            _timeline = TopPanel(canvas, timeline);
+            _core = TopPanel(canvas, core);
+        }
+
+        private static Rect TopPanel(Rect canvas, RectTransform panel)
+        {
+            if (panel == null) return default;
+            Vector2 size = panel.sizeDelta;
+            return new Rect((canvas.width - size.x)*.5f - 12, canvas.height + panel.anchoredPosition.y - size.y - 10,
+                size.x + 24, size.y + 20);
+        }
+
         internal bool Full => _v.currentVertCount > 62600 || _used == _taken.Length;
 
         private void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color32 color)
@@ -94,25 +113,64 @@ namespace Rts.Game.Hud
             Diamond(front, 4.7f, White);
         }
 
-        internal void Health(Vector2 top, float diameter, float hp, float shield, bool ally, bool selected)
+        internal void Focus(Vector2 centre, float radius)
+        {
+            for (int i = -1; i <= 1; i += 2)
+            {
+                Vector2 tip = centre + new Vector2(radius*i,0);
+                Vector2 end = tip + new Vector2(11*i,0);
+                if (_used < _taken.Length - 1) _taken[_used++] = new Rect(tip.x + (i < 0 ? -15 : -4), tip.y-14, 19, 28);
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    Color32 tone = pass == 0 ? Dark : White;
+                    float width = pass == 0 ? 8 : 4;
+                    Stroke(tip, end+new Vector2(0,10), width, tone);
+                    Stroke(tip, end-new Vector2(0,10), width, tone);
+                }
+            }
+        }
+
+        internal void Health(Vector2 top, float diameter, float hp, float shield, bool ally, bool selected,
+            CombatSignal signal = default, int tick = 0, UnitStatusSet status = null)
         {
             float w = Mathf.Round(Mathf.Clamp(diameter * .65f, 38, 88));
             float x = Mathf.Round(top.x - w * .5f);
             float y = Mathf.Round(top.y);
             float h = shield >= 0 ? 16 : 12;
             // Three lanes maximum. Keep the bar near its owner when the formation is packed.
+            bool grounded = status != null && status.IsGrounded;
+            bool slowed = status != null && status.IsSlowed;
+            int drops = status == null ? 0 : Mathf.Min(3, status.DrenchHits);
+            bool incoming = signal.Landing > tick;
+            int badges = (grounded ? 1 : 0) + (slowed ? 1 : 0) + (drops > 0 ? 1 : 0) + (incoming ? 1 : 0);
+            float right = x + w + 3;
+            float row = badges == 0 ? h+5 : 22;
+            float width = w+19+badges*19;
+            float ceiling = _height;
+            if (_timeline.width > 0 && x-14 < _timeline.x+_timeline.width && x-14+width > _timeline.x)
+                ceiling = Mathf.Min(ceiling, _timeline.y);
+            if (_core.width > 0 && x-14 < _core.x+_core.width && x-14+width > _core.x)
+                ceiling = Mathf.Min(ceiling, _core.y);
+            // Keep a label close to its owner. Never pin a hidden unit to a distant HUD edge.
+            if (y > ceiling + 52) return;
+            bool down = y + row*3 > ceiling;
+            y = Mathf.Min(y, ceiling - row);
             for (int lane = 0; lane < 3; lane++)
             {
-                Rect candidate = new Rect(x-12, y-2, w+16, h+2);
+                Rect candidate = new Rect(x-14, y-3, width, row);
                 bool conflict = false;
                 for (int i = 0; i < _used; i++)
                     if (_taken[i].Overlaps(candidate)) { conflict = true; break; }
                 if (!conflict) { _taken[_used++] = candidate; break; }
                 if (lane == 2) return;
-                y += 17;
+                y += down ? -row : row;
+                if (y < top.y-74) return;
             }
             Box(x-2, y, w+4, h, Dark);
             Box(x, y+3, w, 6, new Color32(55,64,77,255));
+            if (signal.HitUntil > tick && signal.Before > hp)
+                Box(x + w*hp, y+3, w*(signal.Before-hp), 6, White);
+            if (signal.ShieldUntil > tick) Box(x-2, y+h, w+4, 2, Ice);
             Color32 fill = hp <= .25f ? Red : hp <= .5f ? Gold : Mint;
             Box(x, y+3, w * Mathf.Clamp01(hp), 6, fill);
             for (int i = 1; i < 4; i++) Box(x + Mathf.Round(w*i*.25f), y+3, 1, 6, Dark);
@@ -127,12 +185,65 @@ namespace Rts.Game.Hud
                 Box(x-7, y, 6, 12, Dark);
                 Box(x-5, y+2, 3, 8, selected ? White : Ice);
             }
+            if (incoming)
+            {
+                Vector2 p = Badge(ref right, y);
+                Box(p.x-1.5f, p.y-1, 3, 7, Red);
+                Diamond(p-new Vector2(0,4.5f), 2.2f, White);
+            }
+            if (grounded)
+            {
+                Vector2 p = Badge(ref right, y);
+                Stroke(p+new Vector2(-5,5), p-new Vector2(0,1), 2.6f, Gold);
+                Stroke(p+new Vector2(5,5), p-new Vector2(0,1), 2.6f, Gold);
+                Box(p.x-6,p.y-5,12,2.5f,Gold);
+            }
+            if (slowed)
+            {
+                Vector2 p = Badge(ref right, y);
+                for (int i = -1; i <= 1; i += 2)
+                {
+                    Vector2 a = p + new Vector2(i*3-2,0);
+                    Stroke(a, a+new Vector2(4,5), 2.6f, White);
+                    Stroke(a, a+new Vector2(4,-5), 2.6f, White);
+                }
+            }
+            if (drops > 0)
+            {
+                Vector2 p = Badge(ref right, y);
+                for (int i = 0; i < drops; i++)
+                    Diamond(p + new Vector2((i-(drops-1)*.5f)*5, 0), drops == 1 ? 4 : 2.5f, Ice);
+            }
         }
 
-        internal void Marker(Vector2 p, FieldOrder order, float age, bool reduced, bool cooling = false)
+        private Vector2 Badge(ref float right, float y)
+        {
+            Box(right,y-2,18,18,Dark);
+            right += 19;
+            return new Vector2(right-10, y+7);
+        }
+
+        internal void Aim(Vector2 p, AimState state)
+        {
+            if (state == AimState.Ready) { Marker(p, FieldOrder.Cast, 0, true); return; }
+            for (int pass = 0; pass < 2; pass++)
+            {
+                Color32 tone = pass == 0 ? Dark : state == AimState.Cooling ? Gold : Red;
+                float width = pass == 0 ? 7 : 3;
+                Arc(p, 17+width*.5f, 1, width, 2, tone);
+                if (state == AimState.Cooling)
+                {
+                    Stroke(p, p+new Vector2(0,10), width, tone);
+                    Stroke(p, p+new Vector2(8,-4), width, tone);
+                }
+                else Stroke(p-new Vector2(12,12),p+new Vector2(12,12),width,tone);
+            }
+        }
+
+        internal void Marker(Vector2 p, FieldOrder order, float age, bool reduced)
         {
             bool attack = order == FieldOrder.Attack || order == FieldOrder.AttackMove;
-            Color32 color = cooling ? Gold : attack ? Red : order == FieldOrder.Cast ? Ice :
+            Color32 color = attack ? Red : order == FieldOrder.Cast ? Ice :
                 order == FieldOrder.Move ? Mint : Gold;
             float grow = reduced ? 0 : 7 * (1 - Mathf.Clamp01(age * 3));
             for (int pass = 0; pass < 2; pass++)
