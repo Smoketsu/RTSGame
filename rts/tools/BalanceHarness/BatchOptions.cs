@@ -16,7 +16,7 @@ namespace Rts.Tools.BalanceHarness
         public const string Usage = "usage: Rts.Tools.BalanceHarness --data <data folder> --batch [--ci | --games N] [--jobs J] [--maps a,b] [--matchups x_vs_y,...] "
             + "[--seed S] [--max-game-seconds T] [--verify K] [--out <dir>] [--report-only]"
             + " | --data <data folder> --ladder --profile-a <baseline id> --profile-b <candidate id> [--games N] [--maps a,b] [--matchups x,y] [--jobs J] [--seed S] [--max-game-seconds T] [--out <dir>] [--non-regression | --paired]"
-            + " | --data <data folder> --response --profile <id> [--only <script file name> [--raid-trace <out.jsonl>]] [--seeds N [--seed B] [--jobs J] [--out <file>]]"
+            + " | --data <data folder> --response --profile <id> [--only <script file name> [--raid-trace <out.jsonl>]] [--raid-observe] [--seeds N [--seed B] [--jobs J] [--out <file>]]"
             + " | --data <data folder> --response-guard --from-a <baseline.jsonl> --from-b <candidate.jsonl>"
             + " | --data <data folder> --fights [--fight-settings <fights.json>] [--jobs J] [--seed S] [--only <fight id>] [--out <dir>] [--strict]"
             + " | --data <data folder> --predict-fights [--from <fights.jsonl>] [--fight-settings <fights.json>] [--profile <id>] [--baseline-profile <id>] [--predict-kite-factor <0 to 1>] [--jobs J] [--seed S] [--out <dir>]"
@@ -166,6 +166,9 @@ namespace Rts.Tools.BalanceHarness
         /// <summary>Path from --raid-trace (response mode with --only naming a raid scenario): where to write the worker-raid trace, or empty for none. Range: any writable file path.</summary>
         public string RaidTrace { get; private set; } = string.Empty;
 
+        /// <summary>True when --raid-observe was given (response mode): also record the raid observation (RaidObservation.cs) of each raid scenario. Opt-in, read only, off by default.</summary>
+        public bool RaidObserve { get; private set; }
+
         /// <summary>True when --trace was given: play one game and write its timeline (see <see cref="GameTrace"/>); needs --map and --matchup.</summary>
         public bool Trace { get; private set; }
 
@@ -272,6 +275,9 @@ namespace Rts.Tools.BalanceHarness
                         continue;
                     case "--report-only":
                         options.ReportOnly = true;
+                        continue;
+                    case "--raid-observe":
+                        options.RaidObserve = true;
                         continue;
                     case "--rerun":
                         options.WorkerIsRerun = true;
@@ -487,6 +493,10 @@ namespace Rts.Tools.BalanceHarness
             if (options.RaidTrace.Length > 0 && (!options.Response || options.Only.Length == 0 || options.Seeds != null))
             {
                 throw new HarnessException("--raid-trace needs --response with --only and no --seeds. " + Usage);
+            }
+            if (options.RaidObserve && !options.Response)
+            {
+                throw new HarnessException("--raid-observe is allowed only with --response. " + Usage);
             }
             if (options.Seeds != null && !options.Response)
             {

@@ -74,5 +74,10 @@
     { "script": "response_worker_raid_water.json", "check": "raid", "wave_seconds": [120, 240], "window_seconds": 60, "max_workers_lost": 3, "defence_by_seconds": 330, "defence_radius_tiles": 10 },
     { "script": "response_turtle_skai.json", "check": "turtle", "until_seconds": 2400, "max_supply_lost_before_first_kill": 16 },
     { "script": "response_turtle_water.json", "check": "turtle", "until_seconds": 2400, "max_supply_lost_before_first_kill": 16 }
+  ],
+  // Diagnostic raid scenarios for the Earth and Fire AI (same raid, spawn tiles, timing and check numbers as the Skai and Water ones). They are validated like response_tests but NEVER counted: they run only when named by --only, are not part of the ten-scenario suite, and feed no pass count or gate; they exist to compare raid exposure across the four factions and to exercise --raid-observe. Unit: objects as in response_tests. Range: 0 to 8 entries, scripts different from every response_tests script. Source: rts/docs/reports/skirmish_cpu/CLAUDE_IMPLEMENTATION_PLAN.md section 1; developer instruction.
+  "diagnostic_response_tests": [
+    { "script": "response_worker_raid_earth.json", "check": "raid", "wave_seconds": [120, 240], "window_seconds": 60, "max_workers_lost": 3, "defence_by_seconds": 330, "defence_radius_tiles": 10 },
+    { "script": "response_worker_raid_fire.json", "check": "raid", "wave_seconds": [120, 240], "window_seconds": 60, "max_workers_lost": 3, "defence_by_seconds": 330, "defence_radius_tiles": 10 }
   ]
 }

@@ -184,6 +184,41 @@ namespace Rts.Tools.BalanceHarness
         /// <summary>The response scenarios in file order. Range: 1 to 64 entries.</summary>
         public IReadOnlyList<ResponseTest> ResponseTests { get; private set; } = Array.Empty<ResponseTest>();
 
+        /// <summary>
+        /// Diagnostic scenarios (key diagnostic_response_tests, optional): same entries as response_tests, validated the same way, but never counted: they run only when named by --only, so the counted suite
+        /// (<see cref="ResponseTests"/>, 10 scenarios) and every old result stay comparable. Range: 0 to 8 entries; scripts must differ from every response_tests script.
+        /// </summary>
+        public IReadOnlyList<ResponseTest> DiagnosticResponseTests { get; private set; } = Array.Empty<ResponseTest>();
+
+        /// <summary>
+        /// The scenarios a run plays: with an empty <paramref name="only"/> every counted scenario in file order; otherwise the counted scenario whose script is <paramref name="only"/>, else the
+        /// diagnostic scenario of that name (so a diagnostic scenario can never join a counted run). Empty when nothing matches.
+        /// </summary>
+        /// <param name="only">Script file name from --only, or empty for the counted suite. Range: any text.</param>
+        public IReadOnlyList<ResponseTest> SelectedTests(string only)
+        {
+            // Result in file order.
+            List<ResponseTest> selected = new List<ResponseTest>();
+            foreach (ResponseTest test in ResponseTests)
+            {
+                if (only.Length == 0 || test.Script == only)
+                {
+                    selected.Add(test);
+                }
+            }
+            if (selected.Count == 0 && only.Length > 0)
+            {
+                foreach (ResponseTest test in DiagnosticResponseTests)
+                {
+                    if (test.Script == only)
+                    {
+                        selected.Add(test);
+                    }
+                }
+            }
+            return selected;
+        }
+
         /// <summary>Reads and parses the file from <paramref name="dataDirectory"/>; throws <see cref="HarnessException"/> when it is missing and <see cref="DataValidationException"/> when it is invalid.</summary>
         /// <param name="dataDirectory">The data folder (rts/data).</param>
         public static AiEvalSettings Load(string dataDirectory)
@@ -205,7 +240,7 @@ namespace Rts.Tools.BalanceHarness
             root.RejectUnknownKeys("ladder_base_seed", "ladder_games_per_cell", "ladder_maps", "ladder_matchups", "ladder_max_game_seconds", "ladder_min_decided",
                 "ladder_candidate_win_fraction_min", "ladder_non_regression_fraction_min", "ladder_verify_games", "opening_max_use_fraction", "opening_max_mirror_win_fraction",
                 "opening_min_mirror_win_fraction", "opening_min_games", "ladder_mirror_upper_min", "response_tests",
-                "response_guard_base_seed", "response_guard_seeds", "response_guard_scenario_alpha", "response_guard_suite_alpha",
+                "diagnostic_response_tests", "response_guard_base_seed", "response_guard_seeds", "response_guard_scenario_alpha", "response_guard_suite_alpha",
                 "effect_alpha", "effect_z_alpha", "effect_z_power", "paired_min_complete_fraction", "summary_bucket_seconds", "summary_bank_times_seconds",
                 "summary_window_seconds", "summary_sample_seconds", "fed_window_seconds", "raid_radius_tiles", "bank_mean_from_seconds", "overrun_supply");
             AiEvalSettings settings = new AiEvalSettings();
@@ -288,6 +323,28 @@ namespace Rts.Tools.BalanceHarness
                 tests.Add(ReadResponseTest(item));
             }
             settings.ResponseTests = tests;
+            // Diagnostic scenarios (optional), validated like response_tests and kept apart from them.
+            List<ResponseTest> diagnostics = new List<ResponseTest>();
+            if (root.TryGetMember("diagnostic_response_tests", out JsonValue? diagnosticNode))
+            {
+                if (diagnosticNode.Items.Count > 8)
+                {
+                    throw diagnosticNode.Fail("must hold 0 to 8 entries (found " + diagnosticNode.Items.Count.ToString(CultureInfo.InvariantCulture) + ")");
+                }
+                foreach (JsonValue item in diagnosticNode.Items)
+                {
+                    ResponseTest diagnostic = ReadResponseTest(item);
+                    foreach (ResponseTest counted in tests)
+                    {
+                        if (counted.Script == diagnostic.Script)
+                        {
+                            throw item.Fail("names the counted scenario '" + diagnostic.Script + "'; a diagnostic scenario must be a different script");
+                        }
+                    }
+                    diagnostics.Add(diagnostic);
+                }
+            }
+            settings.DiagnosticResponseTests = diagnostics;
             return settings;
         }
 
