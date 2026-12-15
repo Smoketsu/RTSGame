@@ -1493,7 +1493,7 @@ namespace Rts.Sim.Tests.Ai
             }
             foreach (string id in Data.AiProfiles.Keys)
             {
-                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidExposure, Is.EqualTo(id == "aggressive_s5_rx" || id == "aggressive_s5_rxr" || id == "aggressive_s5_rxdd" || id == "aggressive_s5_rxdb"), id);
+                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidExposure, Is.EqualTo(id == "aggressive_s5_rx" || id == "aggressive_s5_rxr" || id == "aggressive_s5_rxdd" || id == "aggressive_s5_rxdb" || id == "aggressive_s5_rxds"), id);
             }
         }
 
@@ -1822,7 +1822,7 @@ namespace Rts.Sim.Tests.Ai
             Assert.That(Hand("\"use_static_defence\": false", "\"use_static_defence\": false, \"use_raided_depot_defence\": false").UseRaidedDepotDefence, Is.False);
             foreach (string id in Data.AiProfiles.Keys)
             {
-                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidedDepotDefence, Is.EqualTo(id == "aggressive_s5_dd" || id == "aggressive_s5_rxdd" || id == "aggressive_s5_rxdb"), id);
+                Assert.That(AiProfile.FromDataSet(Data, id).UseRaidedDepotDefence, Is.EqualTo(id == "aggressive_s5_dd" || id == "aggressive_s5_rxdd" || id == "aggressive_s5_rxdb" || id == "aggressive_s5_rxds"), id);
             }
         }
 
@@ -1975,6 +1975,290 @@ namespace Rts.Sim.Tests.Ai
             baseline[baseline.IndexOf("\"id\": \"aggressive_s5_rxdd\",")] = "\"id\": \"aggressive_s5_rxdb\",";
             baseline.Insert(baseline.IndexOf("\"raid_exposure_max_commands_per_think\": 12,") + 1, "\"use_builder_safety\": true,");
             Assert.That(DataLines("aggressive_s5_rxdb"), Is.EqualTo(baseline));
+        }
+
+        // ------------------------------------------------------------------ Safe defence pairs (safe_build, SP-1 to SP-12)
+
+        /// <summary>A profile for the SP tests: the BS profile (rule SD with the raided-depot exception, rule RX on with margin 1, so a Windrunner reaches 5 tiles) with safe defence pairs on or off.</summary>
+        /// <param name="pairs">True writes use_safe_defence_pairs true.</param>
+        private static AiProfile SpHand(bool pairs)
+        {
+            return Hand("\"use_static_defence\": false", "\"use_static_defence\": true, \"use_raided_depot_defence\": true" + (pairs ? ", \"use_safe_defence_pairs\": true" : ""),
+                "\"use_raid_workers\": true", "\"use_raid_workers\": false, \"use_raid_exposure\": true, \"raid_exposure_margin_tiles\": 1, \"raid_exposure_max_commands_per_think\": 12");
+        }
+
+        /// <summary>
+        /// BsScene (HQ with a tower, undefended depot A at (18.5, 7.5), 3 Roosts, 2000 common, three raiders at the given point, one worker at (<paramref name="workerX"/>, <paramref name="workerY"/>)) plus the extra idle fledglings at the points of
+        /// <paramref name="more"/> ("x,y" text; spawned after the first, so ascending ID in that order).
+        /// </summary>
+        /// <param name="workerX">The first worker's x. Unit: tiles. Range: 0 to map width.</param>
+        /// <param name="workerY">The first worker's y. Unit: tiles. Range: 0 to map height.</param>
+        /// <param name="raiderX">The raiders' x. Unit: tiles. Range: 0 to map width.</param>
+        /// <param name="raiderY">The raiders' y. Unit: tiles. Range: 0 to map height.</param>
+        /// <param name="more">Positions of further workers as "x,y" text.</param>
+        private Simulation SpScene(string workerX, string workerY, string raiderX, string raiderY, params string[] more)
+        {
+            Simulation sim = BsScene(workerX, workerY, raiderX, raiderY);
+            foreach (string at in more)
+            {
+                // The worker's x and y as text.
+                string[] xy = at.Split(',');
+                Spawn(sim, "skai.fledgling", P0, xy[0], xy[1]);
+            }
+            return sim;
+        }
+
+        /// <summary>The fledglings of P0, ascending ID.</summary>
+        private static List<EntityId> Workers(Simulation sim)
+        {
+            return Own(sim, "skai.fledgling");
+        }
+
+        /// <summary>The Build intents of towers as "worker>x,y" text, for one think of the SP profile.</summary>
+        private static List<string> SpOrders(List<AiIntent> intents)
+        {
+            List<string> found = new List<string>();
+            foreach (AiIntent intent in intents)
+            {
+                if (intent.Kind == AiIntentKind.Build && intent.DefinitionId == "skai.perch_tower")
+                {
+                    found.Add(intent.Unit.Value + ">" + intent.TileX + "," + intent.TileY);
+                }
+            }
+            return found;
+        }
+
+        /// <summary>SP-1: the nearest worker's way crosses the raiders' reach (worker at (33.5, 7.5), raiders at (28.5, 7.5), site not reached), a second worker at (10.5, 7.5) is farther but its way is clear: with pairs on the second is sent to the preferred site (note ordered_cap_exempt_alt_builder); with pairs off the nearest (blocked) one is.</summary>
+        [Test]
+        public void SP1_BlockedNearestBuilderSendsTheSecond()
+        {
+            Simulation sim = SpScene("33.5", "7.5", "28.5", "7.5", "10.5,7.5");
+            List<EntityId> workers = Workers(sim);
+            AiMemory memory = NewMemory();
+            List<string> off = SpOrders(Decide(SpScene("33.5", "7.5", "28.5", "7.5", "10.5,7.5"), SpHand(false), NewMemory()));
+            Assert.That(off.Count, Is.EqualTo(1));
+            Assert.That(off[0], Does.StartWith(Workers(sim)[0].Value + ">"), "pairs off: the nearest worker goes, through the raid");
+            List<string> on = SpOrders(Decide(sim, SpHand(true), memory));
+            Assert.That(on.Count, Is.EqualTo(1));
+            Assert.That(on[0], Is.EqualTo(workers[1].Value + ">" + off[0].Substring(off[0].IndexOf('>') + 1)), "the second worker goes to the same, preferred, site");
+            Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("ordered_cap_exempt_alt_builder"));
+        }
+
+        /// <summary>SP-2: the preferred tile is exactly at the raiders' reach (raiders at (27.5, 7.5), the tile at (22.5, 7.5)); the next ranked tile is just outside it and nearer the threat than the depot: the order goes there, not to the preferred tile; the note says ordered_cap_exempt_alt_site.</summary>
+        [Test]
+        public void SP2_ExposedPreferredTileUsesAnAlternateSite()
+        {
+            List<string> preferred = SpOrders(Decide(SpScene("20.5", "9.5", "27.5", "7.5"), SpHand(false), NewMemory()));
+            Assert.That(preferred.Count, Is.EqualTo(1));
+            AiMemory memory = NewMemory();
+            Simulation sim = SpScene("20.5", "9.5", "27.5", "7.5");
+            List<string> orders = SpOrders(Decide(sim, SpHand(true), memory));
+            Assert.That(orders.Count, Is.EqualTo(1));
+            Assert.That(orders[0], Is.Not.EqualTo(preferred[0]), "an alternate site");
+            Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("ordered_cap_exempt_alt_site"));
+        }
+
+        /// <summary>SP-3: every candidate site is inside the raiders' reach (raiders at (23.5, 8.5)): no order of any kind, the note is no_safe_pair, the retry timer of the tower is not set, and the same think with pairs off does order (the refusal is the new switch's).</summary>
+        [Test]
+        public void SP3_AllSitesUnsafeOrdersNothing()
+        {
+            AiMemory memory = NewMemory();
+            Simulation sim = SpScene("19.5", "10.5", "23.5", "8.5", "10.5,7.5");
+            List<AiIntent> intents = Decide(sim, SpHand(true), memory);
+            Assert.That(SpOrders(intents), Is.Empty);
+            Assert.That(intents.FindAll(i => i.Kind == AiIntentKind.Build && i.DefinitionId != "skai.perch_depot"), Is.Empty, "no defence or other build order (rule E may still place its depot)");
+            Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("no_safe_pair"));
+            Assert.That(memory.LastBuildAttemptTick.ContainsKey("skai.perch_tower"), Is.False);
+            Assert.That(SpOrders(Decide(SpScene("19.5", "10.5", "23.5", "8.5", "10.5,7.5"), SpHand(false), NewMemory())).Count, Is.EqualTo(1));
+        }
+
+        /// <summary>SP-4: after the refusal of SP-3 the raiders leave; at the next think (no waiting for a retry) the tower is ordered.</summary>
+        [Test]
+        public void SP4_RaidersLeaveTheNextThinkOrders()
+        {
+            AiMemory memory = NewMemory();
+            Simulation sim = SpScene("19.5", "10.5", "23.5", "8.5");
+            Assert.That(SpOrders(Decide(sim, SpHand(true), memory)), Is.Empty);
+            SendRaidersAway(sim);
+            for (int i = 0; i < 400; i++)
+            {
+                sim.Step();
+            }
+            Assert.That(SpOrders(Decide(sim, SpHand(true), memory)).Count, Is.EqualTo(1));
+            Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("ordered_cap_exempt"));
+        }
+
+        /// <summary>SP-5: two raided depots. Depot A (18.5, 7.5) is unsafe (raiders at (23.5, 8.5)) and depot B (4.5, 18.5) is safe (raiders at (4.5, 28.5), out of reach of its sites): A notes no_safe_pair and does not end the loop, B gets the one order, with the worker nearest it. Then both safe: one order only (for A), and after it is placed nothing more is ordered while it stands (SP-6).</summary>
+        [Test]
+        public void SP5_TwoRaidedDepotsOneOrderEachNeverSharingABuilder()
+        {
+            AiMemory memory = NewMemory();
+            Simulation sim = SpScene("19.5", "10.5", "23.5", "8.5", "4.5,21.5");
+            Spawn(sim, "skai.perch_depot", P0, "4.5", "18.5");
+            for (int i = 0; i < 3; i++)
+            {
+                Spawn(sim, "skai.windrunner", P1, "4.5", "28.5");
+            }
+            List<EntityId> depots = Depots(sim);
+            List<EntityId> workers = Workers(sim);
+            List<string> orders = SpOrders(Decide(sim, SpHand(true), memory));
+            Assert.That(orders.Count, Is.EqualTo(1));
+            Assert.That(orders[0], Does.StartWith(workers[1].Value + ">"), "the worker beside depot B");
+            Assert.That(Why(memory, depots[0]), Is.EqualTo("no_safe_pair"));
+            Assert.That(Why(memory, depots[1]), Is.EqualTo("ordered_cap_exempt"));
+
+            // Both safe: raiders gone. One order, for the lowest drop-off ID that needs one, and a second think after it was placed orders nothing.
+            AiMemory both = NewMemory();
+            Simulation safe = SpScene("19.5", "10.5", "23.5", "8.5", "4.5,21.5");
+            Spawn(safe, "skai.perch_depot", P0, "4.5", "18.5");
+            for (int i = 0; i < 3; i++)
+            {
+                Spawn(safe, "skai.windrunner", P1, "4.5", "28.5");
+            }
+            Decide(safe, SpHand(true), both);
+            SendRaidersAway(safe);
+            for (int i = 0; i < 400; i++)
+            {
+                safe.Step();
+            }
+            List<AiIntent> first = Decide(safe, SpHand(true), both);
+            Assert.That(SpOrders(first).Count, Is.EqualTo(1), "one order per think");
+            BuildAndStep(safe, first, 20);
+            Assert.That(SpOrders(Decide(safe, SpHand(true), both)), Is.Empty);
+        }
+
+        /// <summary>SP-6: funds run out between thinks: the raiders leave, the stock is 0 at the next think: no order, the note is money_short, nothing is stuck; with money back the tower is ordered.</summary>
+        [Test]
+        public void SP6_FundsRunOutBetweenThinks()
+        {
+            AiMemory memory = NewMemory();
+            Simulation sim = SpScene("19.5", "10.5", "23.5", "8.5");
+            Assert.That(SpOrders(Decide(sim, SpHand(true), memory)), Is.Empty);
+            SendRaidersAway(sim);
+            for (int i = 0; i < 400; i++)
+            {
+                sim.Step();
+            }
+            Assert.That(sim.Players.TryGet(P0, out Player? player), Is.True);
+            player!.SetStock(0, 0);
+            Assert.That(SpOrders(Decide(sim, SpHand(true), memory)), Is.Empty);
+            Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("money_short"));
+            player.SetStock(2000, 0);
+            Assert.That(SpOrders(Decide(sim, SpHand(true), memory)).Count, Is.EqualTo(1));
+        }
+
+        /// <summary>SP-7: no duplicate order while the foundation stands: after the order is placed (and for 200 ticks) each think orders nothing and notes defence_under_construction.</summary>
+        [Test]
+        public void SP7_NoSecondOrderWhileAFoundationStands()
+        {
+            AiMemory memory = NewMemory();
+            Simulation sim = SpScene("20.5", "9.5", "27.5", "7.5", "10.5,7.5");
+            List<AiIntent> first = Decide(sim, SpHand(true), memory);
+            Assert.That(SpOrders(first).Count, Is.EqualTo(1));
+            BuildAndStep(sim, first, 10);
+            for (int round = 0; round < 4; round++)
+            {
+                Assert.That(SpOrders(Decide(sim, SpHand(true), memory)), Is.Empty, "round " + round);
+                Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("defence_under_construction"));
+                for (int i = 0; i < 50; i++)
+                {
+                    sim.Step();
+                }
+            }
+        }
+
+        /// <summary>SP-8 (demand ends, coverage): once a tower stands near depot A the exempt order is gone: the note is value_cap_skipped and nothing is ordered, as with pairs off.</summary>
+        [Test]
+        public void SP8_DemandEndsWhenTheDepotHasCoverage()
+        {
+            Simulation sim = SpScene("20.5", "9.5", "27.5", "7.5");
+            Spawn(sim, "skai.perch_tower", P0, "20.5", "4.5");
+            AiMemory memory = NewMemory();
+            Assert.That(SpOrders(Decide(sim, SpHand(true), memory)), Is.Empty);
+            Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("value_cap_skipped"));
+        }
+
+        /// <summary>SP-9 (demand ends, depot lost): the raided depot is removed after the raid was logged: it is no longer a drop-off, so nothing is ordered for it.</summary>
+        [Test]
+        public void SP9_DemandEndsWhenTheDepotIsLost()
+        {
+            Simulation sim = SpScene("19.5", "10.5", "23.5", "8.5");
+            AiMemory memory = NewMemory();
+            Assert.That(SpOrders(Decide(sim, SpHand(true), memory)), Is.Empty);
+            EntityId depot = Depots(sim)[0];
+            SendRaidersAway(sim);
+            sim.Submit(new RemoveUnitCommand(sim.Clock.Tick, P0, _sequence++, depot));
+            for (int i = 0; i < 400; i++)
+            {
+                sim.Step();
+            }
+            Assert.That(Depots(sim), Is.Empty);
+            Assert.That(SpOrders(Decide(sim, SpHand(true), memory)), Is.Empty);
+            Assert.That(memory.DefenceRefusals.ContainsKey(depot) && memory.DefenceRefusals[depot].Tick == sim.Clock.Tick, Is.False, "the lost depot is not examined");
+        }
+
+        /// <summary>SP-10 (demand ends, threat gone): the raiders leave and the raided window (120 s) passes: nothing is ordered, the note is no_raid_in_window.</summary>
+        [Test]
+        public void SP10_DemandEndsWhenTheThreatIsGone()
+        {
+            Simulation sim = SpScene("19.5", "10.5", "23.5", "8.5");
+            AiMemory memory = NewMemory();
+            Assert.That(SpOrders(Decide(sim, SpHand(true), memory)), Is.Empty);
+            SendRaidersAway(sim);
+            for (int i = 0; i < 2600; i++)
+            {
+                sim.Step();
+            }
+            Assert.That(SpOrders(Decide(sim, SpHand(true), memory)), Is.Empty);
+            Assert.That(Why(memory, Depots(sim)[0]), Is.EqualTo("no_raid_in_window"));
+        }
+
+        /// <summary>SP-11: parsing: absent means off; true without use_raided_depot_defence or without use_raid_exposure is rejected, and so is true with use_builder_safety (messages name the key); no shipped profile but aggressive_s5_rxds has it.</summary>
+        [Test]
+        public void SP11_Parsing()
+        {
+            Assert.That(AiProfile.FromDataSet(Data, "aggressive_s5").UseSafeDefencePairs, Is.False);
+            Assert.That(SpHand(true).UseSafeDefencePairs, Is.True);
+            Assert.That(SpHand(false).UseSafeDefencePairs, Is.False);
+            string[] pairOn = { "\"use_static_defence\": false", "\"use_static_defence\": true, \"use_safe_defence_pairs\": true" };
+            DataValidationException noDepotKey = Expect.Throws<DataValidationException>(() => Hand(pairOn));
+            Assert.That(noDepotKey.Message, Does.Contain("use_safe_defence_pairs"));
+            DataValidationException noExposure = Expect.Throws<DataValidationException>(() => Hand("\"use_static_defence\": false", "\"use_static_defence\": true, \"use_raided_depot_defence\": true, \"use_safe_defence_pairs\": true"));
+            Assert.That(noExposure.Message, Does.Contain("use_safe_defence_pairs"));
+            DataValidationException both = Expect.Throws<DataValidationException>(() => Hand("\"use_static_defence\": false", "\"use_static_defence\": true, \"use_raided_depot_defence\": true, \"use_safe_defence_pairs\": true, \"use_builder_safety\": true",
+                "\"use_raid_workers\": true", "\"use_raid_workers\": false, \"use_raid_exposure\": true"));
+            Assert.That(both.Message, Does.Contain("use_builder_safety"));
+            foreach (string id in Data.AiProfiles.Keys)
+            {
+                Assert.That(AiProfile.FromDataSet(Data, id).UseSafeDefencePairs, Is.EqualTo(id == "aggressive_s5_rxds"), id);
+            }
+        }
+
+        /// <summary>SP-12: aggressive_s5_rxds loads, is hidden (no skirmish_difficulty) and differs from aggressive_s5_rxdd only in the id, the missing skirmish_difficulty line and the one key.</summary>
+        [Test]
+        public void SP12_CandidateLoadsAndDiffersOnlyInTheKey()
+        {
+            AiProfile profile = AiProfile.FromDataSet(Data, "aggressive_s5_rxds");
+            Assert.That(profile.UseSafeDefencePairs && profile.UseRaidExposure && profile.UseRaidedDepotDefence && profile.UseStaticDefence && !profile.UseBuilderSafety, Is.True);
+            List<string> baseline = DataLines("aggressive_s5_rxdd");
+            baseline.Remove("\"skirmish_difficulty\": \"standard\",");
+            baseline[baseline.IndexOf("\"id\": \"aggressive_s5_rxdd\",")] = "\"id\": \"aggressive_s5_rxds\",";
+            baseline.Insert(baseline.IndexOf("\"use_raided_depot_defence\": true,") + 1, "\"use_safe_defence_pairs\": true,");
+            Assert.That(DataLines("aggressive_s5_rxds"), Is.EqualTo(baseline));
+        }
+
+        /// <summary>SP-13: with the key written false (or absent) every think of the SP scenes gives the same intents as the profile without the key, so the off path is the old one.</summary>
+        [Test]
+        public void SP13_KeyOffThinksAreIdentical()
+        {
+            foreach (string[] scene in new[] { new[] { "33.5", "7.5", "28.5", "7.5" }, new[] { "19.5", "10.5", "23.5", "8.5" }, new[] { "20.5", "9.5", "27.5", "7.5" } })
+            {
+                AiProfile twin = Hand("\"use_static_defence\": false", "\"use_static_defence\": true, \"use_raided_depot_defence\": true, \"use_safe_defence_pairs\": false",
+                    "\"use_raid_workers\": true", "\"use_raid_workers\": false, \"use_raid_exposure\": true, \"raid_exposure_margin_tiles\": 1, \"raid_exposure_max_commands_per_think\": 12");
+                AiMemory a = NewMemory();
+                AiMemory b = NewMemory();
+                Assert.That(Key(Decide(SpScene(scene[0], scene[1], scene[2], scene[3], "10.5,7.5"), twin, a)), Is.EqualTo(Key(Decide(SpScene(scene[0], scene[1], scene[2], scene[3], "10.5,7.5"), SpHand(false), b))));
+            }
         }
     }
 }

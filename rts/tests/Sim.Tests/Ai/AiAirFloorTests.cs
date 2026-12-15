@@ -29,7 +29,7 @@ namespace Rts.Sim.Tests.Ai
         private static DataSet Data => _data ??= TestData.LoadAll();
 
         /// <summary>The seven profiles that carry the fire plan (the spec's section 0 list). Range: profile IDs.</summary>
-        private static readonly string[] CarryingProfiles = { "aggressive_s5", "aggressive_s5_e", "aggressive_s5_kite", "aggressive_s5_mid", "aggressive_s5_s", "aggressive_s5_fp2", "aggressive_s5_rr", "aggressive_s5_rs", "aggressive_s5_rx", "aggressive_s5_rxr", "aggressive_s5_dd", "aggressive_s5_rxdd", "aggressive_s5_rxdb" };
+        private static readonly string[] CarryingProfiles = { "aggressive_s5", "aggressive_s5_e", "aggressive_s5_kite", "aggressive_s5_mid", "aggressive_s5_s", "aggressive_s5_fp2", "aggressive_s5_rr", "aggressive_s5_rs", "aggressive_s5_rx", "aggressive_s5_rxr", "aggressive_s5_dd", "aggressive_s5_rxdd", "aggressive_s5_rxdb", "aggressive_s5_rxds" };
 
         /// <summary>A view of a started greybox_1v1 match, Fire in slot 0 and Skai in slot 1 (only the unit catalogue and supply are read).</summary>
         private static AiWorldView View()

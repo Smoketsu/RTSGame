@@ -942,6 +942,9 @@ namespace Rts.Ai
             /// <summary>Workers given a build order or a scouting move earlier in this think; <see cref="PickBuilder"/> skips them. Ascending ID.</summary>
             private readonly SortedSet<EntityId> _pickedBuilders = new SortedSet<EntityId>();
 
+            /// <summary>The worker <see cref="TryBuild"/> must use instead of the nearest free one: set only around the one call of the safe defence pair search (use_safe_defence_pairs), else null. Unit: worker view or null.</summary>
+            private AiUnitView? _forcedBuilder;
+
             /// <summary>Own count per composition unit, queued included, in ordinal ID order; filled by <see cref="Produce"/>. Unit: units. Range: 0 upward.</summary>
             private readonly SortedDictionary<string, int> _counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
 
@@ -2007,7 +2010,7 @@ namespace Rts.Ai
                     return Refuse("money_short");
                 }
                 // Worker that places the structure: the nearest free one to the site, never null here.
-                AiUnitView builder = PickBuilder(_view.CentreOf(x, y))!;
+                AiUnitView builder = _forcedBuilder ?? PickBuilder(_view.CentreOf(x, y))!;
                 if (_profile.UseBuilderSafety && (Exposed(_view.CentreOf(x, y)) > 0 || PathExposed(builder.Position, _view.CentreOf(x, y)) > 0))
                 {
                     // A visible armed enemy reaches the site or the builder's way to it: send nobody. The retry timer is put back as it was, so the next think may try again (as after no_builder).
@@ -2814,13 +2817,42 @@ namespace Rts.Ai
             {
                 siteX = 0;
                 siteY = 0;
+                // Legal sites, scan order; the first with the lowest squared distance wins (a later tile must score strictly lower).
+                List<(int X, int Y, Fix64 Squared)> sites = DefenceSites(origin, toward);
+                // Squared distance of the best site so far. Unit: squared tiles. Range: 0 upward.
+                Fix64 bestSquared = Fix64.Zero;
+                // True once a site is chosen. Unit: boolean.
+                bool found = false;
+                foreach ((int x, int y, Fix64 squared) in sites)
+                {
+                    if (!found || squared < bestSquared)
+                    {
+                        found = true;
+                        bestSquared = squared;
+                        siteX = x;
+                        siteY = y;
+                    }
+                }
+                return found;
+            }
+
+            /// <summary>
+            /// Every tile of the static defence search (rings static_defence_ring_min_tiles to static_defence_ring_max_tiles around <paramref name="origin"/>, scanned like rule 3's ring scan)
+            /// that passes <see cref="IsGoodSite"/> on the origin tile's height layer, in scan order, with its squared distance to <paramref name="toward"/>.
+            /// </summary>
+            /// <param name="origin">Centre of the search (a drop-off or the HQ). Unit: tiles.</param>
+            /// <param name="toward">The point the defence should be nearest to (the raid position or the enemy spawn). Unit: tiles.</param>
+            private List<(int X, int Y, Fix64 Squared)> DefenceSites(FixVec2 origin, FixVec2 toward)
+            {
+                // Sites found, scan order. Unit: tile column, tile row, squared tiles.
+                List<(int X, int Y, Fix64 Squared)> sites = new List<(int X, int Y, Fix64 Squared)>();
                 // Origin tile and its height layer.
                 int ox = origin.X.FloorToInt();
                 // Origin tile row. Unit: tiles.
                 int oy = origin.Y.FloorToInt();
                 if (!_view.Contains(ox, oy))
                 {
-                    return false;
+                    return sites;
                 }
                 // Height layer of the origin tile; a site must be on the same layer. Unit: height level. Range: 0 to 255.
                 byte baseHeight = _view.HeightAt(ox, oy);
@@ -2828,9 +2860,6 @@ namespace Rts.Ai
                 int sx = _view.Width / 2 >= ox ? 1 : -1;
                 // Scan direction along the rows: +1 when the map centre lies at or below the origin tile, else -1. Unit: sign. Range: -1 or 1.
                 int sy = _view.Height / 2 >= oy ? 1 : -1;
-                // True once a site is found, and the squared distance of the best so far. Unit: squared tiles.
-                bool found = false;
-                Fix64 bestSquared = Fix64.Zero;
                 // Ring distance from the origin tile. Unit: tiles. Range: static_defence_ring_min_tiles to static_defence_ring_max_tiles.
                 for (int ring = _profile.StaticDefenceRingMinTiles; ring <= _profile.StaticDefenceRingMaxTiles; ring++)
                 {
@@ -2847,18 +2876,11 @@ namespace Rts.Ai
                             {
                                 continue;
                             }
-                            Fix64 squared = (_view.CentreOf(ox + dx, oy + dy) - toward).LengthSquared();
-                            if (!found || squared < bestSquared)
-                            {
-                                found = true;
-                                bestSquared = squared;
-                                siteX = ox + dx;
-                                siteY = oy + dy;
-                            }
+                            sites.Add((ox + dx, oy + dy, (_view.CentreOf(ox + dx, oy + dy) - toward).LengthSquared()));
                         }
                     }
                 }
-                return found;
+                return sites;
             }
 
             /// <summary>
@@ -3011,8 +3033,21 @@ namespace Rts.Ai
                             NoteRest(dropOffs, "not_reached_after_value_cap");
                             break;
                         }
-                        BuildDefence(dropOff.Position, _memory.RaidPosition[dropOff.Id], new List<MovementLayer>());
-                        NoteDefence(dropOff.Id, exempt && _buildRefusal == "ordered" ? "ordered_cap_exempt" : _buildRefusal);
+                        if (exempt && _profile.UseSafeDefencePairs)
+                        {
+                            BuildSafeDefence(dropOff.Position, _memory.RaidPosition[dropOff.Id]);
+                            if (_buildRefusal == "no_safe_pair")
+                            {
+                                // Nothing ordered and nothing held: the next think looks again; later drop-offs are still examined.
+                                NoteDefence(dropOff.Id, _buildRefusal);
+                                continue;
+                            }
+                        }
+                        else
+                        {
+                            BuildDefence(dropOff.Position, _memory.RaidPosition[dropOff.Id], new List<MovementLayer>());
+                        }
+                        NoteDefence(dropOff.Id, exempt && _buildRefusal == "ordered" ? "ordered_cap_exempt" + (_profile.UseSafeDefencePairs ? _pairSuffix : string.Empty) : _buildRefusal);
                         NoteRest(dropOffs, "not_reached_after_build_order");
                         return;
                     }
