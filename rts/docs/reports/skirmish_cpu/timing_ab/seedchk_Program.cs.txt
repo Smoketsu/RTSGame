@@ -1,0 +1,20 @@
+// rts/docs/reports/skirmish_cpu/timing_ab/seedchk_Program.cs.txt: committed copy (as .txt, not compiled) of the scratch seed-freshness checker; build in a scratch folder with a net8.0 console csproj that compiles rts/tools/BalanceHarness/SeedDerivation.cs. Usage: dotnet run -- <base seed>.
+// Scratch seed-freshness checker: derived seeds of new base seed vs every spent base seed. Usage: dotnet run -- <base>
+using System; using System.Collections.Generic;
+class P { static void Main(string[] args) {
+ ulong nb = ulong.Parse(args[0]);
+ ulong[] spent = {1234,5551,20261117,20261127,20261201,20261203,20261205,20261207,20261209,20261211,20261213,31337,8086,6150241,20261026,20261118,7701042219,9317408256421,5290317746113,4417268905531,6083519274027,7105284639182,8836402715593,3951846027715,4829371650284,20261128,20261219,20261223,6428197350846};
+ string[] f = {"skai","water","earth","fire"};
+ var cells = new List<string>();
+ foreach (var a in f) foreach (var b in f) cells.Add(a+"_vs_"+b);
+ foreach (var s in new[]{"skai","water","earth","fire"}) cells.Add("response_worker_raid_"+s);
+ var maps = new[]{"prototype_1v1","greybox_1v1","long_lowland"};
+ var fresh = new Dictionary<ulong,string>(); int dup=0;
+ foreach (var m in maps) foreach (var c in cells) for (int g=0; g<24; g++) { ulong d = Rts.Tools.BalanceHarness.SeedDerivation.GameSeed(nb,m,c,g); if (fresh.ContainsKey(d)) dup++; fresh[d]=m+"/"+c+"/"+g; }
+ int bad = 0;
+ foreach (var s in spent) { if (s==nb) bad++; foreach (var m in maps) foreach (var c in cells) for (int g=0; g<256; g++) { ulong d = Rts.Tools.BalanceHarness.SeedDerivation.GameSeed(s,m,c,g); if (fresh.ContainsKey(d)) bad++; } if (fresh.ContainsKey(s)) bad++; }
+ // positive control: base 20261207 vs 20261205 must overlap
+ ulong x = Rts.Tools.BalanceHarness.SeedDerivation.GameSeed(20261207,"prototype_1v1","skai_vs_skai",0); int ctl=0;
+ for (int g=0; g<256; g++) if (Rts.Tools.BalanceHarness.SeedDerivation.GameSeed(20261205,"prototype_1v1","skai_vs_skai",g)==x) ctl++;
+ Console.WriteLine($"base={nb} derived={fresh.Count} dups_within={dup} overlaps_with_spent={bad} positive_control={ctl}");
+ Console.WriteLine(bad==0 && dup==0 ? "FRESH":"COLLISION"); } }
