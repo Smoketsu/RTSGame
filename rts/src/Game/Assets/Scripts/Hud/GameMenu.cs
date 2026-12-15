@@ -84,7 +84,7 @@ namespace Rts.Game.Hud
         private void Awake()
         {
             // Live menu. Opening it does not stop the match clock.
-            RectTransform menu = MenuArt.Modal(transform, "Game Menu", 550, 642);
+            RectTransform menu = MenuArt.Modal(transform, "Game Menu", 550, 706);
             _menu = menu.gameObject;
             MenuArt.Art(menu, "Sun", 226, 30, 98, 98, MenuArt.Gold);
             MenuArt.Label(menu, "Match menu", 25, 132, 500, 68, 49, MenuArt.Light, TextAnchor.MiddleCenter);
@@ -92,7 +92,10 @@ namespace Rts.Game.Hud
             MenuArt.Action(menu, "Resume", 54, 266, 442, 72, "Resume", () => Show(null), "Play", true, size: 26);
             MenuArt.Action(menu, "Restart", 54, 350, 442, 68, "Restart", Restart, "Replay");
             MenuArt.Action(menu, "Main Menu", 54, 430, 442, 68, "Main menu", () => MatchLauncher.Load(null), "Home");
-            MenuArt.Action(menu, "Surrender", 54, 530, 442, 64, "Surrender", () => Show(_confirm), "Flag", danger: true);
+            HudFeedback feedback = GetComponent<HudFeedback>();
+            if (feedback == null) feedback = gameObject.AddComponent<HudFeedback>();
+            feedback.AddSettings(menu);
+            MenuArt.Action(menu, "Surrender", 54, 604, 442, 64, "Surrender", () => Show(_confirm), "Flag", danger: true);
 
             // Give both options explicit labels; the safe choice comes first.
             RectTransform confirm = MenuArt.Modal(transform, "Surrender Confirm", 680, 392);

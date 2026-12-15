@@ -32,6 +32,8 @@ namespace Rts.Game.Hud
 
         /// <summary>The status line. Range: non-null after Awake.</summary>
         private Text _text;
+        private Image _trim;
+        private RawImage _core;
 
         /// <summary>Hold bar fills, one per team slot. Range: MaxBars after Awake.</summary>
         private readonly List<Image> _bars = new List<Image>();
@@ -43,7 +45,9 @@ namespace Rts.Game.Hud
         private void Awake()
         {
             _panel = HudBuild.Image(transform, "Core Widget", new Vector2(0.5f, 1f), new Vector2(0f, -128f), new Vector2(Width, 32f), HudBuild.PanelColor);
-            _text = HudBuild.Text(_panel.transform, "Core Text", new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(Width - 16f, 24f), 18, TextAnchor.UpperCenter);
+            _trim = HudSkin.Trim(_panel.transform, 6, 20);
+            _core = HudSkin.Icon(_panel.transform, HudSkin.Core, 10, 2, 28);
+            _text = MenuArt.Label(_panel.transform, "", 44, 0, Width - 56, 31, 18, MenuArt.Light, TextAnchor.MiddleCenter);
             for (int i = 0; i < MaxBars; i++)
             {
                 Image back = HudBuild.Image(_panel.transform, "Hold " + i, new Vector2(0.5f, 1f), new Vector2(0f, -32f - i * (BarHeight + 3f)), new Vector2(Width - 40f, BarHeight), new Color(0f, 0f, 0f, 0.6f));
@@ -69,6 +73,9 @@ namespace Rts.Game.Hud
             Simulation sim = _commands.Host.Match;
             CycleSystem cycles = sim.Cycles;
             TeamId local = sim.Players.TeamOf(_commands.LocalPlayer);
+            HudSkin.Paint(_trim, HudSkin.Faction(sim, _commands.LocalPlayer));
+            _panel.rectTransform.anchoredPosition = new Vector2(0, TimelineBar.ShowPicks(cycles, local) ? -159 : -120);
+            _text.color = cycles.IsContested ? MenuArt.Coral : cycles.Holder == local ? MenuArt.Mint : MenuArt.Light;
             string text = "Core: " + HudBuild.TeamLabel(sim, local, cycles.Holder);
             if (cycles.CaptureTeam.IsValid && cycles.CaptureTicks > 0)
             {

@@ -155,6 +155,9 @@ namespace Rts.Game.UnitSelection
         /// <summary>The selected unit IDs in selection order (read-only view; do not keep it across frames).</summary>
         public IReadOnlyList<EntityId> Selected => _selected;
 
+        // Report handled A/S presses so the command card can acknowledge them without issuing another order.
+        internal event System.Action<bool> MobileHotkey;
+
         /// <summary>Prepares the empty control groups.</summary>
         private void Awake()
         {
@@ -292,10 +295,12 @@ namespace Rts.Game.UnitSelection
             if (GameInput.GetKeyDown(KeyCode.A) && HasSelection)
             {
                 SetAttackMoveArmed(true);
+                MobileHotkey?.Invoke(true);
             }
             if (GameInput.GetKeyDown(KeyCode.S))
             {
                 IssueStop();
+                if (HasSelection) MobileHotkey?.Invoke(false);
             }
             if (GameInput.GetKeyDown(KeyCode.R))
             {
@@ -452,6 +457,25 @@ namespace Rts.Game.UnitSelection
                     AddToSelection(view.Id);
                 }
             }
+        }
+
+        /// <summary>Mouse equivalents for the A and S keys, sharing the original order handlers.</summary>
+        internal void MobileOrder(bool advance)
+        {
+            if (!EnsureReady() || _host.IsPlayback || !HasSelection) return;
+            SetAttackMoveArmed(advance);
+            if (!advance) IssueStop();
+        }
+
+        /// <summary>Focus a living local unit from a HUD shortcut. No gameplay command is issued.</summary>
+        internal bool SelectFromHud(EntityId id)
+        {
+            if (!EnsureReady() || _host.IsPlayback || !_host.Match.Units.TryGet(id, out Unit unit) ||
+                unit.Owner != _localPlayer) return false;
+            SetAttackMoveArmed(false);
+            ClearSelection();
+            AddToSelection(id);
+            return true;
         }
 
         /// <summary>Adds one unit to the selection if it is not in it yet.</summary>
@@ -817,7 +841,7 @@ namespace Rts.Game.UnitSelection
 
         /// <summary>True when an order to walk makes sense: the unit has a speed and is not a rooted or changing HQ.</summary>
         /// <param name="unit">A living unit.</param>
-        private static bool CanMove(Unit unit)
+        internal static bool CanMove(Unit unit)
         {
             return unit.Definition.SpeedTilesPerSecond > Fix64.Zero
                 && (unit.Definition.Hq == null || unit.HqState == HqState.Uprooted);

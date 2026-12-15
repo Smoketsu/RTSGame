@@ -25,13 +25,13 @@ namespace Rts.Game.Hud
     public sealed class TimelineBar : MonoBehaviour
     {
         /// <summary>Panel width. Unit: reference pixels.</summary>
-        private const float Width = 860f;
+        private const float Width = 794f;
 
         /// <summary>Panel height. Unit: reference pixels.</summary>
-        private const float Height = 112f;
+        private const float Height = 118f;
 
         /// <summary>Strip width (the time window). Unit: reference pixels.</summary>
-        private const float StripWidth = 820f;
+        private const float StripWidth = 754f;
 
         /// <summary>Strip height. Unit: reference pixels.</summary>
         private const float StripHeight = 26f;
@@ -55,7 +55,10 @@ namespace Rts.Game.Hud
         private Image _panel;
 
         /// <summary>The text line. Range: non-null after Awake.</summary>
-        private Text _text;
+        private Text _text, _next, _lock, _shift;
+        private Image _trim;
+        private RawImage _activeIcon, _nextIcon;
+        private readonly RawImage[] _weather = new RawImage[MaxButtons];
 
         /// <summary>The strip background. Range: non-null after Awake.</summary>
         private RectTransform _strip;
@@ -87,27 +90,38 @@ namespace Rts.Game.Hud
         /// <summary>Builds the panel, text, strip, markers, tide bars and pick buttons, hidden.</summary>
         private void Awake()
         {
-            _panel = HudBuild.Image(transform, "Timeline Bar", new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(Width, Height), HudBuild.PanelColor);
+            _panel = HudBuild.Image(transform, "Timeline Bar", new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(Width, Height), HudBuild.PanelColor);
             _panel.raycastTarget = true;
             Transform panel = _panel.transform;
-            _text = HudBuild.Text(panel, "Timeline Text", new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(Width - 24f, 26f), 19, TextAnchor.UpperCenter);
-            _text.resizeTextForBestFit = true;
-            _text.resizeTextMinSize = 14;
-            _text.resizeTextMaxSize = 19;
-            _strip = HudBuild.Image(panel, "Timeline Strip", new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(StripWidth, StripHeight), new Color(0f, 0f, 0f, 0.5f)).rectTransform;
+            _trim = HudSkin.Trim(panel, 10, 33);
+            _activeIcon = HudSkin.Icon(panel, HudSkin.Day, 21, 4, 38);
+            _text = MenuArt.Label(panel, "", 67, 4, 159, 38, 20, MenuArt.Light);
+            _nextIcon = HudSkin.Icon(panel, HudSkin.Timepiece, 228, 4, 38);
+            _next = MenuArt.Label(panel, "", 273, 4, 218, 38, 18, MenuArt.Soft);
+            _lock = MenuArt.Label(panel, "", 497, 4, 128, 38, 18, MenuArt.Gold, TextAnchor.MiddleCenter);
+            _shift = MenuArt.Label(panel, "", 629, 4, 144, 38, 18, MenuArt.Coral, TextAnchor.MiddleCenter);
+            _strip = HudBuild.Image(panel, "Timeline Strip", new Vector2(0.5f, 1f), new Vector2(0f, -46f), new Vector2(StripWidth, StripHeight), new Color(0f, 0f, 0f, 0.5f)).rectTransform;
             // Width of one tide bar. Unit: reference pixels.
             float barWidth = StripWidth / TideSamples;
             for (int i = 0; i < TideSamples; i++)
             {
                 _tideBars.Add(HudBuild.Image(_strip, "Tide " + i, new Vector2(0f, 0f), new Vector2(i * barWidth, 0f), new Vector2(barWidth, 0f), TideColor).rectTransform);
             }
+            // A regular interval scale remains visible even when the match has no tide mechanic.
+            MenuArt.Box(_strip, 0, 12, StripWidth, 2, MenuArt.Line);
+            for (int i = 0; i <= 32; i++)
+            {
+                float length = i % 4 == 0 ? 15 : 6;
+                MenuArt.Box(_strip, (StripWidth - 2) * i / 32, (StripHeight - length) * .5f, 2, length,
+                    i % 4 == 0 ? MenuArt.Soft : MenuArt.Line);
+            }
             _lockMarker = HudBuild.Image(_strip, "Lock Marker", new Vector2(0f, 0f), Vector2.zero, new Vector2(4f, StripHeight), LockColor).rectTransform;
             _shiftMarker = HudBuild.Image(_strip, "Shift Marker", new Vector2(0f, 0f), Vector2.zero, new Vector2(4f, StripHeight), ShiftColor).rectTransform;
             for (int i = 0; i < MaxButtons; i++)
             {
                 // Button position, left to right along the bottom of the panel. Unit: reference pixels.
-                Vector2 position = new Vector2((i - (MaxButtons - 1) * 0.5f) * 205f, 6f);
-                Image background = HudBuild.Image(panel, "Pick " + i, new Vector2(0.5f, 0f), position, new Vector2(198f, 36f), MenuArt.Tile);
+                Vector2 position = new Vector2((i - (MaxButtons - 1) * 0.5f) * 187f, 6f);
+                Image background = HudBuild.Image(panel, "Pick " + i, new Vector2(0.5f, 0f), position, new Vector2(181f, 36f), MenuArt.Tile);
                 background.raycastTarget = true;
                 Button button = background.gameObject.AddComponent<Button>();
                 button.targetGraphic = background;
@@ -115,7 +129,8 @@ namespace Rts.Game.Hud
                 // Captured copy of the button index for the click handler.
                 int captured = i;
                 button.onClick.AddListener(() => Pick(captured));
-                Text label = HudBuild.Text(background.transform, "Label", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(190f, 32f), 16, TextAnchor.MiddleCenter);
+                _weather[i] = HudSkin.Icon(background.transform, HudSkin.Day, 4, 3, 30);
+                Text label = MenuArt.Label(background.transform, "", 39, 1, 137, 34, 17, MenuArt.Light, TextAnchor.MiddleCenter);
                 background.gameObject.SetActive(false);
                 _buttons.Add((button, label));
             }
@@ -143,14 +158,19 @@ namespace Rts.Game.Hud
             // What the bar says about the next cycle: locked, the local team's own pending pick, or unknown.
             string next = cycles.IsNextLocked && cycles.NextCycle != null ? cycles.NextCycle.DisplayName
                 : cycles.PendingPick != null && cycles.PendingPickTeam == team ? cycles.PendingPick.DisplayName + " (your pick)" : "?";
-            string holder = !cycles.Holder.IsValid ? "nobody" : cycles.Holder == team ? "your team" : "the enemy";
-            _text.text = (cycles.ActiveCycle != null ? cycles.ActiveCycle.DisplayName : "No cycle") + "    Next: " + next
-                + (cycles.IsNextLocked ? "    Locked" : "    Lock in " + Clock(cycles.NextLockTick - now, rate)) + ", shift in " + Clock(cycles.NextShiftTick - now, rate) + "    Core: " + holder;
-            // Window shown by the strip. Unit: ticks. Range: 1 upward.
+            HudSkin.Paint(_trim, HudSkin.Faction(sim, _commands.LocalPlayer));
+            HudSkin.SetIcon(_activeIcon, HudSkin.Weather(cycles.ActiveCycleId));
+            bool known = cycles.IsNextLocked || (cycles.PendingPick != null && cycles.PendingPickTeam == team);
+            HudSkin.SetIcon(_nextIcon, known ? HudSkin.Weather(cycles.IsNextLocked ? cycles.NextCycleId : cycles.PendingPickId) : HudSkin.Timepiece);
+            _text.text = cycles.ActiveCycle?.DisplayName ?? "No cycle";
+            _next.text = "Next   " + (next == "?" ? "Undecided" : next);
+            _lock.text = cycles.IsNextLocked ? "LOCKED" : "LOCK  " + Clock(cycles.NextLockTick - now, rate);
+            _shift.text = "SHIFT  " + Clock(cycles.NextShiftTick - now, rate);
+
             int window = Mathf.Max(1, cycles.IntervalTicks);
             PlaceMarker(_lockMarker, cycles.NextLockTick - now, window);
             PlaceMarker(_shiftMarker, cycles.NextShiftTick - now, window);
-            if (now != _tideDrawnTick && (now - _tideDrawnTick >= rate || _tideDrawnTick < 0))
+            if (now != _tideDrawnTick && (now < _tideDrawnTick || now - _tideDrawnTick >= rate || _tideDrawnTick < 0))
             {
                 DrawTide(sim, now, window);
             }
@@ -193,7 +213,7 @@ namespace Rts.Game.Hud
                     {
                         Text label = TurnLabel(used++);
                         label.text = low ? "L" : "H";
-                        label.rectTransform.anchoredPosition = new Vector2(StripWidth * offset / window - 6f, StripHeight - 2f);
+                        label.rectTransform.anchoredPosition = new Vector2(StripWidth * offset / window - 6f, StripHeight - 19f);
                     }
                 }
             }
@@ -218,9 +238,14 @@ namespace Rts.Game.Hud
         /// <summary>Shows one pick button per allowed next cycle while the local team holds the Core and the next cycle is open; hides them otherwise.</summary>
         /// <param name="cycles">The cycle system.</param>
         /// <param name="team">The local team.</param>
+        internal static bool ShowPicks(CycleSystem cycles, TeamId team) =>
+            cycles.Holder == team && team.IsValid && !cycles.IsNextLocked;
+
         private void DrawButtons(CycleSystem cycles, TeamId team)
         {
-            IReadOnlyList<CycleDefinition> allowed = cycles.Holder == team && cycles.Holder.IsValid && !cycles.IsNextLocked ? cycles.AllowedNextCycles() : null;
+            bool show = ShowPicks(cycles, team);
+            _panel.rectTransform.sizeDelta = new Vector2(Width, show ? Height : 79);
+            IReadOnlyList<CycleDefinition> allowed = show ? cycles.AllowedNextCycles() : null;
             for (int i = 0; i < _buttons.Count; i++)
             {
                 bool shown = allowed != null && i < allowed.Count;
@@ -231,7 +256,8 @@ namespace Rts.Game.Hud
                     bool picked = cycles.PendingPick != null && cycles.PendingPick.Id == allowed[i].Id && cycles.PendingPickTeam == team;
                     // Centre the actual number of available choices.
                     ((RectTransform)_buttons[i].Button.transform).anchoredPosition =
-                        new Vector2((i - (Mathf.Min(MaxButtons, allowed.Count) - 1) * 0.5f) * 205f, 6f);
+                        new Vector2((i - (Mathf.Min(MaxButtons, allowed.Count) - 1) * 0.5f) * 187f, 6f);
+                    HudSkin.SetIcon(_weather[i], HudSkin.Weather(allowed[i].Id));
                     _buttons[i].Button.image.color = picked ? MenuArt.Gold : MenuArt.Tile;
                     _buttons[i].Label.color = picked ? MenuArt.Ink : MenuArt.Light;
                     _buttons[i].Label.text = (picked ? "> " : "") + allowed[i].DisplayName;
