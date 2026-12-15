@@ -213,3 +213,9 @@ Builders do not edit `docs/CHANGELOG.md`; they hand their bullets to the coordin
 | Spec | System | Plan step | Depends on |
 | --- | --- | --- | --- |
 | [ai_earth_abilities.md](ai_earth_abilities.md) | The skirmish AI uses every active Earth ability through one generic ability-use path (rule AB, optional faction-plan object `abilities`; Fire's Burnout joins with data and one decision rule): Gravity Spire grounding without `use_casts`, Raise Ground under the densest visible enemy ground group (home-weighted, cooldown- and fog-aware), Recasting at a Shaping Structure to close a layer gap between the army and the counter-mix (air in practice), with hysteresis, no recasts near enemies and fee checks; Guardians kept as casters through rule SU's code, three Earth openings (one with the Siege Beast). No `rts/src/Sim` change; Skai-versus-Water and `aggressive_s3` pins stay; packages A1 to A5 and measurement A-M with use checks fixed first; 12 questions on coordinator defaults | Phase 4 follow-up | earth_faction.md (E3, E5, E-M), ai_mechanic_use.md (rules CG, SU, RQ-1), skirmish_ai_v3.md (counter-mix); sim-reviewer on every package |
+
+## Water CPU uses the Tidecaller and Wave (15 Dec 2026)
+
+| Spec | System | Plan step | Depends on |
+| --- | --- | --- | --- |
+| [ai_water_wave.md](ai_water_wave.md) | CPU half of work item 4 of `reports/skirmish_cpu/CLAUDE_IMPLEMENTATION_PLAN.md`: hidden candidates `aggressive_s5_rxdd_tc` (one Tidecaller, escort, new key `support_skip_unaffordable`) and `aggressive_s5_rxdd_tcw` (plus `use_casts`, fixed all aim, no aim draw); harness `--candidate-faction` (Water-only test seat) and `--wave-observe`; predeclared two-run evaluation (384 games, `prototype_1v1`) | Skirmish CPU plan, work item 4 | `main` at `c7b91b8`; re-measure after P-013 and the flood-rule fix land |
