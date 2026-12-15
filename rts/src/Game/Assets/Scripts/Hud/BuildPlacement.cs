@@ -1,18 +1,7 @@
 // rts/src/Game/Assets/Scripts/Hud/BuildPlacement.cs
-// Structure placement with a ghost (player_interface.md UI-3). Begin(definition) is called by the build menu of the command card;
-// while active the mode holds PointerCapture: a ghost cube follows the tile under the cursor, a left click sends
-// BuildStructureCommand(worker, definition, tile) through LocalCommands for the selected worker nearest the tile centre (ties lowest
-// EntityId), holding Shift keeps the mode armed, and Esc or a right click cancels. The ghost is red with the reason when the tile
-// has a placement problem (EconomyRules.PlacementProblem, the build order's own check), amber when a unit stands on the tile,
-// green otherwise; these are hints only and the simulation decides. Every frame it also draws a faint ghost for every pending build site of the local
-// player (active orders and queued tiles), and a short red flash on each tile of a wall line the simulation skipped.
-// Walls and gates (UI-4, walls_and_tech.md D.5): the mode becomes a drag. On press and every move the line from the press tile to
-// the cursor tile is WallLine.Rasterise(..., wall_line_max_tiles) with one ghost per tile (green, red with the tile problem, amber
-// with a unit on it, red past the count the player can pay for) and the label "N x cost = total", red when not all valid tiles are
-// affordable. On release the valid tiles are split into k = min(workers, tiles) contiguous chunks in drag order (sizes differ by at
-// most one, earlier chunks larger); chunk i goes to the unassigned worker nearest its first tile (ties lowest EntityId), reversed
-// when that worker is nearer its last tile, as one BuildWallLineCommand each. The simulation decides what is built and pays.
-// Presentation only: nothing here changes the simulation except through the commands.
+// Preview only. The simulation owns validation, costs and construction.
+// Single placements use the nearest selected builder. Wall lines split into contiguous
+// chunks and reverse when the assigned worker is nearer the far end.
 using System.Collections.Generic;
 using Rts.Game.Bootstrap;
 using Rts.Game.Controls;
@@ -26,7 +15,6 @@ using Rts.Sim.Teams;
 using Rts.Sim.Units;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.UI;
 using EntityId = Rts.Sim.Core.EntityId;
 
 namespace Rts.Game.Hud
@@ -47,8 +35,8 @@ namespace Rts.Game.Hud
         /// <summary>Colour of the faint ghosts of pending build sites. Unit: RGBA, each channel 0 to 1.</summary>
         [SerializeField] private Color pendingColor = new Color(0.6f, 0.85f, 1f, 0.25f);
 
-        /// <summary>Ghost height. Unit: world units. Range: 0.1 to 3.</summary>
-        private const float GhostHeight = 1f;
+        /// <summary>Ghost height. Unit: world units. Thin plate above the terrain.</summary>
+        private const float GhostHeight = .06f;
 
         /// <summary>Definition being placed, or null while the mode is off.</summary>
         private string _definitionId;
@@ -59,10 +47,12 @@ namespace Rts.Game.Hud
         /// <summary>Faint ghosts of pending sites, reused frame to frame. Range: 0 to the most pending sites seen.</summary>
         private readonly List<Renderer> _pending = new List<Renderer>();
 
-        /// <summary>Reason text next to the cursor while the ghost is red, or the "N x cost = total" label of a wall line. Range: non-null after Awake.</summary>
-        private Text _reason;
+        internal BuildGuide Guide { get; private set; }
+        internal WorkTracker Work { get; private set; }
+        private readonly SiteModel _model = new SiteModel();
+        private Simulation _match;
+        private PlayerId _viewer;
 
-        /// <summary>How long a skipped wall tile flashes red. Unit: seconds (real time). Range: 0.2 to 5.</summary>
         private const float FlashSeconds = 1.5f;
 
         /// <summary>Tiles of the wall line under the cursor, in drag order. Presentation scratch list.</summary>
@@ -99,6 +89,7 @@ namespace Rts.Game.Hud
         private readonly List<Unit> _workers = new List<Unit>();
 
         /// <summary>The local command path. Range: null until found.</summary>
+        private Canvas _canvas;
         private LocalCommands _commands;
 
         /// <summary>The selection source (selected units, ground picking). Range: null until found.</summary>
@@ -111,6 +102,8 @@ namespace Rts.Game.Hud
         /// <param name="definitionId">A structure of the local faction (from the build menu).</param>
         public void Begin(string definitionId)
         {
+            _dragging = false;
+            HidePreview();
             _definitionId = definitionId;
             PointerCapture.Capture(this);
         }
@@ -121,26 +114,45 @@ namespace Rts.Game.Hud
             _definitionId = null;
             _dragging = false;
             PointerCapture.Release(this);
-            if (_ghost != null)
-            {
-                _ghost.gameObject.SetActive(false);
-            }
-            HideLineGhosts(0);
-            _reason.text = "";
+            HidePreview();
         }
 
-        /// <summary>Creates the cursor reason text under the HUD canvas.</summary>
+        private void HidePreview()
+        {
+            if (_ghost != null) _ghost.gameObject.SetActive(false);
+            HideLineGhosts(0);
+            _model.Hide();
+            Guide?.Hide();
+        }
+
         private void Awake()
         {
-            _reason = HudBuild.Text(transform, "Placement Reason", Vector2.zero, Vector2.zero, new Vector2(420f, 30f), 20, TextAnchor.LowerLeft);
-            // This label follows the cursor over both bright and dark terrain.
-            _reason.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
+            _canvas = GetComponent<Canvas>();
+            Guide = new BuildGuide(transform);
+            Work = new WorkTracker(transform);
         }
 
-        /// <summary>Releases the pointer, unsubscribes and destroys the ghosts.</summary>
+        private void OnDisable() => ResetDisplay();
+
+        private void ResetDisplay()
+        {
+            Cancel();
+            Work?.Hide();
+            Work?.Jobs.Clear();
+            _flashes.Clear();
+            foreach (Renderer ghost in _pending)
+                if (ghost != null) ghost.gameObject.SetActive(false);
+        }
+
+        private static void ReleasePlate(Renderer plate)
+        {
+            Destroy(plate.sharedMaterial);
+            Destroy(plate.gameObject);
+        }
+
         private void OnDestroy()
         {
-            PointerCapture.Release(this);
+            _model.Dispose();
             if (_subscribed && _commands != null && _commands.Host != null)
             {
                 _commands.Host.EventRaised -= OnSimEvent;
@@ -149,18 +161,18 @@ namespace Rts.Game.Hud
             {
                 if (ghost != null)
                 {
-                    Destroy(ghost.gameObject);
+                    ReleasePlate(ghost);
                 }
             }
             if (_ghost != null)
             {
-                Destroy(_ghost.gameObject);
+                ReleasePlate(_ghost);
             }
             foreach (Renderer ghost in _pending)
             {
                 if (ghost != null)
                 {
-                    Destroy(ghost.gameObject);
+                    ReleasePlate(ghost);
                 }
             }
         }
@@ -176,8 +188,10 @@ namespace Rts.Game.Hud
             {
                 _selection = FindAnyObjectByType<SelectionController>();
             }
-            if (_commands == null || _selection == null || !_commands.IsReady)
+            if (_commands == null || _selection == null || !_commands.IsReady || _commands.Host.IsPlayback)
             {
+                if (_match != null || IsActive) ResetDisplay();
+                _match = null;
                 return;
             }
             if (!_subscribed)
@@ -186,6 +200,9 @@ namespace Rts.Game.Hud
                 _subscribed = true;
             }
             Simulation sim = _commands.Host.Match;
+            if (_match != null && (_match != sim || _viewer != _commands.LocalPlayer)) ResetDisplay();
+            _match = sim;
+            _viewer = _commands.LocalPlayer;
             DrawPendingSites(sim);
             if (!IsActive)
             {
@@ -201,34 +218,36 @@ namespace Rts.Game.Hud
             // Ground point under the cursor; only meaningful when picked.
             Vector3 point = Vector3.zero;
             bool picked = camera != null && _selection.TryPickGround(camera.ScreenPointToRay(GameInput.mousePosition), out point);
-            if (!picked && !_dragging)
+            bool overHud = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            if (overHud || (!picked && !_dragging))
             {
-                if (_ghost != null)
-                {
-                    _ghost.gameObject.SetActive(false);
-                }
-                HideLineGhosts(0);
-                _reason.text = "";
+                if (GameInput.GetMouseButtonUp(0)) _dragging = false;
+                HidePreview();
                 return;
             }
             // Tile under the cursor, or the last one of a drag while the cursor is off the map. Unit: tiles.
             int tileX = picked ? Mathf.FloorToInt(point.x) : _dragEndX;
             int tileY = picked ? Mathf.FloorToInt(point.z) : _dragEndY;
-            // True while the cursor is over a HUD panel; a click there belongs to the HUD.
-            bool overHud = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-            if (sim.Content.Units.TryGetValue(_definitionId, out UnitDefinition armed) && armed.Economy.IsWall)
+            if (!sim.Content.Units.TryGetValue(_definitionId, out UnitDefinition armed) ||
+                !sim.Players.TryGet(_commands.LocalPlayer, out Player owner))
             {
-                UpdateWallDrag(sim, armed, tileX, tileY, overHud);
+                Cancel();
                 return;
             }
+            float scale = Mathf.Max(.01f, _canvas.scaleFactor);
+            Guide.Dock((Screen.width - GameInput.mousePosition.x) / scale, GameInput.mousePosition.y / scale, Screen.width / scale);
+            if (armed.Economy.IsWall)
+            {
+                _model.Hide();
+                UpdateWallDrag(sim, owner, armed, tileX, tileY);
+                return;
+            }
+            HideLineGhosts(0);
             Unit worker = NearestWorker(sim, tileX, tileY);
-            string problem = TileProblem(sim, tileX, tileY);
-            Color color = problem != null ? invalidColor : UnitOnTile(sim, tileX, tileY) ? occupiedColor : validColor;
-            PlaceGhost(EnsureGhost(), sim, tileX, tileY, color);
-            _reason.text = problem != null ? RejectionTexts.For(problem) ?? problem : "";
-            _reason.color = HudBuild.TextColor;
-            PlaceLabelAtCursor();
-            if (GameInput.GetMouseButtonDown(0) && !overHud)
+            SiteState state = Guide.Single(sim, owner, armed, tileX, tileY);
+            PlaceGhost(EnsureGhost(), sim, tileX, tileY, PlateColor(state));
+            _model.Show(_commands.Host, armed, _ghost.transform.position, BuildGuide.Tint(state));
+            if (GameInput.GetMouseButtonDown(0))
             {
                 _commands.Submit(new BuildStructureCommand(_commands.Tick, _commands.LocalPlayer, _commands.NextSequence(), worker.Id, _definitionId, tileX, tileY));
                 if (!GameInput.GetKey(KeyCode.LeftShift) && !GameInput.GetKey(KeyCode.RightShift))
@@ -240,17 +259,17 @@ namespace Rts.Game.Hud
 
         /// <summary>Wall mode: starts, draws and releases a wall line drag (see the file header).</summary>
         /// <param name="sim">The running match.</param>
+        /// <param name="player">The local player.</param>
         /// <param name="wall">The armed wall or gate definition.</param>
         /// <param name="tileX">Tile under the cursor. Unit: tiles.</param>
         /// <param name="tileY">Tile under the cursor. Unit: tiles.</param>
-        /// <param name="overHud">True while the cursor is over a HUD panel.</param>
-        private void UpdateWallDrag(Simulation sim, UnitDefinition wall, int tileX, int tileY, bool overHud)
+        private void UpdateWallDrag(Simulation sim, Player player, UnitDefinition wall, int tileX, int tileY)
         {
             if (_ghost != null)
             {
                 _ghost.gameObject.SetActive(false);
             }
-            if (!_dragging && GameInput.GetMouseButtonDown(0) && !overHud)
+            if (!_dragging && GameInput.GetMouseButtonDown(0))
             {
                 _dragging = true;
                 _dragStartX = tileX;
@@ -259,30 +278,10 @@ namespace Rts.Game.Hud
             _dragEndX = tileX;
             _dragEndY = tileY;
             WallLine.Rasterise(_dragging ? _dragStartX : tileX, _dragging ? _dragStartY : tileY, tileX, tileY, sim.Tuning.Economy.WallLineMaxTiles, _line);
-            sim.Players.TryGet(_commands.LocalPlayer, out Player player);
-            // Tiles the player can pay for at once. Unit: tiles. Range: 0 upward (int.MaxValue for a free wall).
-            int affordable = Mathf.Min(wall.CostCommon > 0 ? player.Common / wall.CostCommon : int.MaxValue, wall.CostRare > 0 ? player.Rare / wall.CostRare : int.MaxValue);
-            _validTiles.Clear();
+            Guide.Line(sim, player, _workers[0], wall, _line, _validTiles);
             for (int i = 0; i < _line.Count; i++)
-            {
-                (int x, int y) = _line[i];
-                string problem = EconomyRules.WallLineTileProblem(sim, _workers[0], x, y);
-                Color color = problem != null ? invalidColor
-                    : _validTiles.Count >= affordable ? invalidColor
-                    : UnitOnTile(sim, x, y) ? occupiedColor : validColor;
-                if (problem == null)
-                {
-                    _validTiles.Add((x, y));
-                }
-                PlaceGhost(LineGhost(i), sim, x, y, color);
-            }
+                PlaceGhost(LineGhost(i), sim, _line[i].X, _line[i].Y, PlateColor(Guide.Marks[i].State));
             HideLineGhosts(_line.Count);
-            // Cost of the valid tiles; rare is shown only when the wall costs rare.
-            string cost = wall.CostCommon + "c" + (wall.CostRare > 0 ? " " + wall.CostRare + "r" : "");
-            string total = (_validTiles.Count * wall.CostCommon) + "c" + (wall.CostRare > 0 ? " " + (_validTiles.Count * wall.CostRare) + "r" : "");
-            _reason.text = _validTiles.Count + " x " + cost + " = " + total;
-            _reason.color = _validTiles.Count > affordable ? new Color(1f, 0.4f, 0.35f, 1f) : HudBuild.TextColor;
-            PlaceLabelAtCursor();
             if (_dragging && GameInput.GetMouseButtonUp(0))
             {
                 _dragging = false;
@@ -352,14 +351,9 @@ namespace Rts.Game.Hud
             return dx * dx + dy * dy;
         }
 
-        /// <summary>Puts the reason or line label just right of and above the cursor, in canvas units.</summary>
-        private void PlaceLabelAtCursor()
-        {
-            _reason.rectTransform.anchoredPosition = (Vector2)GameInput.mousePosition / Mathf.Max(0.01f, GetComponent<Canvas>().scaleFactor) + new Vector2(18f, 12f);
-        }
+        private Color PlateColor(SiteState state) => state == SiteState.Valid ? validColor :
+            state == SiteState.Uncertain ? occupiedColor : invalidColor;
 
-        /// <summary>Wall line ghost number <paramref name="index"/>, created when the pool is too small.</summary>
-        /// <param name="index">Pool index. Range: 0 to the pool size.</param>
         private Renderer LineGhost(int index)
         {
             if (index == _lineGhosts.Count)
@@ -387,19 +381,6 @@ namespace Rts.Game.Hud
             {
                 _flashes.Add((skipped.TileX, skipped.TileY, Time.unscaledTime + FlashSeconds));
             }
-        }
-
-        /// <summary>
-        /// The reason the simulation would refuse a structure on this tile, or null: EconomyRules.PlacementProblem (interface_support.md I1), the
-        /// same check the build order makes, fog-safe for the local team. Its supply figure is from the last step, so the order may still differ;
-        /// the simulation decides.
-        /// </summary>
-        /// <param name="sim">The running match.</param>
-        /// <param name="tileX">Tile X. Unit: tiles.</param>
-        /// <param name="tileY">Tile Y. Unit: tiles.</param>
-        private string TileProblem(Simulation sim, int tileX, int tileY)
-        {
-            return EconomyRules.PlacementProblem(sim, _commands.LocalPlayer, _definitionId, tileX, tileY);
         }
 
         /// <summary>Fills _workers with the selected own units that can build (CanGather), ascending EntityId.</summary>
@@ -439,36 +420,18 @@ namespace Rts.Game.Hud
             return best;
         }
 
-        /// <summary>True when any living unit's position is on the tile.</summary>
-        /// <param name="sim">The running match.</param>
-        /// <param name="tileX">Tile X. Unit: tiles.</param>
-        /// <param name="tileY">Tile Y. Unit: tiles.</param>
-        private static bool UnitOnTile(Simulation sim, int tileX, int tileY)
-        {
-            if (!sim.Terrain.Contains(tileX, tileY))
-            {
-                return false;
-            }
-            int tile = sim.Terrain.IndexOf(tileX, tileY);
-            foreach (Unit unit in sim.Units.All)
-            {
-                if (sim.Terrain.TileOf(unit.Position) == tile)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
         /// <summary>Shows a faint ghost on every pending site of the local player: each active order's tile and each queued tile.</summary>
         /// <param name="sim">The running match.</param>
         private void DrawPendingSites(Simulation sim)
         {
             // Ghosts used this frame. Range: 0 upward.
+            Work.Jobs.Clear();
             int used = 0;
             foreach (Unit unit in sim.Units.All)
             {
-                if (unit.Owner != _commands.LocalPlayer || unit.BuildState == BuildOrderState.None)
+                if (unit.Owner != _commands.LocalPlayer) continue;
+                Work.Add(sim, unit);
+                if (unit.BuildState == BuildOrderState.None)
                 {
                     continue;
                 }
@@ -478,7 +441,8 @@ namespace Rts.Game.Hud
                     PlaceGhost(PendingGhost(used++), sim, tile % sim.Terrain.Width, tile / sim.Terrain.Width, pendingColor);
                 }
             }
-            // Real time now, for the skipped-tile flashes. Unit: seconds.
+            if (_commands.Host.Mission == null) Work.Show(sim);
+            else Work.Hide();
             float now = Time.unscaledTime;
             _flashes.RemoveAll(flash => flash.Until <= now);
             foreach ((int x, int y, float _) in _flashes)
@@ -518,10 +482,12 @@ namespace Rts.Game.Hud
         {
             GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             cube.name = ghostName;
-            Destroy(cube.GetComponent<Collider>());
+            Collider collider = cube.GetComponent<Collider>();
+            collider.enabled = false;
+            Destroy(collider);
             Renderer renderer = cube.GetComponent<Renderer>();
             // Sprites/Default is always included in builds, unlit and alpha blended, so the ghost is see-through.
-            renderer.material = new Material(Shader.Find("Sprites/Default"));
+            renderer.sharedMaterial = new Material(Shader.Find("Sprites/Default"));
             return renderer;
         }
 
@@ -537,7 +503,7 @@ namespace Rts.Game.Hud
             int layer = sim.Terrain.Contains(tileX, tileY) ? sim.Terrain.At(tileX, tileY).Height : 0;
             ghost.transform.position = new Vector3(tileX + 0.5f, layer * _commands.Host.LayerHeightWorldUnits + GhostHeight * 0.5f, tileY + 0.5f);
             ghost.transform.localScale = new Vector3(0.96f, GhostHeight, 0.96f);
-            ghost.material.color = color;
+            ghost.sharedMaterial.color = color;
             ghost.gameObject.SetActive(true);
         }
     }

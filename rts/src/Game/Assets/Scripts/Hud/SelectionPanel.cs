@@ -298,7 +298,13 @@ namespace Rts.Game.Hud
             }
             if (definition.Economy.CanGather)
             {
-                _builder.Append("\nWorker: ").Append(unit.GatherState);
+                if (unit.BuildState == BuildOrderState.None)
+                    _builder.Append("\nWorker: ").Append(unit.GatherState);
+                else
+                {
+                    WorkItem site = new WorkItem(sim, unit);
+                    _builder.Append("\n").Append(site.Label).Append("  /  ").Append(HudBuild.NameOf(sim, site.Id));
+                }
                 if (unit.CarriedAmount > 0)
                 {
                     _builder.Append(", carrying ").Append(unit.CarriedAmount).Append(' ').Append(unit.CarriedKind);

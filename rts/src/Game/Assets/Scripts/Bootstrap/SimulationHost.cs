@@ -524,6 +524,13 @@ namespace Rts.Game.Bootstrap
             return TryGetViewRoot(id, out transform);
         }
 
+        internal GameObject PlacementModel(string id, out float scale)
+        {
+            scale = modelScaleMultiplier;
+            if (_models == null) _models = new ModelLibrary(modelFolder);
+            return _models.Model(id);
+        }
+
         /// <summary>Interpolated footprint centre and visible model height for battlefield labels.</summary>
         internal bool TryGetLabelPose(EntityId id, out Vector3 foot, out Vector3 top)
         {

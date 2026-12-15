@@ -21,6 +21,7 @@ namespace Rts.Game.Hud
         private LocalCommands _commands;
         private EventView _events;
         private SelectionController _selection;
+        private BuildPlacement _placement;
         private AbilityTargeting _ability;
         private Camera _camera;
         private MessageLine _messages;
@@ -87,6 +88,7 @@ namespace Rts.Game.Hud
             if (_messages == null) _messages = transform.parent.GetComponent<MessageLine>();
             if (_core == null) _core = transform.parent.GetComponent<CoreWidget>();
             if (_timeline == null) _timeline = transform.parent.GetComponent<TimelineBar>();
+            if (_placement == null) _placement = transform.parent.GetComponent<BuildPlacement>();
             if (_ability == null) _ability = transform.parent.GetComponent<AbilityTargeting>();
             if (_events != null) _events.ScreenBars = _camera != null;
             if (_commands != null && _commands.IsReady)
@@ -174,6 +176,7 @@ namespace Rts.Game.Hud
                 }
             }
             if (playback) return;
+            DrawWork();
             _directions.Draw(_ink, _commands, _selection, _messages, _camera, rectTransform.rect);
             float age = (Time.unscaledTime - _started) / .82f;
             if (age >= 0 && age < 1 && InView(_point))
@@ -181,6 +184,51 @@ namespace Rts.Game.Hud
             if (_ability != null && _ability.IsActive && _ability.PreviewFrame == Time.frameCount &&
                 (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()) && InView(_ability.AimPoint))
                 _ink.Aim(ScreenPoint(_ability.AimPoint), _ability.State);
+        }
+
+        private Vector3 SitePoint(int tile)
+        {
+            var centre = _match.Terrain.CentreOf(tile);
+            return new Vector3(centre.X.ToFloatForPresentation(),
+                _match.Terrain[tile].Height*_host.LayerHeightWorldUnits + .07f, centre.Y.ToFloatForPresentation());
+        }
+
+        private void DrawWork()
+        {
+            if (_placement == null || _placement.Work == null || _ink.Full) return;
+            BuildGuide guide = _placement.Guide;
+            if (guide.Frame == Time.frameCount)
+            {
+                foreach (var mark in guide.Marks)
+                {
+                    if (_ink.Full) return;
+                    if (mark.Tile < 0) continue;
+                    Vector3 foot = SitePoint(mark.Tile);
+                    if (!InView(foot)) continue;
+                    Vector2 centre = ScreenPoint(foot);
+                    if (guide.LinkTile >= 0)
+                    {
+                        Vector3 target = SitePoint(guide.LinkTile);
+                        if (InView(target)) _ink.Link(centre,ScreenPoint(target));
+                    }
+                    _ink.Footprint(centre, ScreenPoint(foot+new Vector3(.48f,0,0))-centre,
+                        ScreenPoint(foot+new Vector3(0,0,.48f))-centre,mark.State);
+                }
+            }
+            foreach (WorkItem job in _placement.Work.Jobs)
+            {
+                if (_ink.Full) return;
+                Unit actor = job.Actor;
+                if (actor.Owner != _viewer) continue;
+                Vector3 at;
+                if (job.Site)
+                {
+                    if (!_match.Terrain.Contains(actor.BuildTileX,actor.BuildTileY)) continue;
+                    at = SitePoint(_match.Terrain.IndexOf(actor.BuildTileX,actor.BuildTileY));
+                }
+                else if (!_host.TryGetLabelPose(actor.Id,out _,out at)) continue;
+                if (InView(at)) _ink.WorkBar(ScreenPoint(at)+new Vector2(0,job.Site ? 22 : 6),job);
+            }
         }
 
         private void Mark(EntityId id, TeamId team, bool selected, bool compact)

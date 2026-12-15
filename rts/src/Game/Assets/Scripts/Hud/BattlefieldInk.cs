@@ -88,6 +88,101 @@ namespace Rts.Game.Hud
             Quad(a-side, a+side, b+side, b-side, color);
         }
 
+        internal void Link(Vector2 from, Vector2 to)
+        {
+            Vector2 delta = to-from;
+            float distance = delta.magnitude;
+            if (distance < 25) return;
+            Vector2 direction = delta.normalized;
+            float spacing = Mathf.Max(17, distance/42);
+            for (float d = 18; d < distance-16; d += spacing)
+            {
+                Vector2 p = from + direction*d;
+                Stroke(p,p+direction*8,5,Dark);
+                Stroke(p,p+direction*8,2.5f,Gold);
+            }
+            Diamond(to,13,Dark);
+            Diamond(to,9,Gold);
+            Diamond(to,5,Dark);
+        }
+
+        internal void Footprint(Vector2 centre, Vector2 a, Vector2 b, SiteState state)
+        {
+            Color32 tone = state == SiteState.Valid ? Mint : state == SiteState.Uncertain ? Gold : Red;
+            // Project both map axes so corners stay attached as the camera turns.
+            for (int i = -1; i <= 1; i += 2)
+                for (int j = -1; j <= 1; j += 2)
+                {
+                    Vector2 p = centre + a*i + b*j;
+                    for (int pass = 0; pass < 2; pass++)
+                    {
+                        float w = pass == 0 ? 6 : 3;
+                        Color32 color = pass == 0 ? Dark : tone;
+                        Stroke(p,p-a*(i*.36f),w,color);
+                        Stroke(p,p-b*(j*.36f),w,color);
+                    }
+                }
+            float size = Mathf.Min(1, Mathf.Max(.45f, (a.magnitude + b.magnitude)/56));
+            Vector2 badge = centre - new Vector2(0, (Mathf.Abs(a.y)+Mathf.Abs(b.y))*.82f);
+            Diamond(badge,21*size,Dark);
+            Diamond(badge,17*size,tone);
+            Diamond(badge,14*size,Dark);
+            if (state == SiteState.Valid)
+            {
+                Vector2 low = badge+new Vector2(-2,-4)*size;
+                Stroke(badge+new Vector2(-7,1)*size,low,3*size,tone);
+                Stroke(low,badge+new Vector2(7,6)*size,3*size,tone);
+            }
+            else if (state == SiteState.Blocked)
+            {
+                Vector2 d = new Vector2(5,5)*size;
+                Stroke(badge-d,badge+d,3*size,tone);
+                d = new Vector2(-5,5)*size;
+                Stroke(badge-d,badge+d,3*size,tone);
+            }
+            else if (state == SiteState.Short)
+                Stroke(badge-new Vector2(7,0)*size,badge+new Vector2(7,0)*size,3*size,tone);
+            else
+            {
+                Box(badge.x-1.6f*size,badge.y-size,3.2f*size,9*size,tone);
+                Diamond(badge-new Vector2(0,5)*size,2*size,tone);
+            }
+        }
+
+        internal void WorkBar(Vector2 p, WorkItem job)
+        {
+            for (int lane = 0; lane < 4; lane++, p.y += 17)
+            {
+                Rect area = new Rect(p.x-58,p.y,108,16);
+                if (p.y+16 > _height || area.Overlaps(_timeline) || area.Overlaps(_core)) return;
+                bool conflict = false;
+                for (int i = 0; i < _used; i++)
+                    if (_taken[i].Overlaps(area)) { conflict = true; break; }
+                if (conflict) continue;
+                _taken[_used++] = area;
+                Color32 tone = job.Stopped ? Red : job.Site || job.Stage == WorkStage.Building ? Gold : Mint;
+                Box(p.x-47,p.y+2,94,12,Dark);
+                Box(p.x-42,p.y+5,86,6,new Color32(63,73,90,255));
+                Box(p.x-42,p.y+5,86*job.Progress,6,tone);
+                Vector2 icon = p + new Vector2(-48,8);
+                Diamond(icon,11,Dark);
+                if (job.Stopped)
+                {
+                    for (int i = 0; i < 8; i++)
+                        Stroke(p+new Vector2(-39+i*10,5),p+new Vector2(-35+i*10,11),3,Dark);
+                    Box(icon.x-4,icon.y-4,3,8,tone);
+                    Box(icon.x+1,icon.y-4,3,8,tone);
+                }
+                else if (job.Site || job.Stage == WorkStage.Building)
+                {
+                    Box(icon.x-5,icon.y-1.5f,10,3,tone);
+                    Box(icon.x-1.5f,icon.y-5,3,10,tone);
+                }
+                else Diamond(icon,5,tone);
+                return;
+            }
+        }
+
         // The far arc is quieter, keeping the unit's feet and owner colour visible.
         private void Arc(Vector2 p, float r, float ratio, float width, int step, Color32 tone)
         {
