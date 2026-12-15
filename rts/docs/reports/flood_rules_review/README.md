@@ -77,3 +77,13 @@ The fixes and the 16 tests are being built on `review/flood-rules-fix` (main plu
 ## Not checked
 
 `f99c2cb` alone on H5 and P6; Net and Replay codec tests; the BalanceHarness; the full suite (other pins will probably move); whether gate tiles set `field.Wall`; how ramp tiles store `Height`. No balance measurement of the new flood rules has been made.
+
+## Second review (15 Dec 2026, branch `review/flood-rules-fix`)
+
+The fixes were built on `review/flood-rules-fix` (main plus the candidate commit plus the fixes; full suite green at `7e98a37`: Sim 1663, Net 33, Replay 33) and reviewed again by the determinism reviewer. Verdict: **ready for `main` from a determinism and architecture view, with minors; no blockers.** All four blockers and majors 5 to 8 are fixed; major 9 (evaporation and ownership tracking) is not built, by decision D5. The reviewer broke the code on purpose four ways (search-order routing, remainder to the highest index, no re-division, ramp steps reported as spills) and the tests caught each one.
+
+- **One major, fixed in `f822f3c`.** Run before the standard boil, the source rule could push a deep tile (128 to 143 drops) under the deep threshold, and the standard rule then dried it completely. This needs a scorch radius of 1 or more, so it cannot happen with the shipped radius 0. The source rule now runs after the standard loop of the same request: a hit on a source costs each neighbour at most 16 drops more than an ordinary hit. Coordinator's call under decision D2 ("mostly steam, not a direct counter"); no state change at radius 0. Test `SourceHit_AppliesAtEveryRadiusAfterTheStandardLoop` covers a 130-drop tile. 150 Fire, flooding, raise-ground and determinism tests pass on `f822f3c`; the full suite was not repeated after this commit.
+- **Minors fixed in the same commit:** four missing or wrong comments, and the `IFloodSourceQuery` wording ("an HQ only while Rooted").
+- **Minors left:** `IFloodSourceQuery` is a single slot (a second water-releasing mechanic would need a list); the spill test does not prove one event per edge per update; review cases 3 and 11 are only partly hand-derived; the candidate commit's message still mentions evaporation, which the code does not do (the merge message will say so).
+- **Still to do before `main`:** the balance measurement (`review/flood-balance`, started 15 Dec) and the developer's decision.
+
