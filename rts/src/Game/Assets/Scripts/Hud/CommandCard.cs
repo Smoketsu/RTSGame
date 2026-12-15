@@ -733,7 +733,9 @@ namespace Rts.Game.Hud
         private void DrawQueue(Simulation sim, Unit producer)
         {
             IReadOnlyList<string> queue = producer.ProductionQueue;
-            _remaining.text = queue.Count == 0 ? "Empty" :
+            WorkItem head = queue.Count > 0 ? new WorkItem(sim, producer) : default;
+            _progress.color = head.Stopped ? MenuArt.Coral : MenuArt.Mint;
+            _remaining.text = queue.Count == 0 ? "Empty" : head.Stopped ? head.Label :
                 HudBuild.Seconds(producer.ProductionTicksRemaining, sim.Clock.TicksPerSecond) + " left";
             if (queue.Count == 0) _progress.rectTransform.sizeDelta = new Vector2(0, 6);
             _queueLabel.text = "Queue " + queue.Count + "/" + sim.Tuning.Economy.MaxQueueLength + (_producers.Count > 1 ? "\n(" + _producers.Count + " selected)" : "");
@@ -747,17 +749,12 @@ namespace Rts.Game.Hud
                 icon.Cancel.gameObject.SetActive(icon.Hint.Active);
                 if (icon.Hint.Active)
                 {
-                    string timing = i == 0 ? HudBuild.Seconds(producer.ProductionTicksRemaining, sim.Clock.TicksPerSecond) + " remaining" : "Waiting";
+                    string timing = i == 0 ? head.Stopped ? head.Label : HudBuild.Seconds(producer.ProductionTicksRemaining, sim.Clock.TicksPerSecond) + " remaining" : "Waiting";
                     _guide.Show(producer.Definition.FactionId, queue[i], "QUEUE   /   " + (i + 1), name,
                         producer.Definition.DisplayName + "\n" + timing, "Click this entry to cancel");
                 }
                 // Head progress: 1 - remaining / total ticks of the head entry (unit or research). Unit: fraction. Range: 0 to 1.
-                float progress = 0f;
-                if (i == 0)
-                {
-                    int total = Mathf.Max(1, EconomyRules.QueueEntryTicks(sim, queue[0]));
-                    progress = Mathf.Clamp01(1f - producer.ProductionTicksRemaining / (float)total);
-                }
+                float progress = i == 0 ? head.Progress : 0f;
                 if (i == 0) _progress.rectTransform.sizeDelta = new Vector2(progress * 130, 6);
                 icon.Progress.sizeDelta = new Vector2((QueueIconSize - 6f) * progress, icon.Progress.sizeDelta.y);
             }
