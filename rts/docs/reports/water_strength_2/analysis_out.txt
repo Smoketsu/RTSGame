@@ -1,0 +1,47 @@
+== fire_vs_water (bar 1: Water wins >= 12 of 72)
+  new : new: water wins 31 of 72 (Wilson (32.3, 54.6)); undecided 0; median end tick 11852.5 | fire wins 41
+  ctl : ctl: water wins 7 of 72 (Wilson (4.8, 18.7)); undecided 0; median end tick 11604.0 | fire wins 65
+  Water flips: to Water only in new 29, to the opponent only in new 5, sign p 0.0000 (information: the arms differ in data, so games are paired by seed only)
+  digests new {'10f15e2908c29393'} ctl {'c659d87052519dd5'}
+  new Spoutlings per Water slot-game: median 33.0 mean 34.4; Leviathans mean 2.26 median 2.0; burnout_doused per Fire slot-game mean 27.2 median 26.0
+  new Water army supply median at 300 s 27.5, 450 s 34.0
+  new Water wins by opening: {'water_fast_expand': '8 of 17', 'water_grasper_pressure': '7 of 10', 'water_leviathan_tech': '7 of 22', 'water_standard': '9 of 23'}
+  ctl Spoutlings per Water slot-game: median 27.0 mean 28.3; Leviathans mean 0.97 median 1.0; burnout_doused per Fire slot-game mean 18.8 median 17.0
+  ctl Water army supply median at 300 s 28.0, 450 s 26.5
+  ctl Water wins by opening: {'water_fast_expand': '2 of 17', 'water_grasper_pressure': '1 of 10', 'water_leviathan_tech': '2 of 22', 'water_standard': '2 of 23'}
+  item 6: median Spoutlings new 33.0 against control 27.0: ratio 1.222 (bar >= 1.2)
+== earth_vs_water (bar 2: Earth wins 47 to 60 of 72)
+  new : new: water wins 38 of 72 (Wilson (41.4, 63.9)); undecided 0; median end tick 12051.0 | earth wins 34
+  ctl : ctl: water wins 25 of 72 (Wilson (24.8, 46.2)); undecided 0; median end tick 12527.5 | earth wins 47
+  Water flips: to Water only in new 18, to the opponent only in new 5, sign p 0.0106 (information: the arms differ in data, so games are paired by seed only)
+  digests new {'10f15e2908c29393'} ctl {'c659d87052519dd5'}
+  new Spoutlings per Water slot-game: median 36.0 mean 39.5; Leviathans mean 1.40 median 1.0
+  new Water army supply median at 300 s 32.5, 450 s 48.5
+  new Water wins by opening: {'water_fast_expand': '7 of 20', 'water_grasper_pressure': '10 of 14', 'water_leviathan_tech': '7 of 15', 'water_standard': '14 of 23'}
+  ctl Spoutlings per Water slot-game: median 34.0 mean 35.2; Leviathans mean 0.03 median 0.0
+  ctl Water army supply median at 300 s 33.5, 450 s 43.0
+  ctl Water wins by opening: {'water_fast_expand': '6 of 20', 'water_grasper_pressure': '7 of 14', 'water_leviathan_tech': '3 of 15', 'water_standard': '9 of 23'}
+== skai_vs_water (item 3: reported, aim >= control)
+  new : new: water wins 4 of 72 (Wilson (2.2, 13.4)); undecided 0; median end tick 12868.0 | skai wins 68
+  ctl : ctl: water wins 3 of 72 (Wilson (1.4, 11.5)); undecided 0; median end tick 12244.5 | skai wins 69
+  Water flips: to Water only in new 4, to the opponent only in new 3, sign p 1.0000 (information: the arms differ in data, so games are paired by seed only)
+  digests new {'10f15e2908c29393'} ctl {'c659d87052519dd5'}
+  new Spoutlings per Water slot-game: median 25.5 mean 25.6; Leviathans mean 2.68 median 3.0
+  new Water army supply median at 300 s 24.0, 450 s 20.5
+  new Water wins by opening: {'water_fast_expand': '0 of 17', 'water_grasper_pressure': '2 of 17', 'water_leviathan_tech': '1 of 14', 'water_standard': '1 of 24'}
+  ctl Spoutlings per Water slot-game: median 19.0 mean 18.8; Leviathans mean 2.64 median 3.0
+  ctl Water army supply median at 300 s 21.0, 450 s 16.0
+  ctl Water wins by opening: {'water_fast_expand': '1 of 17', 'water_grasper_pressure': '0 of 17', 'water_leviathan_tech': '1 of 14', 'water_standard': '1 of 24'}
+== water_vs_water (bar 4: slot 0 wins 6 to 18 of 24)
+  slot 0 wins 13, slot 1 wins 11, undecided 0 of 24 median end tick 11871.5
+== item 5: collateral cells, new against control (no Water unit plays in them; they can differ only through the content digest)
+  fire_vs_skai: games 24; differing result 0, end tick 0, play signature 0, state hash 24; slot 0 wins new 12 control 12
+  earth_vs_skai: games 24; differing result 0, end tick 0, play signature 0, state hash 24; slot 0 wins new 12 control 12
+  earth_vs_fire: games 24; differing result 0, end tick 0, play signature 0, state hash 24; slot 0 wins new 13 control 13
+  fire_vs_fire: games 24; differing result 0, end tick 0, play signature 0, state hash 24; slot 0 wins new 11 control 11
+  earth_vs_earth: games 24; differing result 0, end tick 0, play signature 0, state hash 24; slot 0 wins new 5 control 5
+  skai_vs_skai: games 24; differing result 0, end tick 0, play signature 0, state hash 24; slot 0 wins new 14 control 14
+== information: aggressive_s5_rxdd in both slots, new data, 24 games
+  fire_vs_water: water wins 15 of 24 (Wilson (42.7, 78.8)); undecided 0; median end tick 11947.0 | fire wins 9
+  earth_vs_water: water wins 18 of 24 (Wilson (55.1, 88.0)); undecided 0; median end tick 12322.0 | earth wins 6
+  skai_vs_water: water wins 5 of 24 (Wilson (9.2, 40.5)); undecided 0; median end tick 11823.0 | skai wins 19

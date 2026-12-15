@@ -1,0 +1,4 @@
+spent numbers 27148
+6428197350846 is itself spent: False derived 384 distinct 384 collisions 0
+5827140963358 is itself spent: False derived 384 distinct 384 collisions 0
+control (spent 9317408256421): (384, 384, 384)

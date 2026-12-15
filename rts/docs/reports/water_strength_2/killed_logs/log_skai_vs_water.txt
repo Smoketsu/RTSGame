@@ -1,0 +1,18 @@
+chunk 1/24 prototype_1v1 skai_vs_water 1/24
+chunk 2/24 prototype_1v1 skai_vs_water 2/24
+chunk 3/24 prototype_1v1 skai_vs_water 4/24
+chunk 4/24 prototype_1v1 skai_vs_water 3/24
+chunk 5/24 prototype_1v1 skai_vs_water 5/24
+chunk 6/24 prototype_1v1 skai_vs_water 6/24
+Unhandled exception. System.IO.IOException: No space left on device : '/tmp/claude-0/-home-user-RTSGame/939578b4-ce89-5084-a935-f29030da5d28/scratchpad/p13/m/cache_rxdd/FCF64A229AF91ED1A3232A2A7F632C126BA88572FB32B2B5EFF3F1D1E94F57C9.jsonl.tmp'
+   at System.IO.RandomAccess.WriteAtOffset(SafeFileHandle handle, ReadOnlySpan`1 buffer, Int64 fileOffset)
+   at System.IO.Strategies.OSFileStreamStrategy.Write(ReadOnlySpan`1 buffer)
+   at System.IO.Strategies.OSFileStreamStrategy.Write(Byte[] buffer, Int32 offset, Int32 count)
+   at System.IO.Strategies.BufferedFileStreamStrategy.WriteSpan(ReadOnlySpan`1 source, ArraySegment`1 arraySegment)
+   at System.IO.Strategies.BufferedFileStreamStrategy.Write(ReadOnlySpan`1 buffer)
+   at System.IO.StreamWriter.Flush(Boolean flushStream, Boolean flushEncoder)
+   at System.IO.StreamWriter.Dispose(Boolean disposing)
+   at System.IO.TextWriter.Dispose()
+   at System.IO.File.InternalWriteAllLines(StreamWriter writer, IEnumerable`1 contents)
+   at Rts.Tools.BalanceHarness.WorkerPool.RunOne(IReadOnlyList`1 arguments) in /home/user/RTSGame/.claude/worktrees/agent-a4251c4edffed8c97/rts/tools/BalanceHarness/WorkerPool.cs:line 75
+   at Rts.Tools.BalanceHarness.WorkerPool.<>c__DisplayClass3_0.<RunAll>b__0() in /home/user/RTSGame/.claude/worktrees/agent-a4251c4edffed8c97/rts/tools/BalanceHarness/WorkerPool.cs:line 157

@@ -1,0 +1,31 @@
+chunk 1/24 prototype_1v1 earth_vs_skai 2/24
+chunk 2/24 prototype_1v1 earth_vs_skai 1/24
+chunk 3/24 prototype_1v1 earth_vs_skai 3/24
+chunk 4/24 prototype_1v1 earth_vs_skai 4/24
+chunk 5/24 prototype_1v1 earth_vs_skai 5/24
+chunk 6/24 prototype_1v1 earth_vs_skai 7/24
+chunk 7/24 prototype_1v1 earth_vs_skai 6/24
+chunk 8/24 prototype_1v1 earth_vs_skai 8/24
+chunk 9/24 prototype_1v1 earth_vs_skai 9/24
+chunk 10/24 prototype_1v1 earth_vs_skai 10/24
+chunk 11/24 prototype_1v1 earth_vs_skai 11/24
+chunk 12/24 prototype_1v1 earth_vs_skai 13/24
+chunk 13/24 prototype_1v1 earth_vs_skai 12/24
+chunk 14/24 prototype_1v1 earth_vs_skai 14/24
+chunk 15/24 prototype_1v1 earth_vs_skai 15/24
+chunk 16/24 prototype_1v1 earth_vs_skai 16/24
+chunk 17/24 prototype_1v1 earth_vs_skai 17/24
+chunk 18/24 prototype_1v1 earth_vs_skai 18/24
+chunk 19/24 prototype_1v1 earth_vs_skai 19/24
+chunk 20/24 prototype_1v1 earth_vs_skai 20/24
+chunk 21/24 prototype_1v1 earth_vs_skai 21/24
+chunk 22/24 prototype_1v1 earth_vs_skai 22/24
+chunk 23/24 prototype_1v1 earth_vs_skai 23/24
+chunk 24/24 prototype_1v1 earth_vs_skai 24/24
+elapsed 0.1 s
+CHECK balance_use FAIL 13 of 54 items below 0.100: earth/earth.siege_beast 0.042, earth/earth.stone_gate 0.000, earth/earth.stone_wall 0.000, skai/skai.wind_baffle 0.000, skai/skai.wind_gate 0.000, earth/splash 0.042, earth/wall 0.000, skai/wall 0.000, earth/gate 0.000, skai/gate 0.000, earth/hq_last_stand 0.000, skai/hq_last_stand 0.000, earth/cycle_pick 0.000
+CHECK balance_predictor FAIL accuracy=0.708 correct=543 decided=767 bar=0.850
+CHECK balance_unspent FAIL over bars common=400 rare=150: earth@600s common=40 rare=250, skai@300s common=540 rare=175, skai@600s common=1935 rare=445
+CHECK balance_openings PASS openings judged=0 all within 0.100 to 0.900 of distinct mirror games (at least 10)
+BALANCE profile=aggressive_s5 games=24 decided=24 distinct=24 checks_passed=1 of=4
+elapsed 242.0 s

@@ -1,0 +1,1 @@
+error: scripts/ai_eval/ai_eval.json: field 'diagnostic_response_tests' is not a known key (check the spelling against the schema)
