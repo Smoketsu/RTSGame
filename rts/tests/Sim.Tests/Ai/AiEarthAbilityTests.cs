@@ -1129,10 +1129,12 @@ namespace Rts.Sim.Tests.Ai
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
             // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: old hash f148a20c145db52a, end tick 10834, signature 509253faa4c144e6, winner slot 1; new end tick 8745, winner slot 1 (compared against origin/main data, reports/p009_p011).
             // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest, Fire hash and hook list grow): hash only; end tick, winner and play signature unchanged (compared against origin/main data).
-            new[] { "earth_vs_skai", "fe9bf0bf02c46851", "8745", "af4d8754d77f1ded" },
+            // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026): the new fire.json key scorch_source_boil_depth_per_hit and its comment change the tuning digest of every game; hash only, end tick, winner and play signature unchanged (compared against a tree with only that key added). Old value fe9bf0bf02c46851.
+            new[] { "earth_vs_skai", "3b12b749e636c05e", "8745", "af4d8754d77f1ded" },
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
             // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): play changed: old hash 8433f5d4c0a4f268, end tick 12934, signature f295310adc06d55e, winner slot 1; new end tick 10599, winner slot 1 (compared against origin/main data, reports/p009_p011).
-            new[] { "earth_vs_water", "8e4d9ba818b07215", "10599", "14d911ca277b4c7e" },
+            // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026; a water game, so the flood itself moved: flow bands, release tile, raised-ground routing; fire.json also gains scorch_source_boil_depth_per_hit): end tick 10599 unchanged, hash and play signature moved. Old hash 8e4d9ba818b07215, old signature 14d911ca277b4c7e (a tree with only the new fire.json key gives hash fb377209aea1156c and the old signature).
+            new[] { "earth_vs_water", "fae799ed597e1da7", "10599", "089a1cbba667c4ba" },
         };
 
         /// <summary>A5-4: the traced earth_vs_skai and earth_vs_water games (seed 20261026, 2400 s) keep the hash, end tick and play signature recorded after A5. These games moved on purpose with ai_earth_abilities.md (Raise Ground, recasting, casters, openings).</summary>

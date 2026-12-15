@@ -886,7 +886,8 @@ namespace Rts.Sim.Tests.Ai
         // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
         // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): hash only; OUTCOME winner=1 tick=5850 unchanged, old value 0xe1bd6c464d92d206 (compared against origin/main data, reports/p009_p011).
         // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest, Fire hash and hook list grow): hash only; end tick, winner and play signature unchanged (compared against origin/main data).
-        private const ulong V2ReferenceHash = 0x7db0f85b44f92fd8UL;
+        // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026): the new fire.json key scorch_source_boil_depth_per_hit and its comment change the tuning digest of every game; hash only, end tick, winner and play signature unchanged (compared against a tree with only that key added). Old value 0x7db0f85b44f92fd8.
+        private const ulong V2ReferenceHash = 0xe1dabc932d210a7eUL;
 
         /// <summary>A-11 (skirmish_ai_v3.md A.5): the harness run of the exit script still prints the pinned v2 reference hash, so profile switches added later cannot change today's behaviour.</summary>
         [Test]
@@ -921,7 +922,8 @@ namespace Rts.Sim.Tests.Ai
         /// Re-pinned for roster_numbers_1 (Reef Runner max_health 60 to 66): old end tick 10910 and hash 846056c1a9efe5f4; new end tick 10355 and hash 82998543e32dcfe0; the winner (slot 0) is unchanged.
         /// Re-pinned for roster_numbers_2 (Shellback build 28 to 20 s, Spoutling damage 5 to 10 and health 70 to 90): old end tick 10355 and hash 82998543e32dcfe0, new end tick 20401 and hash f2176c63a13a133e; the winner moves from slot 0 to slot 1.
         /// </summary>
-        private const int BlindTraceEndTick = 20401;
+        // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026; a water_vs_water game, the flood itself moved): old end tick 20401, new 20446 (a tree with only the new fire.json key keeps 20401). Old hash 824f355434ab8190, new 865e9452223772c2.
+        private const int BlindTraceEndTick = 20446;
 
         /// <summary>The state hash that goes with <see cref="BlindTraceEndTick"/>, as 16 lower-case hex digits.</summary>
         // Re-pinned for Earth E1 (Earth data and earth.json change the content digest, air_damage_multiplier is in the weapon digest, the incoming-hit hook count is in the state hash): old hash f2176c63a13a133e; the end tick (20401) and the winner (slot 1) do not move.
@@ -929,7 +931,8 @@ namespace Rts.Sim.Tests.Ai
         // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
         // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): hash only; end tick 20401, winner slot 1 and play signature f22e5d60d0327a5e unchanged, old value 2c37be8daede3a2e (compared against origin/main data, reports/p009_p011).
         // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest, Fire hash and hook list grow): hash only; end tick, winner and play signature unchanged (compared against origin/main data).
-        private const string BlindTraceHash = "824f355434ab8190";
+        // See BlindTraceEndTick: re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026). Old value 824f355434ab8190 (a tree with only the new fire.json key gives d42ef55d1cec564f).
+        private const string BlindTraceHash = "865e9452223772c2";
 
         /// <summary>C2-11: abl_s2_blind plays exactly as before package C2: the traced game still ends on the same tick with the same state hash.</summary>
         [Test]

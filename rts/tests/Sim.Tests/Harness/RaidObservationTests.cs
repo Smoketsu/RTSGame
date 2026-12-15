@@ -391,7 +391,8 @@ namespace Rts.Sim.Tests.Harness
             string folder = TestData.FindDataDirectory();
             ResponseTest test = AiEvalSettings.Load(folder).ResponseTests.First(t => t.Script == "response_worker_raid_skai.json");
             ResponseResult on = ResponseRunner.Run(Data, folder, test, "aggressive_s5", true, 2316436243785421356UL, null, true);
-            Assert.That(on.FinalHash, Is.EqualTo(0xb400666c894e6aa2UL));
+            // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026): the new fire.json key scorch_source_boil_depth_per_hit and its comment change the tuning digest of every game; hash only, end tick, winner and play signature unchanged (compared against a tree with only that key added). Old value 0xb400666c894e6aa2.
+            Assert.That(on.FinalHash, Is.EqualTo(0x6759552e9ec84087UL));
             Assert.That(on.RaidObservation, Is.Not.Null);
         }
 

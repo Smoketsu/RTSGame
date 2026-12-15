@@ -521,6 +521,7 @@ namespace Rts.Sim.Factions.Water
             SortedDictionary<long, int> spilled = new SortedDictionary<long, int>();
             FloodRules.Redistribute(field, flood.FlowPassesPerUpdate, (from, to, amount) =>
             {
+                // Edge key (from * TileCount + to) and the drops already summed for it. Unit: key, drops. Range: key 0 to TileCount squared, sum 0 upward.
                 long key = (long)from * field.TileCount + to;
                 spilled.TryGetValue(key, out int sum);
                 spilled[key] = sum + amount;

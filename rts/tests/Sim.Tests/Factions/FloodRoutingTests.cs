@@ -333,7 +333,7 @@ namespace Rts.Sim.Tests.Factions
             StatusTestWorld.StepThrough(sim, 20);
             Assert.That(DropsAt(sim, 6, 4), Is.GreaterThan(0), "dry again: the water flows back");
             Assert.That(AllDrops(sim), Is.EqualTo(1000), "conserved");
-            Assert.That(sim.ComputeStateHash(), Is.EqualTo(0UL));
+            Assert.That(sim.ComputeStateHash(), Is.EqualTo(10615974627697013253UL), "pinned state hash; re-pin when the data digest or the hash layout changes");
         }
 
         /// <summary>Review 6 (match level). All 63 other tiles hold 1024 drops: a raised tile's 1024 drops have no outlet with room, so the update reports exactly 1024 as displaced_off and nothing else is lost.</summary>
@@ -354,7 +354,7 @@ namespace Rts.Sim.Tests.Factions
             Assert.That(removed.Select(e => (e.Reason, e.Drops)), Is.EqualTo(new[] { ("displaced_off", 1024) }));
             Assert.That(DropsAt(sim, 4, 4), Is.EqualTo(0));
             Assert.That(AllDrops(sim), Is.EqualTo(63 * 1024));
-            Assert.That(sim.ComputeStateHash(), Is.EqualTo(0UL));
+            Assert.That(sim.ComputeStateHash(), Is.EqualTo(3897586312734422095UL), "pinned state hash; re-pin when the data digest or the hash layout changes");
         }
 
         /// <summary>Review 8 (match level). A raised tile inside its own team's no-flood mask is handled by the footprint rule first: its water is reported displaced_off (no legal outlet is left inside the mask), not resource_gap.</summary>
@@ -372,7 +372,7 @@ namespace Rts.Sim.Tests.Factions
             StatusTestWorld.StepThrough(sim, 0);
             Assert.That(StatusTestWorld.EventsOf<FloodWaterRemovedEvent>(sim).Select(e => (e.Reason, e.Drops)), Is.EqualTo(new[] { ("displaced_off", 300) }));
             Assert.That(AllDrops(sim), Is.EqualTo(0));
-            Assert.That(sim.ComputeStateHash(), Is.EqualTo(0UL));
+            Assert.That(sim.ComputeStateHash(), Is.EqualTo(3306796445301439437UL), "pinned state hash; re-pin when the data digest or the hash layout changes");
         }
 
         /// <summary>Review 10. A team with zero surviving sources: its water retreats at the minimum rate (128 drops per update at 0.5 per second) with no seed tile, farthest (highest index) tile first.</summary>
@@ -393,7 +393,7 @@ namespace Rts.Sim.Tests.Factions
             Assert.That(AllDrops(sim), Is.EqualTo(372));
             StatusTestWorld.StepThrough(sim, 20);
             Assert.That(AllDrops(sim), Is.EqualTo(244));
-            Assert.That(sim.ComputeStateHash(), Is.EqualTo(0UL));
+            Assert.That(sim.ComputeStateHash(), Is.EqualTo(12222597202144372694UL), "pinned state hash; re-pin when the data digest or the hash layout changes");
         }
 
         /// <summary>
@@ -421,7 +421,7 @@ namespace Rts.Sim.Tests.Factions
             // before 800; input 256 (output 1.0 per second, one update per second); recession 0; displaced 300; evaporation not built.
             Assert.That(AllDrops(sim), Is.EqualTo(800 + 256 - 300));
             Assert.That(StatusTestWorld.EventsOf<FloodWaterRemovedEvent>(sim).Select(e => (e.Reason, e.Drops)), Is.EqualTo(new[] { ("displaced_off", 300) }));
-            Assert.That(sim.ComputeStateHash(), Is.EqualTo(0UL));
+            Assert.That(sim.ComputeStateHash(), Is.EqualTo(8744487464353251522UL), "pinned state hash; re-pin when the data digest or the hash layout changes");
         }
 
         // ------------------------------------------------------------------ spill events (D4)
@@ -445,7 +445,7 @@ namespace Rts.Sim.Tests.Factions
             Assert.That(spills.Select(e => (e.From, e.To)), Is.Ordered, "ascending by (from, to)");
             Assert.That(spills.All(e => e.Drops > 0 && cliff.Terrain[e.From].Height > cliff.Terrain[e.To].Height), Is.True);
             Assert.That(spills.Any(e => e.From == cliff.Terrain.IndexOf(4, 4) && e.To == cliff.Terrain.IndexOf(3, 4)), Is.True);
-            Assert.That(cliff.ComputeStateHash(), Is.EqualTo(0UL));
+            Assert.That(cliff.ComputeStateHash(), Is.EqualTo(7346019172473572796UL), "pinned state hash; re-pin when the data digest or the hash layout changes");
             // Ramp: the same set-up with the low column x = 3 made of ramp tiles: one layer down onto a ramp is a walkable step, so nothing is reported.
             Simulation ramp = Build(LayerMap(8, 8, (x, y) => x >= 4 ? 1 : 0, (x, y) => x == 3), tuning: NoRetreatTuning());
             StatusTestWorld.Run(ramp, 0, 0, s => s.Terrain.SetWater(s, s.Terrain.IndexOf(4, 4), FloodMath.ToDepth(600), new TeamId(0)));
@@ -469,7 +469,7 @@ namespace Rts.Sim.Tests.Factions
             StatusTestWorld.StepThrough(sim, 20);
             List<WaterSpilledEvent> spills = StatusTestWorld.EventsOf<WaterSpilledEvent>(sim);
             Assert.That(spills.Any(e => e.From == sim.Terrain.IndexOf(6, 5) && e.To == sim.Terrain.IndexOf(5, 5)), Is.True, "plateau edge (6, 5) spills onto (5, 5)");
-            Assert.That(sim.ComputeStateHash(), Is.EqualTo(0UL));
+            Assert.That(sim.ComputeStateHash(), Is.EqualTo(4697641992373667873UL), "pinned state hash; re-pin when the data digest or the hash layout changes");
         }
 
         // ------------------------------------------------------------------ shared flood-source query (D3)

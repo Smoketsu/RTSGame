@@ -117,7 +117,8 @@ namespace Rts.Sim.Tests.Ai
             // Re-pinned for Earth E1 (Earth data and earth.json change the content digest, air_damage_multiplier is in the weapon digest, the incoming-hit hook count is in the state hash): aggressive_s5 old hash a8fdbab6b1d410a1, new 47bac1d5b3cba903; end tick 10557 and winner slot0 unchanged.
             // Re-pinned for P-010 (scorch_burn_damage 1 to 2 and its comment change the content digest): hash only; end tick, winner and play signature unchanged (compared against origin/main data, reports/p010_scorch).
             // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): aggressive_s5 play changed: was slot0 10557 hash 3df2da0079a111cc, now undecided at 11999 (profile edited) (compared against origin/main data, reports/p009_p011).
-            Assert.That(PlayTrace("aggressive_s5"), Is.EqualTo("\"result\":\"undecided\",\"end_tick\":11999,\"state_hash\":\"5496ab1eb595e234\""));
+            // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026): the new fire.json key scorch_source_boil_depth_per_hit and its comment change the tuning digest of every game; hash only, end tick, winner and play signature unchanged (compared against a tree with only that key added). Old value 5496ab1eb595e234.
+            Assert.That(PlayTrace("aggressive_s5"), Is.EqualTo("\"result\":\"undecided\",\"end_tick\":11999,\"state_hash\":\"6b10f1549fc94e91\""));
             // Re-pinned for Fire F1 (Fire data and fire.json change the content digest): aggressive_s5 old hash 47bac1d5b3cba903, new c51cc32a7055cace; aggressive_s3 old hash fd8f610685909076, new 955cb44ecb1fed81; end ticks 10557 and 7660 and winners slot0 unchanged.
             // aggressive_s3 re-pinned for roster_numbers_1 too: old end tick 9223 and hash c04bdcc0d03b3910, new 9378 and e5cf4f79454bd01a, winner slot0 unchanged.
             // Re-pinned for roster_numbers_2: aggressive_s3 old end tick 9378 and hash e5cf4f79454bd01a, new 7660 and 118156933cdff0b5, winner slot0 unchanged.
@@ -125,7 +126,8 @@ namespace Rts.Sim.Tests.Ai
             // aggressive_s3 re-pinned for P-010: old hash 955cb44ecb1fed81, new e54290752258b9d7; end tick 7660, winner slot0 and play signature unchanged.
             // Re-pinned for P-009 and P-011 (tower values, tower build-order steps, kite factor, Earth caster and opening weights): aggressive_s3 (profile not edited, only towers changed) was slot0 7660 hash e54290752258b9d7 signature 2e44a78b6f5631eb, now slot0 11821 hash 5a5cf0d9b18fa865 signature b66f1d627cc88fcb (compared against origin/main data, reports/p009_p011).
             // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest, Fire hash and hook list grow): hash only; end tick 11821, winner and play signature unchanged. Old hash 5a5cf0d9b18fa865.
-            Assert.That(PlayTrace("aggressive_s3"), Is.EqualTo("\"result\":\"slot0\",\"end_tick\":11821,\"state_hash\":\"132697f1abcc66f0\""));
+            // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026): the new fire.json key scorch_source_boil_depth_per_hit and its comment change the tuning digest of every game; hash only, end tick, winner and play signature unchanged (compared against a tree with only that key added). Old value 132697f1abcc66f0 (skai_vs_water game: identical in a tree with only the new key).
+            Assert.That(PlayTrace("aggressive_s3"), Is.EqualTo("\"result\":\"slot0\",\"end_tick\":11821,\"state_hash\":\"fbd69372b3b868bf\""));
         }
 
         /// <summary>The text of a shipped profile file.</summary>
