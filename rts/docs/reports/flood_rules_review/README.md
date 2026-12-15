@@ -63,6 +63,17 @@ Then re-pin H5 and P6 (and any other pin that moves) with the usual "Old value" 
 5. Are evaporation and ownership tracking still wanted? They are claimed but not built.
 6. Should the release tile prefer the same height, and may its fallback be uphill?
 
+## Decisions (developer, 15 Dec 2026; questions 3 to 6 by the coordinator's recommendation)
+
+1. Raised ground: route the water through the raised patch to its rim (the new behaviour), but split it evenly across the rim outlets, lowest ground level first, ordered by tile index; no compass bias. Loss only when nothing can take it. `earth_faction.md` 2.4 and G-4 change with it.
+2. Fire hit on a flood source: keep the rule, with a low amount so it is mostly steam and not a direct counter. New key `scorch_source_boil_depth_per_hit` in `rts/data/tuning/fire.json`, value 0.0625 depth units (16 drops; Astra's candidate used 64), placeholder. It applies at every scorch radius.
+3. Fire reaches flood sources through one shared core query that both mechanics use; no reference from Fire to Water.
+4. Spills are events in `EventLog`, cliffs only, Wave casts included.
+5. Shoreline evaporation and ownership tracking are not part of this change.
+6. The release tile prefers the same height, then the lowest tile index.
+
+The fixes and the 16 tests are being built on `review/flood-rules-fix` (main plus `b4bbce1`, without the timing commit), followed by a second review. Not yet measured for balance; Fire already beats Water heavily, so the Fire rule is measured before it is promoted.
+
 ## Not checked
 
 `f99c2cb` alone on H5 and P6; Net and Replay codec tests; the BalanceHarness; the full suite (other pins will probably move); whether gate tiles set `field.Wall`; how ramp tiles store `Height`. No balance measurement of the new flood rules has been made.
