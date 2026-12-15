@@ -1,5 +1,5 @@
 // rts/src/Game/Assets/Scripts/Hud/MessageLine.cs
-// The HUD message line, top centre (player_interface.md UI-0): the last few refusals of the local player's commands and the
+// The HUD message line, upper right (player_interface.md UI-0): the last few refusals of the local player's commands and the
 // notices of each package, each shown for a few seconds. Reads SimulationHost.EventRaised: CommandRejectedEvent whose command the
 // local player issued (worded by RejectionTexts), and the notice events of each package (UI-1: own HQ state changes and Last
 // Stand, depletion of a field an own worker gathers from; UI-2: units trained by own producers, own research completed; UI-3:
@@ -8,7 +8,7 @@
 // closing or opening, own units relocated). Other HUD code may post with Show. Builds its own uGUI Text under the
 // HUD canvas (AutoBootstrap.EnsureHud). Never writes to the simulation. Part of Rts.Game (presentation only).
 using System.Collections.Generic;
-using System.Text;
+
 using Rts.Game.Bootstrap;
 using Rts.Sim;
 using Rts.Sim.Economy;
@@ -19,7 +19,7 @@ using UnityEngine.UI;
 
 namespace Rts.Game.Hud
 {
-    /// <summary>Shows recent local rejections and notices at the top centre of the screen.</summary>
+    /// <summary>Shows recent local rejections and notices at the upper right of the screen.</summary>
     [DisallowMultipleComponent]
     public sealed class MessageLine : MonoBehaviour
     {
@@ -28,6 +28,9 @@ namespace Rts.Game.Hud
         {
             /// <summary>Text shown. Range: non-empty.</summary>
             public string Text;
+            public int Icon;
+            public float Created;
+            public string Portrait;
 
             /// <summary>Real time at which the line is removed. Unit: seconds of Time.unscaledTime.</summary>
             public float ExpiresAt;
@@ -36,11 +39,8 @@ namespace Rts.Game.Hud
         /// <summary>How long each line stays. Unit: seconds (real time). Range: 0.5 to 20; default 4.</summary>
         [SerializeField, Range(0.5f, 20f)] private float secondsPerMessage = 4f;
 
-        /// <summary>Most lines shown at once; the oldest is dropped first. Unit: lines. Range: 1 to 10; default 4.</summary>
-        [SerializeField, Range(1, 10)] private int maxLines = 4;
-
-        /// <summary>Distance of the line block's top edge below the top of the screen, leaving room for the timeline bar and Core widget. Unit: reference pixels (1920 x 1080). Range: 0 to 540; default 200.</summary>
-        [SerializeField, Range(0f, 540f)] private float topOffset = 200f;
+        /// <summary>Most lines shown at once; the oldest is dropped first. Unit: lines. Range: 1 to 5; default 4.</summary>
+        [SerializeField, Range(1, 5)] private int maxLines = 4;
 
         /// <summary>Font size of the lines. Unit: reference pixels. Range: 10 to 48; default 22.</summary>
         [SerializeField, Range(10, 48)] private int fontSize = 22;
@@ -48,11 +48,13 @@ namespace Rts.Game.Hud
         /// <summary>Lines currently shown, oldest first. Range: 0 to maxLines entries.</summary>
         private readonly List<Entry> _entries = new List<Entry>();
 
-        /// <summary>Reused builder for the joined text. Presentation only.</summary>
-        private readonly StringBuilder _builder = new StringBuilder();
-
-        /// <summary>The uGUI text that draws the lines. Range: non-null after Awake.</summary>
-        private Text _text;
+        private readonly List<(Image Panel, RawImage Icon, Text Label, Image Stripe)> _rows =
+            new List<(Image, RawImage, Text, Image)>();
+        private Minimap _map;
+        private int _nextAttack;
+        private Rts.Sim.Core.PlayerId _viewer = Rts.Sim.Core.PlayerId.None;
+        private Simulation _match;
+        private int _lastTick;
 
         /// <summary>The local command path, for the local player and the host's events. Range: null until found.</summary>
         private LocalCommands _commands;
@@ -65,7 +67,9 @@ namespace Rts.Game.Hud
 
         /// <summary>Adds a line, dropping the oldest when the block is full.</summary>
         /// <param name="message">Text to show; null or empty is ignored.</param>
-        public void Show(string message)
+        public void Show(string message) => Notice(message, HudSkin.Alert);
+
+        private void Notice(string message, int icon, string portrait = null)
         {
             if (string.IsNullOrEmpty(message))
             {
@@ -75,21 +79,48 @@ namespace Rts.Game.Hud
             {
                 _entries.RemoveAt(0);
             }
-            _entries.Add(new Entry { Text = message, ExpiresAt = Time.unscaledTime + secondsPerMessage });
+            _entries.Add(new Entry { Created = Time.unscaledTime, Text = message, Icon = icon, Portrait = portrait, ExpiresAt = Time.unscaledTime + secondsPerMessage });
             _dirty = true;
         }
 
-        /// <summary>Builds the Text child, anchored top centre.</summary>
+        /// <summary>Builds the Text child, anchored upper right.</summary>
         private void Awake()
         {
-            // Block size: wide enough for one long refusal per line. Unit: reference pixels.
-            Vector2 size = new Vector2(1000f, fontSize * 1.4f * maxLines);
-            _text = HudBuild.Text(transform, "Message Line Text", new Vector2(0.5f, 1f), new Vector2(0f, -topOffset), size, fontSize, TextAnchor.UpperCenter);
-            // Unlike panel text, floating notices need contrast against bright terrain.
-            _text.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
+            maxLines = Mathf.Clamp(maxLines, 1, 5);
+            for (int i = 0; i < maxLines; i++)
+            {
+                Image row = HudBuild.Image(transform, "Notification", Vector2.one, new Vector2(-18, -124 - i * 62),
+                    new Vector2(394, 56), new Color32(8, 18, 35, 235));
+                Image stripe = MenuArt.Box(row.transform, 0, 0, 4, 56, MenuArt.Mint);
+                RawImage icon = HudSkin.Icon(row.transform, HudSkin.Alert, 10, 6, 44);
+                Text label = MenuArt.Label(row.transform, "", 65, 3, 319, 50, Mathf.Min(fontSize, 19), MenuArt.Light);
+                label.resizeTextMinSize = 12;
+                _rows.Add((row, icon, label, stripe));
+                row.gameObject.SetActive(false);
+            }
         }
 
-        /// <summary>Subscribes once the host exists and removes expired lines.</summary>
+        /// <summary>Don't carry private alerts through a replay viewer change or rewind.</summary>
+        private void RefreshViewer()
+        {
+            if (_commands == null || !_commands.IsReady) return;
+            Simulation sim = _commands.Host.Match;
+            if (_match != sim || _viewer != _commands.LocalPlayer || sim.Clock.Tick < _lastTick)
+            {
+                if (_match != null) _entries.Clear();
+                _match = sim;
+                _viewer = _commands.LocalPlayer;
+                _nextAttack = 0;
+                _dirty = true;
+            }
+            _lastTick = sim.Clock.Tick;
+        }
+
+        private void Sound(HudCue cue)
+        {
+            if (!_commands.Host.IsPlayback) GetComponent<HudFeedback>()?.Play(cue);
+        }
+
         private void Update()
         {
             if (!_subscribed)
@@ -105,6 +136,7 @@ namespace Rts.Game.Hud
                 }
             }
             // Real time now. Unit: seconds.
+            RefreshViewer();
             float now = Time.unscaledTime;
             for (int i = _entries.Count - 1; i >= 0; i--)
             {
@@ -114,15 +146,28 @@ namespace Rts.Game.Hud
                     _dirty = true;
                 }
             }
+            // Existing rows move with their own timestamps when messages stack.
+            for (int i = 0; i < _entries.Count; i++)
+            {
+                float ease = HudFeedback.Fade(_entries[_entries.Count - 1 - i].Created, .19f);
+                if (_dirty || _rows[i].Panel.rectTransform.anchoredPosition.x != -18)
+                    _rows[i].Panel.rectTransform.anchoredPosition = new Vector2(-18 - 14 * ease, -124 - i * 62);
+            }
             if (_dirty)
             {
                 _dirty = false;
-                _builder.Clear();
-                foreach (Entry entry in _entries)
+                for (int i = 0; i < _rows.Count; i++)
                 {
-                    _builder.Append(entry.Text).Append('\n');
+                    var row = _rows[i];
+                    row.Panel.gameObject.SetActive(i < _entries.Count);
+                    if (i >= _entries.Count) continue;
+                    Entry item = _entries[_entries.Count - 1 - i];
+                    row.Label.text = item.Text;
+                    if (item.Portrait != null) RosterArt.Bind(row.Icon, item.Portrait);
+                    else HudSkin.SetIcon(row.Icon, item.Icon);
+                    row.Stripe.color = item.Icon == HudSkin.Alert ? MenuArt.Coral :
+                        item.Icon == HudSkin.Core ? MenuArt.Gold : MenuArt.Mint;
                 }
-                _text.text = _builder.ToString();
             }
         }
 
@@ -144,10 +189,22 @@ namespace Rts.Game.Hud
                 return;
             }
             Simulation sim = _commands.Host.Match;
-            if (simEvent is CommandRejectedEvent rejected)
+            RefreshViewer();
+            if (simEvent is UnitDamagedEvent hit)
+            {
+                if (hit.Tick < _nextAttack || hit.Damage <= Rts.Sim.Core.Fix64.Zero ||
+                    !TryGetOwn(sim, hit.Target, out Unit target)) return;
+                _nextAttack = hit.Tick + sim.Clock.TicksPerSecond * 5;
+                Sound(HudCue.Attack);
+                Notice(target.Definition.DisplayName + " under attack", HudSkin.Alert);
+                if (_map == null) _map = GetComponent<Minimap>();
+                if (_map != null) _map.Ping(sim, _commands.LocalPlayer, target);
+            }
+            else if (simEvent is CommandRejectedEvent rejected)
             {
                 if (rejected.Command.Issuer == _commands.LocalPlayer)
                 {
+                    Sound(HudCue.Denied);
                     Show(RejectionTexts.For(sim, rejected));
                 }
             }
@@ -169,7 +226,8 @@ namespace Rts.Game.Hud
             {
                 if (TryGetOwn(sim, trained.Producer, out Unit _))
                 {
-                    Show(HudBuild.NameOf(sim, trained.DefinitionId) + " ready");
+                    Sound(HudCue.Complete);
+                    Notice(HudBuild.NameOf(sim, trained.DefinitionId) + " ready", HudSkin.Complete, trained.DefinitionId);
                 }
             }
             else if (simEvent is ProductionCancelledEvent productionCancelled)
@@ -184,7 +242,8 @@ namespace Rts.Game.Hud
                 // Only the local player's own research is ever shown (research_and_unlocks.md decision 6).
                 if (research.Owner == _commands.LocalPlayer)
                 {
-                    Show("Research complete: " + HudBuild.NameOf(sim, research.ResearchId));
+                    Sound(HudCue.Research);
+                    Notice("Research complete: " + HudBuild.NameOf(sim, research.ResearchId), HudSkin.Study);
                 }
             }
             else if (simEvent is BuildOrderCancelledEvent cancelled)
@@ -211,21 +270,24 @@ namespace Rts.Game.Hud
             {
                 if (TryGetOwn(sim, placed.Structure, out Unit _))
                 {
-                    Show(HudBuild.NameOf(sim, placed.DefinitionId) + " placed");
+                    Notice(HudBuild.NameOf(sim, placed.DefinitionId) + " placed", HudSkin.Complete);
                 }
             }
             else if (simEvent is StructureCompletedEvent completed)
             {
                 if (TryGetOwn(sim, completed.Structure, out Unit _))
                 {
-                    Show(HudBuild.NameOf(sim, completed.DefinitionId) + " complete");
+                    Sound(HudCue.Complete);
+                    Notice(HudBuild.NameOf(sim, completed.DefinitionId) + " complete", HudSkin.Complete, completed.DefinitionId);
                 }
             }
             else if (simEvent is GroundingCastEvent grounding)
             {
                 if (grounding.Owner == _commands.LocalPlayer)
                 {
-                    Show("Downdraft: " + grounding.UnitsGrounded + " grounded");
+                    bool gravity = HudSkin.Faction(sim, _commands.LocalPlayer) == "earth";
+                    Notice((gravity ? "Gravity Pull: " : "Downdraft: ") + grounding.UnitsGrounded + " grounded",
+                        HudSkin.Wind, gravity ? "#gravity" : "#grounding");
                 }
             }
             else if (simEvent is PlayerStateChangedEvent playerChanged)
@@ -235,47 +297,50 @@ namespace Rts.Game.Hud
             }
             else if (simEvent is CoreCaptureStartedEvent captureStarted)
             {
-                Show(Capitalised(HudBuild.TeamLabel(sim, LocalTeam(sim), captureStarted.Team)) + " started capturing the Core");
+                Notice(Capitalised(HudBuild.TeamLabel(sim, LocalTeam(sim), captureStarted.Team)) + " started capturing the Core", HudSkin.Core);
             }
             else if (simEvent is CoreCaptureResetEvent captureReset)
             {
-                Show("Core capture by " + HudBuild.TeamLabel(sim, LocalTeam(sim), captureReset.Team) + " reset (" + captureReset.Reason + ")");
+                Notice("Core capture by " + HudBuild.TeamLabel(sim, LocalTeam(sim), captureReset.Team) + " reset (" + captureReset.Reason + ")", HudSkin.Core);
             }
             else if (simEvent is CoreCapturedEvent captured)
             {
-                Show(Capitalised(HudBuild.TeamLabel(sim, LocalTeam(sim), captured.Team)) + " captured the Core");
+                Sound(HudCue.Core);
+                Notice(Capitalised(HudBuild.TeamLabel(sim, LocalTeam(sim), captured.Team)) + " captured the Core", HudSkin.Core);
             }
             else if (simEvent is CoreLostEvent coreLost)
             {
-                Show(Capitalised(HudBuild.TeamLabel(sim, LocalTeam(sim), coreLost.Team)) + " lost the Core (" + coreLost.Reason + ")");
+                Sound(HudCue.Core);
+                Notice(Capitalised(HudBuild.TeamLabel(sim, LocalTeam(sim), coreLost.Team)) + " lost the Core (" + coreLost.Reason + ")", HudSkin.Core);
             }
             else if (simEvent is CoreContestedChangedEvent contested)
             {
-                Show(contested.IsContested ? "The Core is contested" : "The Core is no longer contested");
+                Notice(contested.IsContested ? "The Core is contested" : "The Core is no longer contested", HudSkin.Core);
             }
             else if (simEvent is CoreWinEvent coreWin)
             {
-                Show(Capitalised(HudBuild.TeamLabel(sim, LocalTeam(sim), coreWin.Team)) + " held the Core long enough to win");
+                Notice(Capitalised(HudBuild.TeamLabel(sim, LocalTeam(sim), coreWin.Team)) + " held the Core long enough to win", HudSkin.Core);
             }
             else if (simEvent is CyclePickedEvent picked)
             {
                 // Only the local team's pick is shown; an enemy pick stays hidden until the lock (spec section 5, question 5).
                 if (picked.Team == sim.Players.TeamOf(_commands.LocalPlayer))
                 {
-                    Show("Your team picked " + CycleName(sim, picked.CycleId));
+                    Notice("Your team picked " + CycleName(sim, picked.CycleId), HudSkin.Weather(picked.CycleId));
                 }
             }
             else if (simEvent is CycleWarningEvent warning)
             {
-                Show("Next cycle: " + CycleName(sim, warning.CycleId) + " in " + HudBuild.Seconds(warning.ShiftTick - sim.Clock.Tick, sim.Clock.TicksPerSecond));
+                Notice("Next cycle: " + CycleName(sim, warning.CycleId) + " in " + HudBuild.Seconds(warning.ShiftTick - sim.Clock.Tick, sim.Clock.TicksPerSecond), HudSkin.Weather(warning.CycleId));
             }
             else if (simEvent is CycleStartedEvent started)
             {
-                Show("Cycle started: " + CycleName(sim, started.CycleId));
+                Sound(HudCue.Cycle);
+                Notice("Cycle started: " + CycleName(sim, started.CycleId), HudSkin.Weather(started.CycleId));
             }
             else if (simEvent is TideTurnedEvent tide)
             {
-                Show("The tide turns: " + tide.Phase);
+                Notice("The tide turns: " + tide.Phase, HudSkin.Wind);
             }
             else if (simEvent is FloodWaterRemovedEvent floodRemoved)
             {
@@ -286,7 +351,7 @@ namespace Rts.Game.Hud
             }
             else if (simEvent is QuakePathChangedEvent quake)
             {
-                Show("Quake path " + quake.PathId + (quake.Closed ? " closed" : " opened"));
+                Notice("Quake path " + quake.PathId + (quake.Closed ? " closed" : " opened"), HudSkin.Quake);
             }
             else if (simEvent is UnitRelocatedEvent relocated)
             {
@@ -299,7 +364,7 @@ namespace Rts.Game.Hud
             {
                 if (OwnWorkerGathersFrom(sim, depleted.FieldIndex))
                 {
-                    Show("A " + depleted.Resource + " field ran out");
+                    Notice("A " + depleted.Resource + " field ran out", HudSkin.Worker);
                 }
             }
         }

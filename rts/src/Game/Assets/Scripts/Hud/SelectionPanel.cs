@@ -10,8 +10,6 @@ using Rts.Game.Bootstrap;
 using Rts.Game.UnitSelection;
 using Rts.Sim;
 using Rts.Sim.Economy;
-using Rts.Sim.Factions;
-using Rts.Sim.Factions.Skai;
 using Rts.Sim.Units;
 using UnityEngine;
 using UnityEngine.UI;
@@ -29,8 +27,9 @@ namespace Rts.Game.Hud
             /// <summary>The icon's root (background square). Range: non-null.</summary>
             public Image Background;
 
-            /// <summary>Short name shown on the icon. Range: non-null.</summary>
-            public Text Label;
+            /// <summary>Portrait shown on the icon. Range: non-null.</summary>
+            public RawImage Art;
+            public HudHint Hint;
 
             /// <summary>Health bar fill; its width is the health fraction of the bar width. Range: non-null.</summary>
             public RectTransform HealthFill;
@@ -39,8 +38,8 @@ namespace Rts.Game.Hud
         /// <summary>Panel width. Unit: reference pixels. Range: 400 to 1200; default 780.</summary>
         [SerializeField, Range(400f, 1200f)] private float panelWidth = 780f;
 
-        /// <summary>Panel height. Unit: reference pixels. Range: 100 to 300; default 180.</summary>
-        [SerializeField, Range(100f, 300f)] private float panelHeight = 180f;
+        /// <summary>Panel height. Unit: reference pixels. Range: 100 to 300; default 212.</summary>
+        [SerializeField, Range(100f, 300f)] private float panelHeight = 212f;
 
         /// <summary>Icons per row in the multiple-selection view. Unit: icons. Range: 4 to 20; default 12.</summary>
         [SerializeField, Range(4, 20)] private int iconsPerRow = 12;
@@ -61,10 +60,19 @@ namespace Rts.Game.Hud
         private const float BarHeight = 8f;
 
         /// <summary>Width of the single-unit health bar. Unit: reference pixels.</summary>
-        private const float SingleBarWidth = 360f;
+        private const float SingleBarWidth = 326f;
 
         /// <summary>The panel background; hidden while nothing is selected. Range: non-null after Awake.</summary>
         private Image _panel;
+        private Image _frame, _trim;
+        private Image _attributes;
+        private readonly RawImage[] _effects = new RawImage[3];
+        private readonly Text[] _stats = new Text[4];
+        private RawImage _portrait;
+        private FactionMeter _meter;
+        private HudHint _hint;
+        private HintPanel _guide;
+        private Text _role;
 
         /// <summary>Single-unit title (display name). Range: non-null after Awake.</summary>
         private Text _title;
@@ -73,7 +81,13 @@ namespace Rts.Game.Hud
         private Image _healthBack;
 
         /// <summary>Single-unit health bar fill. Range: non-null after Awake.</summary>
-        private RectTransform _healthFill;
+        private RectTransform _healthFill, _damageTrail;
+        private Unit _focus;
+        private int _seenTick;
+        private float _lastHealth, _trail, _lastHit = -10;
+        private readonly List<Unit> _previous = new List<Unit>();
+        private readonly Dictionary<string, int> _rank = new Dictionary<string, int>();
+        private System.Comparison<Unit> _byGroup;
 
         /// <summary>Single-unit lines: health numbers and every state that applies. Range: non-null after Awake.</summary>
         private Text _details;
@@ -99,20 +113,36 @@ namespace Rts.Game.Hud
         /// <summary>Builds the panel background, the single-unit widgets and the overflow label.</summary>
         private void Awake()
         {
-            _panel = HudBuild.Image(transform, "Selection Panel", new Vector2(0.5f, 0f), new Vector2(-32f, 10f), new Vector2(panelWidth, panelHeight), HudBuild.PanelColor);
+            _panel = HudBuild.Image(transform, "Selection Panel", new Vector2(0.5f, 0f), new Vector2(-32f, 19f), new Vector2(panelWidth, Mathf.Max(212f, panelHeight)), HudBuild.PanelColor);
             // The panel blocks clicks so they do not select or order through it.
             _panel.raycastTarget = true;
             Transform panel = _panel.transform;
-            // Inner width left for content. Unit: reference pixels.
-            float inner = panelWidth - 32f;
-            _title = HudBuild.Text(panel, "Title", new Vector2(0f, 1f), new Vector2(16f, -10f), new Vector2(inner, 32f), 26, TextAnchor.UpperLeft);
-            _title.color = MenuArt.Gold;
-            _healthBack = HudBuild.Image(panel, "Health Back", new Vector2(0f, 1f), new Vector2(16f, -46f), new Vector2(SingleBarWidth, BarHeight * 1.5f), new Color(0f, 0f, 0f, 0.6f));
-            _healthFill = HudBuild.Image(_healthBack.transform, "Health Fill", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(SingleBarWidth, BarHeight * 1.5f), healthColor).rectTransform;
-            _details = HudBuild.Text(panel, "Details", new Vector2(0f, 1f), new Vector2(16f, -64f), new Vector2(inner, panelHeight - 72f), 20, TextAnchor.UpperLeft);
-            _details.resizeTextForBestFit = true;
-            _details.resizeTextMinSize = 13;
-            _details.resizeTextMaxSize = 20;
+            _guide = new HintPanel(transform, false);
+            _trim = HudSkin.Trim(panel, 11, 42);
+            _frame = MenuArt.Box(panel, 14, 17, 178, 178, MenuArt.Gold);
+            _portrait = MenuArt.Art(_frame.transform, null, 2, 2, 174, 174, Color.white);
+            _hint = HudHint.Attach(_portrait, _guide);
+            _effects[0] = MenuArt.Art(_frame.transform, null, 7, 139, 32, 32, Color.white);
+            RosterArt.Bind(_effects[0], "#grounding");
+            _effects[1] = HudSkin.Icon(_frame.transform, HudSkin.Timepiece, 43, 139, 32);
+            _effects[2] = MenuArt.Art(_frame.transform, "TidalWave", 79, 139, 32, 32, Color.white);
+            _meter = new FactionMeter(panel);
+            _title = MenuArt.Label(panel, "", 208, 8, 326, 38, 29, MenuArt.Light);
+            _role = MenuArt.Label(panel, "", 208, 45, 326, 22, 15, MenuArt.Gold);
+            _healthBack = MenuArt.Box(panel, 208, 72, SingleBarWidth, 9, MenuArt.Tile);
+            _damageTrail = MenuArt.Box(_healthBack.transform, 0, 0, 0, 9, MenuArt.Coral).rectTransform;
+            _healthFill = MenuArt.Box(_healthBack.transform, 0, 0, SingleBarWidth, 9, MenuArt.Mint).rectTransform;
+            _details = MenuArt.Label(panel, "", 208, 87, 326, 65, 17, MenuArt.Soft, TextAnchor.UpperLeft, false);
+            _details.resizeTextMinSize = 11;
+            _attributes = MenuArt.Box(panel, 207, 157, 329, 42, MenuArt.Ink);
+            int[] cells = { HudSkin.Damage, HudSkin.Armour, HudSkin.Speed, HudSkin.Vision };
+            for (int i = 0; i < cells.Length; i++)
+            {
+                float x = i == 0 ? 5 : i == 1 ? 72 : i == 2 ? 182 : 261;
+                HudSkin.Icon(_attributes.transform, cells[i], x, 7, 28);
+                _stats[i] = MenuArt.Label(_attributes.transform, "", x + 31, 2, i == 1 ? 75 : i == 2 ? 44 : 34, 38, 16, MenuArt.Light);
+                _stats[i].resizeTextMinSize = 11;
+            }
             _overflow = HudBuild.Text(panel, "Overflow", new Vector2(1f, 0f), new Vector2(-12f, 8f), new Vector2(120f, 28f), 20, TextAnchor.LowerRight);
             _panel.gameObject.SetActive(false);
         }
@@ -128,16 +158,34 @@ namespace Rts.Game.Hud
             {
                 _selection = FindAnyObjectByType<SelectionController>();
             }
-            _units.Clear();
+            // Keep the display order while the same living units remain selected.
+            int count = 0;
+            bool changed = false;
             if (_commands != null && _selection != null && _commands.IsReady)
             {
-                foreach (EntityId id in _selection.Selected)
+                var ids = _selection.Selected;
+                for (int i = 0; i < ids.Count; i++)
                 {
-                    if (_commands.Host.Match.Units.TryGet(id, out Unit unit))
-                    {
-                        _units.Add(unit);
-                    }
+                    if (!_commands.Host.Match.Units.TryGet(ids[i], out Unit unit)) continue;
+                    if (count == _previous.Count) { _previous.Add(unit); changed = true; }
+                    else if (_previous[count] != unit) { _previous[count] = unit; changed = true; }
+                    count++;
                 }
+            }
+            if (count < _previous.Count)
+            {
+                _previous.RemoveRange(count, _previous.Count - count);
+                changed = true;
+            }
+            if (changed)
+            {
+                bool removed = _units.Count > count;
+                _units.Clear();
+                _units.AddRange(_previous);
+                if (count > 1) SortForIcons(_units);
+                if (count != 1) _focus = null;
+                if (count > 0 && !removed && !_commands.Host.IsPlayback)
+                    GetComponent<HudFeedback>()?.Play(HudFeedback.Selection(_units[0].Definition.FactionId));
             }
             _panel.gameObject.SetActive(_units.Count > 0);
             if (_units.Count == 0)
@@ -145,6 +193,14 @@ namespace Rts.Game.Hud
                 return;
             }
             bool single = _units.Count == 1;
+            string faction = _units[0].Definition.FactionId;
+            _panel.color = RosterArt.Panel(faction);
+            HudSkin.Paint(_trim, faction);
+            _attributes.gameObject.SetActive(single);
+            _role.color = RosterArt.Accent(faction);
+            _frame.gameObject.SetActive(single);
+            _meter.Visible(single);
+            _role.gameObject.SetActive(single);
             _title.gameObject.SetActive(single);
             _healthBack.gameObject.SetActive(single);
             _details.gameObject.SetActive(single);
@@ -156,7 +212,6 @@ namespace Rts.Game.Hud
             }
             else
             {
-                SortForIcons(_units);
                 ShowIcons(_units.Count);
             }
         }
@@ -170,7 +225,18 @@ namespace Rts.Game.Hud
             // Tick rate for every countdown. Unit: ticks per second. Range: 10 to 60.
             int rate = sim.Clock.TicksPerSecond;
             _title.text = definition.DisplayName;
-            SetFill(_healthFill, SingleBarWidth, HealthFraction(unit));
+            RosterArt.Bind(_portrait, definition.Id);
+            string role = definition.Hq != null ? "HEADQUARTERS" : definition.Economy.CanGather ? "WORKER" :
+                definition.Economy.FootprintTiles > 0 ? "STRUCTURE" : unit.EffectiveLayer.ToString().ToUpperInvariant() + " UNIT";
+            _role.text = (definition.FactionId == "skai" ? "SKAI RIDERS" : definition.FactionId.ToUpperInvariant()) + "   /   " + role;
+            _meter.Refresh(sim, unit);
+            if (_hint.Active) _guide.Selected(sim, unit);
+            Health(sim, unit);
+            _stats[0].text = definition.Weapon == null ? "-" : definition.Weapon.Damage.ToFloatForPresentation().ToString("0.#");
+            _stats[1].text = unit.ArmourType;
+            _stats[2].text = definition.SpeedTilesPerSecond.ToFloatForPresentation().ToString("0.#");
+            _stats[3].text = definition.SightRangeTiles.ToFloatForPresentation().ToString("0.#");
+
             _builder.Clear();
             _builder.Append("Health ").Append(HudBuild.Whole(unit.Health)).Append(" / ").Append(HudBuild.Whole(definition.MaxHealth));
             if (definition.ShieldDome != null)
@@ -207,17 +273,54 @@ namespace Rts.Game.Hud
                     _builder.Append(", carrying ").Append(unit.CarriedAmount).Append(' ').Append(unit.CarriedKind);
                 }
             }
+            if (definition.Hq == null && !unit.IsUnderConstruction && definition.Weapon != null)
+            {
+                var attack = definition.Weapon;
+                _builder.Append("\nBase ").Append(attack.Damage.ToFloatForPresentation().ToString("0.#"))
+                    .Append(' ').Append(attack.DamageType).Append("    Range ").Append(attack.RangeTiles.ToFloatForPresentation().ToString("0.#"))
+                    .Append("    ").Append(attack.CooldownSeconds.ToFloatForPresentation().ToString("0.##")).Append(" s");
+            }
+            else if (definition.Economy.ProvidesSupply > 0 && definition.Hq == null)
+                _builder.Append("\nProvides ").Append(definition.Economy.ProvidesSupply).Append(" supply");
             AppendStatuses(sim, unit, rate);
             _details.text = _builder.ToString();
         }
 
-        /// <summary>Adds a line for the statuses and Momentum stacks the unit has, if any.</summary>
+        // The front edge is authoritative. A short red trail explains lost health, never healing.
+        private void Health(Simulation sim, Unit unit)
+        {
+            float hp = HealthFraction(unit);
+            int tick = sim.Clock.Tick;
+            if (_focus != unit || tick < _seenTick || hp > _lastHealth || HudFeedback.Reduced)
+            {
+                _trail = hp;
+                _lastHit = -10;
+            }
+            else if (hp < _lastHealth)
+            {
+                _trail = Mathf.Max(_lastHealth, _damageTrail.sizeDelta.x / SingleBarWidth);
+                _lastHit = Time.unscaledTime;
+            }
+            _focus = unit;
+            _lastHealth = hp;
+            _seenTick = tick;
+            _healthFill.GetComponent<Image>().color = hp <= .25f ? MenuArt.Coral : MenuArt.Mint;
+            _damageTrail.GetComponent<Image>().color = hp <= .25f ? MenuArt.Gold : MenuArt.Coral;
+            SetFill(_healthFill, SingleBarWidth, hp);
+            SetFill(_damageTrail, SingleBarWidth, hp + (_trail - hp) * HudFeedback.Fade(_lastHit + .10f, .52f));
+            _frame.color = Color.Lerp(_role.color, MenuArt.Coral, HudFeedback.Fade(_lastHit, .34f));
+        }
+
+        /// <summary>Adds a line for the statuses the unit has, if any.</summary>
         /// <param name="sim">The running match.</param>
         /// <param name="unit">The selected unit.</param>
         /// <param name="rate">Ticks per second.</param>
         private void AppendStatuses(Simulation sim, Unit unit, int rate)
         {
             // Length of the builder before the status line, to tell whether anything was added.
+            _effects[0].gameObject.SetActive(unit.Statuses.IsGrounded);
+            _effects[1].gameObject.SetActive(unit.Statuses.IsSlowed);
+            _effects[2].gameObject.SetActive(unit.Statuses.DrenchHits > 0);
             int start = _builder.Length;
             if (unit.Statuses.IsGrounded)
             {
@@ -230,11 +333,6 @@ namespace Rts.Game.Hud
             if (unit.Statuses.DrenchHits > 0)
             {
                 _builder.Append("Drenched x").Append(unit.Statuses.DrenchHits).Append("   ");
-            }
-            if (sim.Mechanics.TryGetValue(MomentumMechanic.MechanicId, out IFactionMechanic mechanic)
-                && mechanic is MomentumMechanic momentum && momentum.TryGetState(unit.Id, out MomentumState state) && state.Stacks > 0)
-            {
-                _builder.Append("Momentum ").Append(state.Stacks);
             }
             if (_builder.Length > start)
             {
@@ -254,8 +352,8 @@ namespace Rts.Game.Hud
                 Icon icon = i < _icons.Count ? _icons[i] : CreateIcon(i);
                 Unit unit = _units[i];
                 icon.Background.gameObject.SetActive(true);
-                string name = unit.Definition.DisplayName;
-                icon.Label.text = name.Length > 4 ? name.Substring(0, 4) : name;
+                RosterArt.Bind(icon.Art, unit.Definition.Id);
+                if (icon.Hint.Active) _guide.Selected(_commands.Host.Match, unit);
                 SetFill(icon.HealthFill, IconSize - 8f, HealthFraction(unit));
             }
             for (int i = shown; i < _icons.Count; i++)
@@ -270,12 +368,12 @@ namespace Rts.Game.Hud
         private Icon CreateIcon(int index)
         {
             // Slot position from the panel's top-left corner. Unit: reference pixels.
-            Vector2 position = new Vector2(16f + (index % iconsPerRow) * (IconSize + IconGap), -14f - (index / iconsPerRow) * (IconSize + IconGap));
+            Vector2 position = new Vector2(16f + (index % iconsPerRow) * (IconSize + IconGap), -28f - (index / iconsPerRow) * (IconSize + IconGap));
             Image background = HudBuild.Image(_panel.transform, "Icon " + index, new Vector2(0f, 1f), position, new Vector2(IconSize, IconSize), MenuArt.Tile);
-            Text label = HudBuild.Text(background.transform, "Label", new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(IconSize, 24f), 16, TextAnchor.UpperCenter);
+            RawImage art = MenuArt.Art(background.transform, null, 1, 1, 54, 54, Color.white);
             Image back = HudBuild.Image(background.transform, "Health Back", new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(IconSize - 8f, BarHeight), new Color(0f, 0f, 0f, 0.6f));
             RectTransform fill = HudBuild.Image(back.transform, "Health Fill", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(IconSize - 8f, BarHeight), healthColor).rectTransform;
-            Icon icon = new Icon { Background = background, Label = label, HealthFill = fill };
+            Icon icon = new Icon { Background = background, Art = art, Hint = HudHint.Attach(art, _guide), HealthFill = fill };
             _icons.Add(icon);
             return icon;
         }
@@ -299,23 +397,26 @@ namespace Rts.Game.Hud
 
         /// <summary>Orders units by EntityId, then groups them by definition with groups in the order of their lowest EntityId (stable).</summary>
         /// <param name="units">The selected living units; reordered in place.</param>
-        private static void SortForIcons(List<Unit> units)
+        private void SortForIcons(List<Unit> units)
         {
             units.Sort((a, b) => a.Id.CompareTo(b.Id));
             // Group rank per definition ID: the position of its first (lowest-ID) unit. Presentation scratch.
-            Dictionary<string, int> rank = new Dictionary<string, int>();
+            _rank.Clear();
             for (int i = 0; i < units.Count; i++)
             {
-                if (!rank.ContainsKey(units[i].Definition.Id))
+                if (!_rank.ContainsKey(units[i].Definition.Id))
                 {
-                    rank.Add(units[i].Definition.Id, i);
+                    _rank.Add(units[i].Definition.Id, i);
                 }
             }
-            units.Sort((a, b) =>
-            {
-                int byGroup = rank[a.Definition.Id].CompareTo(rank[b.Definition.Id]);
-                return byGroup != 0 ? byGroup : a.Id.CompareTo(b.Id);
-            });
+            _byGroup ??= CompareGroup;
+            units.Sort(_byGroup);
+        }
+
+        private int CompareGroup(Unit a, Unit b)
+        {
+            int byGroup = _rank[a.Definition.Id].CompareTo(_rank[b.Definition.Id]);
+            return byGroup != 0 ? byGroup : a.Id.CompareTo(b.Id);
         }
     }
 }

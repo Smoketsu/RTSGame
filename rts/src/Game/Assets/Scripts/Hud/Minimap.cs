@@ -48,8 +48,8 @@ namespace Rts.Game.Hud
             }
         }
 
-        /// <summary>Edge of the minimap's longer side. Unit: reference pixels (1920 x 1080). Range: 128 to 512; default 256.</summary>
-        [SerializeField, Range(128f, 512f)] private float size = 256f;
+        /// <summary>Edge of the minimap's longer side. Unit: reference pixels (1920 x 1080). Range: 128 to 256; default 256.</summary>
+        [SerializeField, Range(128f, 256f)] private float size = 256f;
 
         /// <summary>Brightness of explored tiles the team does not see now. Unit: fraction. Range: 0 to 1; default 0.45.</summary>
         [SerializeField, Range(0f, 1f)] private float exploredBrightness = 0.45f;
@@ -62,6 +62,20 @@ namespace Rts.Game.Hud
 
         /// <summary>The image showing the texture. Range: non-null after Awake.</summary>
         private RawImage _image;
+        private Image _trim;
+        private CommandRail _rail;
+        private PlayerId _lastViewer = PlayerId.None;
+        private Simulation _match;
+        private int _alarmTile = -1;
+        private int _alarmUntil;
+
+        /// <summary>Record only the last location of a damaged friendly unit, never its attacker.</summary>
+        internal void Ping(Simulation sim, PlayerId owner, Unit target)
+        {
+            if (owner != target.Owner || (_match != null && sim != _match)) return;
+            _alarmTile = sim.Terrain.TileOf(target.Position);
+            _alarmUntil = sim.Clock.Tick + sim.Clock.TicksPerSecond * 5;
+        }
 
         /// <summary>One pixel per tile; null until the match runs.</summary>
         private Texture2D _texture;
@@ -93,8 +107,15 @@ namespace Rts.Game.Hud
         /// <summary>Builds the image, bottom left, with its pointer receiver; hidden until a match runs.</summary>
         private void Awake()
         {
-            _image = HudBuild.Rect(transform, "Minimap", new Vector2(0f, 0f), new Vector2(12f, 10f), new Vector2(size, size)).gameObject.AddComponent<RawImage>();
+            _image = HudBuild.Rect(transform, "Minimap", new Vector2(0f, 0f), new Vector2(32f, 32f), new Vector2(size, size)).gameObject.AddComponent<RawImage>();
             _image.color = Color.white;
+            _image.raycastTarget = true;
+            _rail = new CommandRail(transform);
+            // The frame is behind the map and never alters the raycast rectangle.
+            _trim = HudSkin.Trim(transform, 0, 65);
+            _trim.rectTransform.anchorMin = _trim.rectTransform.anchorMax = _trim.rectTransform.pivot = Vector2.zero;
+            _trim.rectTransform.anchoredPosition = new Vector2(7, 7);
+            _trim.gameObject.SetActive(false);
             _image.gameObject.AddComponent<Pointer>().Owner = this;
             _image.gameObject.SetActive(false);
         }
@@ -121,6 +142,8 @@ namespace Rts.Game.Hud
             }
             bool ready = _commands != null && _commands.IsReady && _terrain != null && _terrain.HasTerrain;
             _image.gameObject.SetActive(ready);
+            _trim.gameObject.SetActive(ready);
+            _rail.Visible(ready);
             if (!ready)
             {
                 return;
@@ -128,6 +151,19 @@ namespace Rts.Game.Hud
             Simulation sim = _commands.Host.Match;
             int width = sim.Terrain.Width;
             int height = sim.Terrain.Height;
+            if (_match != sim || _lastViewer != _commands.LocalPlayer || sim.Clock.Tick < _baseTick)
+            {
+                _lastViewer = _commands.LocalPlayer;
+                _match = sim;
+                _alarmTile = -1;
+                _baseTick = -1;
+                HudSkin.Paint(_trim, HudSkin.Faction(sim, _lastViewer));
+                if (_texture != null && (_texture.width != width || _texture.height != height))
+                {
+                    Destroy(_texture);
+                    _texture = null;
+                }
+            }
             if (_texture == null)
             {
                 _texture = new Texture2D(width, height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Minimap" };
@@ -135,20 +171,52 @@ namespace Rts.Game.Hud
                 _frame = new Color32[width * height];
                 _image.texture = _texture;
                 // Keep the map's aspect inside the square. Unit: reference pixels.
-                float scale = size / Mathf.Max(width, height);
+                float scale = Mathf.Min(size, 256f) / Mathf.Max(width, height);
                 _image.rectTransform.sizeDelta = new Vector2(width * scale, height * scale);
             }
+            Vector2 area = _image.rectTransform.sizeDelta;
+            _trim.rectTransform.sizeDelta = new Vector2(area.x + 50, area.y + 50);
+            _rail.Refresh(_commands, area.x + 73);
             TeamId team = sim.Players.TeamOf(_commands.LocalPlayer);
             if (sim.Clock.Tick != _baseTick || FogView.ShowAll != _baseShowAll)
             {
                 DrawBase(sim, team, width, height);
             }
             System.Array.Copy(_base, _frame, _base.Length);
+            DrawFields(sim, team, width, height);
             DrawUnits(sim, team, width, height);
             DrawCore(sim, width, height);
             DrawCameraFrame(width, height);
+            if (_alarmTile >= 0 && sim.Clock.Tick < _alarmUntil)
+            {
+                int radius = HudFeedback.Reduced ? 5 : 2 + (sim.Clock.Tick % sim.Clock.TicksPerSecond) * 5 / sim.Clock.TicksPerSecond;
+                Diamond(_alarmTile % width, _alarmTile / width, radius, new Color32(255, 89, 58, 255), width, height);
+            }
             _texture.SetPixels32(_frame);
             _texture.Apply(false);
+        }
+
+        /// <summary>Only disclose deposits and depletion inside current vision.</summary>
+        private void DrawFields(Simulation sim, TeamId team, int width, int height)
+        {
+            foreach (var field in sim.Resources.All)
+            {
+                if (field.IsDepleted || (!FogView.ShowAll && !sim.Vision.IsTileVisible(team, field.X, field.Y))) continue;
+                Color32 color = field.Kind == ResourceKind.Common ? MenuArt.Mint : MenuArt.Gold;
+                Diamond(field.X, field.Y, 2, new Color32(5, 16, 28, 255), width, height);
+                Diamond(field.X, field.Y, 1, color, width, height);
+                Plot(field.X, field.Y, color, width, height);
+            }
+        }
+
+        private void Diamond(int cx, int cy, int radius, Color32 color, int width, int height)
+        {
+            for (int x = -radius; x <= radius; x++)
+            {
+                int y = radius - Mathf.Abs(x);
+                Plot(cx + x, cy + y, color, width, height);
+                Plot(cx + x, cy - y, color, width, height);
+            }
         }
 
         /// <summary>Terrain colour per tile, full where visible, dimmed where explored, black where never seen.</summary>
@@ -170,7 +238,7 @@ namespace Rts.Game.Hud
                     {
                         colour = sim.Vision.IsTileExplored(team, x, y)
                             ? new Color32((byte)(colour.r * exploredBrightness), (byte)(colour.g * exploredBrightness), (byte)(colour.b * exploredBrightness), 255)
-                            : new Color32(0, 0, 0, 255);
+                            : new Color32(5, 14, 26, 255);
                     }
                     _base[index] = colour;
                 }

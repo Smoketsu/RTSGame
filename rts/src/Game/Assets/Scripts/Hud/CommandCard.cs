@@ -6,8 +6,7 @@
 // same order with a research ID. Several producers of the same definition selected: the order goes to the complete one with the
 // shortest queue, ties lowest EntityId. Buttons grey out only for a missing prerequisite, a producer under construction, an HQ that
 // is not Rooted, or research already done; anything else is sent and the simulation answers (message line). Every number is read
-// from the simulation when drawn. Shortcut: the cost, supply, time and "Requires" text is printed on the button instead of a
-// hover tooltip, so a Play Mode check can read it.
+// from the simulation when drawn. Costs stay on the buttons. Hover or focus for details and prerequisites.
 // Workers (UI-3): with own workers selected and no producer, the card shows one "Build" button (key B); B or the button opens the
 // build menu, one button per structure of the local faction (faction UnitIds with a footprint that are not HQs, walls and gates
 // included, in file order, same greying rules), and picking one starts BuildPlacement (a drag for walls and gates, UI-4).
@@ -53,6 +52,15 @@ namespace Rts.Game.Hud
 
             /// <summary>Second line: cost, supply and time, or why the button is grey. Range: non-null.</summary>
             public Text Info;
+            public Image Cooldown, Focus, Glow;
+            public float Lit = -10;
+            public string Entry;
+            public Unit Cooling;
+            public int Tick;
+            public bool Ready;
+            public RawImage Art;
+            public Image Badge;
+            public HudHint Hint;
         }
 
         /// <summary>One pooled icon of the queue strip.</summary>
@@ -61,11 +69,14 @@ namespace Rts.Game.Hud
             /// <summary>Icon background. Range: non-null.</summary>
             public Image Background;
 
-            /// <summary>Short name. Range: non-null.</summary>
-            public Text Label;
+            /// <summary>Portrait with a badge for queued research.</summary>
+            public RawImage Art;
+            public Image Badge;
+            public HudHint Hint;
 
             /// <summary>Progress fill of the head entry (zero width for waiting entries). Range: non-null.</summary>
             public RectTransform Progress;
+            public Text Cancel;
 
             /// <summary>Click target that cancels this entry. Range: non-null.</summary>
             public Button Button;
@@ -94,6 +105,9 @@ namespace Rts.Game.Hud
         private const string GroundingEntry = "#grounding";
 
         /// <summary>Entry placeholder of the wave button (not a unit or research ID).</summary>
+        private const string Advance = "#advance";
+        private const string Stop = "#stop";
+        private bool _canMove;
         private const string WaveEntry = "#wave";
 
         /// <summary>Key that opens and closes the build menu (player_interface.md key table, placeholder).</summary>
@@ -106,10 +120,10 @@ namespace Rts.Game.Hud
         private const int Columns = 4;
 
         /// <summary>Button width. Unit: reference pixels.</summary>
-        private const float ButtonWidth = 132f;
+        private const float ButtonWidth = 128f;
 
         /// <summary>Button height. Unit: reference pixels.</summary>
-        private const float ButtonHeight = 76f;
+        private const float ButtonHeight = 82f;
 
         /// <summary>Gap between buttons and the card's inner margin. Unit: reference pixels.</summary>
         private const float Gap = 8f;
@@ -128,6 +142,12 @@ namespace Rts.Game.Hud
 
         /// <summary>The card background; hidden while no producer is selected. Range: non-null after Awake.</summary>
         private Image _card;
+        private HintPanel _guide;
+        private Image _trim, _queueTrim;
+        private Text _remaining;
+        private Image _progress;
+        private int _layoutColumns;
+        private int _queueRows = 1;
 
         /// <summary>The queue strip background; hidden while no producer is selected. Range: non-null after Awake.</summary>
         private Image _queue;
@@ -173,17 +193,46 @@ namespace Rts.Game.Hud
         {
             // Card size from the button grid. Unit: reference pixels.
             Vector2 cardSize = new Vector2(Columns * ButtonWidth + (Columns + 1) * Gap, 2 * ButtonHeight + 3 * Gap);
-            _card = HudBuild.Image(transform, "Command Card", new Vector2(1f, 0f), new Vector2(-12f, 10f), cardSize, HudBuild.PanelColor);
+            _card = HudBuild.Image(transform, "Command Card", new Vector2(1f, 0f), new Vector2(-20f, 20f), cardSize, HudBuild.PanelColor);
             _card.raycastTarget = true;
+            _guide = new HintPanel(transform, true);
+            _trim = HudSkin.Trim(_card.transform, 9, 29);
             for (int i = 0; i < SlotKeys.Length; i++)
             {
                 _slots.Add(CreateSlot(i));
             }
-            _queue = HudBuild.Image(transform, "Queue Strip", new Vector2(1f, 0f), new Vector2(-12f, 18f + cardSize.y), new Vector2(cardSize.x, QueueIconSize + 2 * Gap), HudBuild.PanelColor);
+            _queue = HudBuild.Image(transform, "Queue Strip", new Vector2(1f, 0f), new Vector2(-20f, 45f + cardSize.y), new Vector2(cardSize.x, QueueIconSize + 2 * Gap), HudBuild.PanelColor);
             _queue.raycastTarget = true;
+            _queueTrim = HudSkin.Trim(_queue.transform, 8, 24);
+            _remaining = MenuArt.Label(_queue.transform, "", 405, 5, 130, 31, 17, MenuArt.Light, TextAnchor.MiddleRight);
+            MenuArt.Box(_queue.transform, 404, 41, 130, 6, MenuArt.Tile);
+            _progress = MenuArt.Box(_queue.transform, 404, 41, 130, 6, MenuArt.Mint);
             _queueLabel = HudBuild.Text(_queue.transform, "Queue Label", new Vector2(0f, 0.5f), new Vector2(Gap, 0f), new Vector2(110f, QueueIconSize), 18, TextAnchor.MiddleLeft);
             _card.gameObject.SetActive(false);
             _queue.gameObject.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (_selection != null) _selection.MobileHotkey -= OnMobileHotkey;
+        }
+
+        private void OnMobileHotkey(bool advance)
+        {
+            if (_mode == CardMode.Hidden || _commands == null || !_commands.IsReady || _commands.Host.IsPlayback) return;
+            int index = _entries.IndexOf(advance ? Advance : Stop);
+            if (index >= 0) Acknowledge(index);
+        }
+
+        private void Acknowledge(int index)
+        {
+            Slot selected = _slots[index];
+            selected.Lit = Time.unscaledTime;
+            selected.Ready = false;
+            if (_mode == CardMode.Workers && _entries[index] == "") return; // Build plays when the grid opens.
+            bool target = _entries[index] == Advance || _mode == CardMode.BuildMenu ||
+                (_mode == CardMode.Abilities && _entries[index] != Stop);
+            GetComponent<HudFeedback>()?.Play(target ? HudCue.Target : HudCue.Press);
         }
 
         /// <summary>Refreshes the card and the queue from the selection and the simulation, and handles the slot keys.</summary>
@@ -196,6 +245,7 @@ namespace Rts.Game.Hud
             if (_selection == null)
             {
                 _selection = FindAnyObjectByType<SelectionController>();
+                if (_selection != null) _selection.MobileHotkey += OnMobileHotkey;
             }
             if (_placement == null)
             {
@@ -207,7 +257,17 @@ namespace Rts.Game.Hud
             }
             // No orders in a replay: the card is hidden while one plays (player_interface_2.md UI-15).
             Simulation sim = _commands != null && _selection != null && _commands.IsReady && !_commands.Host.IsPlayback ? _commands.Host.Match : null;
+            CardMode previousMode = _mode;
             _mode = sim == null ? CardMode.Hidden : ChooseMode(sim);
+            if (previousMode != _mode)
+            {
+                foreach (Slot slot in _slots)
+                {
+                    slot.Cooling = null;
+                    slot.Lit = -10;
+                }
+                if (_mode == CardMode.BuildMenu) GetComponent<HudFeedback>()?.Play(HudCue.Build);
+            }
             _card.gameObject.SetActive(_mode != CardMode.Hidden);
             _queue.gameObject.SetActive(_mode == CardMode.Producer);
             if (_mode == CardMode.Hidden)
@@ -215,7 +275,16 @@ namespace Rts.Game.Hud
                 return;
             }
             sim.Players.TryGet(_commands.LocalPlayer, out Player player);
+            _card.color = _queue.color = RosterArt.Panel(player.FactionId);
+            HudSkin.Paint(_trim, player.FactionId);
+            HudSkin.Paint(_queueTrim, player.FactionId);
+            _progress.color = _queueLabel.color = RosterArt.Accent(player.FactionId);
             ListEntries(sim, player);
+            if (_canMove && (_mode == CardMode.Abilities || _mode == CardMode.Workers))
+            {
+                _entries.Add(Advance);
+                _entries.Add(Stop);
+            }
             FitCard(_entries.Count);
             for (int i = 0; i < _slots.Count; i++)
             {
@@ -225,7 +294,7 @@ namespace Rts.Game.Hud
                 {
                     DrawSlot(sim, player, i);
                     // The Build button's key B is handled by ChooseMode, so it toggles once per press.
-                    if (_mode != CardMode.Workers && _slots[i].Button.interactable && GameInput.GetKeyDown(SlotKeys[i]))
+                    if (_mode != CardMode.Workers && _entries[i] != Advance && _entries[i] != Stop && _slots[i].Button.interactable && GameInput.GetKeyDown(SlotKeys[i]))
                     {
                         Click(i);
                     }
@@ -244,8 +313,37 @@ namespace Rts.Game.Hud
             int columns = Mathf.Clamp(count, 1, Columns);
             int rows = count > Columns ? 2 : 1;
             float height = Gap + rows * (ButtonHeight + Gap);
-            _card.rectTransform.sizeDelta = new Vector2(Gap + columns * (ButtonWidth + Gap), height);
-            _queue.rectTransform.anchoredPosition = new Vector2(-12, 18 + height);
+            float width = columns == 1 ? 242 : columns == 2 ? 232 : columns == 3 ? 172 : ButtonWidth;
+            _card.rectTransform.sizeDelta = new Vector2(Gap + columns * (width + Gap), height);
+            if (_mode == CardMode.Producer)
+            {
+                _queueRows = Mathf.Max(1, (_producers[0].ProductionQueue.Count + 4) / 5);
+                _queue.rectTransform.sizeDelta = new Vector2(_queue.rectTransform.sizeDelta.x,
+                    QueueIconSize + 2 * Gap + (_queueRows - 1) * (QueueIconSize + 6));
+            }
+            _queue.rectTransform.anchoredPosition = new Vector2(-20, 46 + height);
+            _guide.PlaceAbove(54 + height + (_mode == CardMode.Producer ? QueueIconSize + 5 * Gap + (_queueRows - 1) * (QueueIconSize + 6) : 0));
+            if (_layoutColumns == columns) return;
+            _layoutColumns = columns;
+            // Short rows can afford a larger portrait with both lines of text beside it.
+            bool wide = columns <= 2;
+            for (int i = 0; i < _slots.Count; i++)
+            {
+                Slot slot = _slots[i];
+                RectTransform rect = slot.Background.rectTransform;
+                rect.anchoredPosition = new Vector2(Gap + i % Columns * (width + Gap), rect.anchoredPosition.y);
+                rect.sizeDelta = new Vector2(width, ButtonHeight);
+                slot.Art.rectTransform.sizeDelta = wide ? new Vector2(74, 74) : new Vector2(50, 50);
+                slot.Cooldown.rectTransform.sizeDelta = slot.Art.rectTransform.sizeDelta;
+                slot.Focus.rectTransform.sizeDelta = new Vector2(width, 3);
+                slot.Glow.rectTransform.sizeDelta = new Vector2(width, ButtonHeight);
+                slot.Badge.rectTransform.anchoredPosition = wide ? new Vector2(55, -56) : new Vector2(31, -32);
+                slot.Name.rectTransform.anchoredPosition = wide ? new Vector2(84, -2) : new Vector2(57, -1);
+                slot.Name.rectTransform.sizeDelta = wide ? new Vector2(width - 88, 46) : new Vector2(width - 60, 52);
+                slot.Info.rectTransform.anchoredPosition = wide ? new Vector2(84, -46) : new Vector2(2, -53);
+                slot.Info.rectTransform.sizeDelta = wide ? new Vector2(width - 88, 27) : new Vector2(width - 4, 26);
+                slot.Info.alignment = wide ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
+            }
         }
 
         /// <summary>Collects the selected workers and producers, applies B and Esc to the build menu, and picks what the card shows.</summary>
@@ -253,11 +351,13 @@ namespace Rts.Game.Hud
         private CardMode ChooseMode(Simulation sim)
         {
             _workers.Clear();
+            _canMove = false;
             foreach (EntityId id in _selection.Selected)
             {
-                if (sim.Units.TryGet(id, out Unit unit) && unit.Owner == _commands.LocalPlayer && unit.Definition.Economy.CanGather)
+                if (sim.Units.TryGet(id, out Unit unit) && unit.Owner == _commands.LocalPlayer)
                 {
-                    _workers.Add(unit);
+                    if (unit.Definition.Economy.CanGather) _workers.Add(unit);
+                    if (SelectionController.CanMove(unit)) _canMove = true;
                 }
             }
             if (_workers.Count == 0)
@@ -284,7 +384,7 @@ namespace Rts.Game.Hud
             {
                 return CardMode.Abilities;
             }
-            return _workers.Count > 0 ? CardMode.Workers : CardMode.Hidden;
+            return _workers.Count > 0 ? CardMode.Workers : _canMove ? CardMode.Abilities : CardMode.Hidden;
         }
 
         /// <summary>True when the selection holds an own unit with the ability.</summary>
@@ -406,6 +506,45 @@ namespace Rts.Game.Hud
         {
             Slot slot = _slots[index];
             string id = _entries[index];
+            if (slot.Entry != id)
+            {
+                slot.Cooling = null;
+                slot.Lit = -10;
+                slot.Entry = id;
+            }
+            float light = HudFeedback.Fade(slot.Lit, slot.Ready ? .52f : .23f);
+            if (light > 0)
+            {
+                Color tint = slot.Ready ? MenuArt.Mint : RosterArt.Accent(player.FactionId);
+                tint.a = light * .34f;
+                slot.Glow.color = tint;
+            }
+            slot.Glow.gameObject.SetActive(light > 0);
+            string imageId = id == GroundingEntry && player.FactionId == "earth" ? "#gravity" : id;
+            bool mobile = id == Advance || id == Stop;
+            if (mobile) HudSkin.SetIcon(slot.Art, id == Advance ? HudSkin.Damage : HudSkin.Armour);
+            else RosterArt.Bind(slot.Art, imageId);
+            slot.Badge.gameObject.SetActive(sim.Content.Researches.ContainsKey(id));
+            slot.Focus.color = slot.Key.color = RosterArt.Accent(player.FactionId);
+            slot.Focus.gameObject.SetActive(slot.Hint.Active);
+            if (_mode != CardMode.Abilities || mobile) slot.Cooldown.fillAmount = 0;
+            if (mobile)
+            {
+                bool advance = id == Advance;
+                bool armed = advance && _selection.AttackMoveArmed;
+                slot.Button.interactable = true;
+                slot.Background.color = armed ? ResearchColor : TrainColor;
+                slot.Key.text = advance ? "A" : "S";
+                slot.Name.text = advance ? "Attack move" : "Stop";
+                slot.Art.color = Color.white;
+                slot.Info.color = armed ? MenuArt.Gold : MenuArt.Soft;
+                slot.Info.text = advance ? (armed ? "Pick a destination" : "Target ground") : "Immediate";
+                if (slot.Hint.Active) _guide.Show(player.FactionId, id, "ORDERS   /   " + slot.Key.text,
+                    slot.Name.text, advance ? "Move to a point and engage enemies along the way. Unarmed units move to the destination."
+                        : "Stop the selected mobile units at their current positions.",
+                    advance ? "Left-click a destination. Esc cancels." : "Applies immediately");
+                return;
+            }
             // Tick rate for times. Unit: ticks per second. Range: 10 to 60.
             int rate = sim.Clock.TicksPerSecond;
             if (_mode == CardMode.Workers)
@@ -414,7 +553,10 @@ namespace Rts.Game.Hud
                 slot.Button.interactable = true;
                 slot.Key.text = BuildMenuKey.ToString();
                 slot.Name.text = "Build";
+                slot.Art.color = Color.white;
                 slot.Info.text = "Structures";
+                if (slot.Hint.Active) _guide.Show(player.FactionId, "", "WORKER   /   B", "Build",
+                    "Open the structure list. Pick a building and choose a location on the map.", "Esc closes the list");
                 slot.Info.color = MenuArt.Soft;
                 return;
             }
@@ -425,6 +567,8 @@ namespace Rts.Game.Hud
                 int cooldown = int.MaxValue;
                 // The ability's display name from the first selected caster's data.
                 string abilityName = null;
+                UnitDefinition source = null;
+                Unit soleCaster = null;
                 foreach (EntityId casterId in _selection.Selected)
                 {
                     if (sim.Units.TryGet(casterId, out Unit caster) && caster.Owner == _commands.LocalPlayer && AbilityTargeting.Has(caster.Definition, kind))
@@ -432,16 +576,33 @@ namespace Rts.Game.Hud
                         cooldown = Mathf.Min(cooldown, AbilityTargeting.CooldownTicks(sim, caster, kind));
                         if (abilityName == null)
                         {
+                            soleCaster = caster;
+                            source = caster.Definition;
                             abilityName = kind == AbilityKind.Grounding ? caster.Definition.GroundingAbility.DisplayName : caster.Definition.Flood.WaveDisplayName;
                         }
                     }
                 }
                 slot.Background.color = ResearchColor;
                 slot.Button.interactable = true;
+                // A different selection or a seek must never look like a cooldown ending.
+                if (_selection.Selected.Count != 1) soleCaster = null;
+                if (soleCaster != null && slot.Cooling == soleCaster && cooldown == 0 && sim.Clock.Tick >= slot.Tick)
+                {
+                    slot.Ready = true;
+                    slot.Lit = Time.unscaledTime;
+                    GetComponent<HudFeedback>()?.Play(HudCue.Ready);
+                }
+                slot.Cooling = cooldown > 0 ? soleCaster : null;
+                slot.Tick = sim.Clock.Tick;
                 slot.Key.text = SlotKeys[index].ToString();
                 slot.Name.text = abilityName;
                 slot.Info.text = cooldown == 0 ? "Ready" : HudBuild.Seconds(cooldown, rate);
-                slot.Info.color = MenuArt.Soft;
+                int total = kind == AbilityKind.Wave ? sim.Tuning.Flood.WaveCooldownTicks(sim.Clock)
+                    : source != null ? sim.Clock.SecondsToTicks(source.GroundingAbility.CooldownSeconds) : 0;
+                slot.Cooldown.fillAmount = total > 0 ? Mathf.Clamp01(cooldown / (float)total) : 0;
+                if (slot.Hint.Active && source != null) _guide.Ability(sim, source, imageId, abilityName, slot.Info.text);
+                slot.Art.color = cooldown > 0 ? MenuArt.Soft : Color.white;
+                slot.Info.color = cooldown > 0 ? MenuArt.Gold : MenuArt.Mint;
                 return;
             }
             // True when a selected producer can take orders now (always true for the build menu, which has no producer).
@@ -480,11 +641,19 @@ namespace Rts.Game.Hud
             slot.Button.interactable = interactable;
             slot.Key.text = SlotKeys[index].ToString();
             slot.Name.text = HudBuild.NameOf(sim, id);
-            slot.Info.text = info;
-            slot.Info.color = interactable && !affordable ? UnaffordableColor : MenuArt.Soft;
+            slot.Info.text = info.StartsWith("Requires ") ? "Locked" : info;
+            slot.Art.color = !interactable ? new Color32(129, 145, 163, 255)
+                : research != null ? new Color32(145, 241, 255, 255) : Color.white;
+            if (slot.Hint.Active)
+            {
+                string action = _mode == CardMode.BuildMenu ? "BUILD" : research != null ? "RESEARCH" : "TRAIN";
+                if (!affordable && interactable && info != "In progress") action += "   /   SHORT ON RESOURCES";
+                _guide.Order(sim, player.FactionId, id, action, info, interactable, affordable);
+            }
+            slot.Info.color = interactable && !affordable && info != "In progress" ? UnaffordableColor : MenuArt.Soft;
         }
 
-        /// <summary>The cost line of a button: "50c 0r 1s 12.0 s"; supply is left out when negative (research).</summary>
+        /// <summary>The cost line of a button: "50c 1 pop 12s". Omit zero costs.</summary>
         /// <param name="common">Common cost. Unit: resource units. Range: 0 upward.</param>
         /// <param name="rare">Rare cost. Unit: resource units. Range: 0 upward.</param>
         /// <param name="supply">Supply used, or -1 for none. Unit: supply.</param>
@@ -492,7 +661,8 @@ namespace Rts.Game.Hud
         /// <param name="rate">Ticks per second.</param>
         private static string CostText(int common, int rare, int supply, int ticks, int rate)
         {
-            return common + "c " + rare + "r " + (supply >= 0 ? supply + "s " : "") + HudBuild.Seconds(ticks, rate);
+            return common + "c  " + (rare > 0 ? rare + "r  " : "") + (supply > 0 ? supply + " pop  " : "")
+                + (ticks / (float)rate).ToString("0.#") + "s";
         }
 
         /// <summary>
@@ -502,8 +672,17 @@ namespace Rts.Game.Hud
         /// <param name="index">Slot index. Range: 0 to the entry count - 1.</param>
         public void Click(int index)
         {
-            if (_commands == null || !_commands.IsReady || index >= _entries.Count)
+            if (_commands == null || !_commands.IsReady || index < 0 || index >= _entries.Count)
             {
+                return;
+            }
+            if (_mode == CardMode.Hidden || _commands.Host.IsPlayback) return;
+            Acknowledge(index);
+            if (_entries[index] == Advance || _entries[index] == Stop)
+            {
+                if (_placement != null && _placement.IsActive) _placement.Cancel();
+                if (_abilities != null && _abilities.IsActive) _abilities.Cancel();
+                _selection.MobileOrder(_entries[index] == Advance);
                 return;
             }
             if (_mode == CardMode.Workers)
@@ -554,13 +733,24 @@ namespace Rts.Game.Hud
         private void DrawQueue(Simulation sim, Unit producer)
         {
             IReadOnlyList<string> queue = producer.ProductionQueue;
+            _remaining.text = queue.Count == 0 ? "Empty" :
+                HudBuild.Seconds(producer.ProductionTicksRemaining, sim.Clock.TicksPerSecond) + " left";
+            if (queue.Count == 0) _progress.rectTransform.sizeDelta = new Vector2(0, 6);
             _queueLabel.text = "Queue " + queue.Count + "/" + sim.Tuning.Economy.MaxQueueLength + (_producers.Count > 1 ? "\n(" + _producers.Count + " selected)" : "");
             for (int i = 0; i < queue.Count; i++)
             {
                 QueueIcon icon = i < _queueIcons.Count ? _queueIcons[i] : CreateQueueIcon(i);
                 icon.Background.gameObject.SetActive(true);
                 string name = HudBuild.NameOf(sim, queue[i]);
-                icon.Label.text = name.Length > 4 ? name.Substring(0, 4) : name;
+                RosterArt.Bind(icon.Art, queue[i]);
+                icon.Badge.gameObject.SetActive(sim.Content.Researches.ContainsKey(queue[i]));
+                icon.Cancel.gameObject.SetActive(icon.Hint.Active);
+                if (icon.Hint.Active)
+                {
+                    string timing = i == 0 ? HudBuild.Seconds(producer.ProductionTicksRemaining, sim.Clock.TicksPerSecond) + " remaining" : "Waiting";
+                    _guide.Show(producer.Definition.FactionId, queue[i], "QUEUE   /   " + (i + 1), name,
+                        producer.Definition.DisplayName + "\n" + timing, "Click this entry to cancel");
+                }
                 // Head progress: 1 - remaining / total ticks of the head entry (unit or research). Unit: fraction. Range: 0 to 1.
                 float progress = 0f;
                 if (i == 0)
@@ -568,6 +758,7 @@ namespace Rts.Game.Hud
                     int total = Mathf.Max(1, EconomyRules.QueueEntryTicks(sim, queue[0]));
                     progress = Mathf.Clamp01(1f - producer.ProductionTicksRemaining / (float)total);
                 }
+                if (i == 0) _progress.rectTransform.sizeDelta = new Vector2(progress * 130, 6);
                 icon.Progress.sizeDelta = new Vector2((QueueIconSize - 6f) * progress, icon.Progress.sizeDelta.y);
             }
             for (int i = queue.Count; i < _queueIcons.Count; i++)
@@ -591,14 +782,26 @@ namespace Rts.Game.Hud
             int captured = index;
             button.onClick.AddListener(() => Click(captured));
             // Keep the shortcut and the cost legible independently of long unit names.
-            MenuArt.Box(background.transform, 5, 6, 24, 26, MenuArt.Ink);
-            Text key = MenuArt.Label(background.transform, "", 5, 6, 24, 26, 17, MenuArt.Gold, TextAnchor.MiddleCenter);
-            Text name = MenuArt.Label(background.transform, "", 34, 1, ButtonWidth - 38, 39, 16, MenuArt.Light);
-            name.resizeTextMinSize = 10;
-            Text info = MenuArt.Label(background.transform, "", 4, 39, ButtonWidth - 8, 34, 15, MenuArt.Soft, TextAnchor.MiddleCenter, false);
-            info.resizeTextMinSize = 11;
+            RawImage art = MenuArt.Art(background.transform, null, 3, 3, 50, 50, Color.white);
+            Image shade = MenuArt.Box(background.transform, 3, 3, 50, 50, new Color(0, .03f, .08f, .76f));
+            shade.sprite = HudSkin.Solid;
+            shade.type = Image.Type.Filled;
+            shade.fillMethod = Image.FillMethod.Radial360;
+            shade.fillOrigin = (int)Image.Origin360.Top;
+            shade.fillClockwise = false;
+            shade.fillAmount = 0;
+            Image focus = MenuArt.Box(background.transform, 0, ButtonHeight - 3, ButtonWidth, 3, MenuArt.Gold);
+            Image badge = RosterArt.Badge(background.transform, 31, 32);
+            MenuArt.Box(background.transform, 0, 0, 20, 21, MenuArt.Ink);
+            Text key = MenuArt.Label(background.transform, "", 0, 0, 20, 21, 16, MenuArt.Gold, TextAnchor.MiddleCenter);
+            Text name = MenuArt.Label(background.transform, "", 57, 1, 72, 52, 18, MenuArt.Light);
+            name.resizeTextMinSize = 11;
+            Text info = MenuArt.Label(background.transform, "", 2, 54, 128, 21, 15, MenuArt.Soft, TextAnchor.MiddleCenter, false);
+            info.resizeTextMinSize = 10;
             background.gameObject.SetActive(false);
-            return new Slot { Button = button, Background = background, Name = name, Key = key, Info = info };
+            Image glow = MenuArt.Box(background.transform, 0, 0, ButtonWidth, ButtonHeight, MenuArt.Gold);
+            glow.gameObject.SetActive(false);
+            return new Slot { Glow = glow, Art = art, Cooldown = shade, Focus = focus, Hint = HudHint.Attach(background, _guide), Badge = badge, Button = button, Background = background, Name = name, Key = key, Info = info };
         }
 
         /// <summary>Cancels the shown producer's queue entry at a position, naming the ID shown there so a shifted queue is refused, not mis-cancelled.</summary>
@@ -610,10 +813,11 @@ namespace Rts.Game.Hud
                 return;
             }
             Unit producer = _producers[0];
-            if (index >= producer.ProductionQueue.Count)
+            if (_commands.Host.IsPlayback || index < 0 || index >= producer.ProductionQueue.Count)
             {
                 return;
             }
+            GetComponent<HudFeedback>()?.Play(HudCue.Cancel);
             _commands.Submit(new CancelProductionCommand(_commands.Tick, _commands.LocalPlayer, _commands.NextSequence(), producer.Id, index, producer.ProductionQueue[index]));
         }
 
@@ -622,8 +826,8 @@ namespace Rts.Game.Hud
         private QueueIcon CreateQueueIcon(int index)
         {
             // Icon position from the strip's left middle. Unit: reference pixels.
-            Vector2 position = new Vector2(120f + index * (QueueIconSize + 6f), 0f);
-            Image background = HudBuild.Image(_queue.transform, "Queue " + index, new Vector2(0f, 0.5f), position, new Vector2(QueueIconSize, QueueIconSize), TrainColor);
+            Vector2 position = new Vector2(120f + (index % 5) * (QueueIconSize + 6f), -Gap - (index / 5) * (QueueIconSize + 6f));
+            Image background = HudBuild.Image(_queue.transform, "Queue " + index, MenuArt.Top, position, new Vector2(QueueIconSize, QueueIconSize), TrainColor);
             background.raycastTarget = true;
             Button button = background.gameObject.AddComponent<Button>();
             button.targetGraphic = background;
@@ -631,10 +835,13 @@ namespace Rts.Game.Hud
             // Captured copy of the queue position for the click handler.
             int captured = index;
             button.onClick.AddListener(() => CancelEntry(captured));
-            Text label = HudBuild.Text(background.transform, "Label", new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(QueueIconSize, 22f), 14, TextAnchor.UpperCenter);
+            RawImage art = MenuArt.Art(background.transform, null, 2, 2, 44, 44, Color.white);
+            Image badge = RosterArt.Badge(background.transform, 0, 0);
             Image back = HudBuild.Image(background.transform, "Progress Back", new Vector2(0.5f, 0f), new Vector2(0f, 3f), new Vector2(QueueIconSize - 6f, 6f), new Color(0f, 0f, 0f, 0.6f));
             RectTransform progress = HudBuild.Image(back.transform, "Progress", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(0f, 6f), new Color(0.95f, 0.8f, 0.3f, 1f)).rectTransform;
-            QueueIcon icon = new QueueIcon { Background = background, Label = label, Progress = progress, Button = button };
+            Text cancel = MenuArt.Label(background.transform, "X", 24, 0, 24, 24, 21, MenuArt.Coral, TextAnchor.MiddleCenter);
+            cancel.gameObject.AddComponent<Outline>().effectColor = MenuArt.Ink;
+            QueueIcon icon = new QueueIcon { Cancel = cancel, Background = background, Art = art, Hint = HudHint.Attach(background, _guide), Badge = badge, Progress = progress, Button = button };
             _queueIcons.Add(icon);
             return icon;
         }
