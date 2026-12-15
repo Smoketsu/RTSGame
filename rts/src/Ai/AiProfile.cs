@@ -1089,6 +1089,9 @@ namespace Rts.Ai
         /// <summary>Builder safety (skirmish_cpu PLAN step 3, siege gate): TryBuild places nothing, and refuses with "builder_exposed", while the site centre or the builder's straight path to it lies inside a visible armed enemy's reach (rule RX's threat list and margin). Needs use_raid_exposure. Unit: boolean. False (key absent) = off.</summary>
         public bool UseBuilderSafety { get; }
 
+        /// <summary>Safe defence pairs (skirmish_cpu CLAUDE plan work item 2): for the exempt order of rule SD (a raided drop-off with no own static defence near it) the AI looks at up to 4 defence sites and up to 3 free workers per site and orders the first pair whose site and way are not inside a visible armed enemy's reach; none safe means no order (refusal "no_safe_pair"). Needs use_raided_depot_defence and use_raid_exposure; excludes use_builder_safety. Unit: boolean. False (key absent) = off.</summary>
+        public bool UseSafeDefencePairs { get; }
+
         /// <summary>Rule RX: tiles added to a visible enemy's weapon range to get its reach. Unit: tiles (Fix64). Range: 0 to 20; 0 when the key is absent (unused while the switch is off).</summary>
         public Fix64 RaidExposureMarginTiles { get; }
 
@@ -1437,6 +1440,15 @@ namespace Rts.Ai
             {
                 throw root.Require("use_builder_safety").Fail("requires use_raid_exposure to be true as well (it reuses rule RX's threat list and margin)");
             }
+            UseSafeDefencePairs = root.TryGetMember("use_safe_defence_pairs", out JsonValue? _) && root.RequireBool("use_safe_defence_pairs");
+            if (UseSafeDefencePairs && !(UseRaidedDepotDefence && UseRaidExposure))
+            {
+                throw root.Require("use_safe_defence_pairs").Fail("requires use_raided_depot_defence and use_raid_exposure to be true as well (it reorders the exempt order and reuses rule RX's threat list)");
+            }
+            if (UseSafeDefencePairs && UseBuilderSafety)
+            {
+                throw root.Require("use_safe_defence_pairs").Fail("cannot be true together with use_builder_safety (both would refuse the same build)");
+            }
             UseThreatMap = root.RequireBool("use_threat_map");
             ThreatCellTiles = root.RequireInt("threat_cell_tiles", 1, 16);
             ThreatSpreadCells = root.RequireInt("threat_spread_cells", 0, 8);
@@ -1617,7 +1629,7 @@ namespace Rts.Ai
                 "use_production_capacity", "income_window_seconds", "production_capacity_target",
                 "use_supply_ahead", "supply_ahead_max_pending", "fight_kite_factor", "use_defence_hold",
                 "use_raid_workers", "raid_active_seconds", "raid_field_radius_tiles", "raid_evacuate_max_commands_per_think",
-                "use_raid_response", "raid_hold_radius_tiles", "raid_hq_cover_margin_tiles", "use_raid_sight_warning", "raid_sight_margin_tiles", "use_raid_exposure", "raid_exposure_margin_tiles", "raid_exposure_max_commands_per_think", "use_builder_safety", "use_raided_depot_defence",
+                "use_raid_response", "raid_hold_radius_tiles", "raid_hq_cover_margin_tiles", "use_raid_sight_warning", "raid_sight_margin_tiles", "use_raid_exposure", "raid_exposure_margin_tiles", "raid_exposure_max_commands_per_think", "use_builder_safety", "use_raided_depot_defence", "use_safe_defence_pairs",
                 "use_threat_map", "threat_cell_tiles", "threat_spread_cells", "use_threat_safety", "threat_unsafe_margin", "use_threat_harass",
                 "budget_common_weights", "budget_rare_weights", "budget_opening_production_factor", "budget_threat_defence_factor", "budget_worker_floor",
                 "budget_defence_max_spend_share", "budget_rare_surplus_on", "budget_rare_surplus_off", "budget_rare_surplus_weight_factor", "factions");
