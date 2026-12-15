@@ -148,7 +148,8 @@ namespace Rts.Game.Hud
                 bool decided = outcome != null || missionOver;
                 _keepWatching.gameObject.SetActive(!decided);
                 _restart.gameObject.SetActive(decided);
-                _quit.gameObject.SetActive(decided);
+                // A browser tab cannot quit itself, so the web build never shows Quit.
+                _quit.gameObject.SetActive(decided && Application.platform != RuntimePlatform.WebGLPlayer);
                 ((RectTransform)_mainMenu.transform).anchoredPosition = new Vector2(decided ? 0f : 100f, 24f);
                 return;
             }

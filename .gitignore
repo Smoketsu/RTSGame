@@ -34,3 +34,5 @@ TestResults/
 .claude/worktrees/
 # Local vendored copy of Funplay MCP for Unity; the project takes it by git URL in Packages/manifest.json
 rts/src/Game/Packages/com.gamebooom.unity.mcp/
+rts/src/Game/Assets/Resources/GameData.bytes
+rts/src/Game/Assets/Resources/GameData.bytes.meta

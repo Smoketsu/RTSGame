@@ -1,0 +1,56 @@
+<!-- rts/src/Game/Assets/WebGLTemplates/RTS/index.html -->
+<!-- The page around the WebGL build (selected by GameBuild.BuildWebGL as PROJECT:RTS). The canvas fills the browser window, so the -->
+<!-- HUD's CanvasScaler (1920 x 1080 reference) scales with it; a small button bottom right asks for fullscreen. Replays saved under -->
+<!-- persistentDataPath persist between visits (autoSyncPersistentDataPath). Unity fills the triple-brace fields at build time. -->
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <title>{{{ PRODUCT_NAME }}}</title>
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1b1e24; }
+      #unity-canvas { width: 100%; height: 100%; display: block; background: #1b1e24; }
+      #loading { position: absolute; left: 50%; top: 50%; width: 300px; height: 12px; margin: -6px 0 0 -150px; background: #333a46; }
+      #loading-bar { width: 0; height: 100%; background: #6b8fd6; }
+      #fullscreen { position: absolute; right: 8px; bottom: 8px; padding: 4px 10px; font: 13px sans-serif; color: #dde; background: #2b3a5c; border: 1px solid #556; cursor: pointer; opacity: 0.7; }
+      #fullscreen:hover { opacity: 1; }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="loading"><div id="loading-bar"></div></div>
+    <button id="fullscreen" title="Fullscreen (press Esc to leave it)">Fullscreen</button>
+    <script>
+      // The game canvas. Unity sizes its render target to this element's size times devicePixelRatio.
+      var canvas = document.querySelector("#unity-canvas");
+      // Where the build files are, relative to this page.
+      var buildUrl = "Build";
+      // Settings for createUnityInstance; arguments are empty (Script mode on the web is asked for with ?rts-script in the URL).
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        autoSyncPersistentDataPath: true,
+      };
+      // The loader script element; it defines createUnityInstance.
+      var script = document.createElement("script");
+      script.src = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      script.onload = function () {
+        createUnityInstance(canvas, config, function (progress) {
+          document.querySelector("#loading-bar").style.width = (100 * progress) + "%";
+        }).then(function (unityInstance) {
+          document.querySelector("#loading").style.display = "none";
+          document.querySelector("#fullscreen").onclick = function () { unityInstance.SetFullscreen(1); canvas.focus(); };
+        }).catch(function (message) {
+          alert(message);
+        });
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>

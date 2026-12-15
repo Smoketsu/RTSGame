@@ -4,7 +4,7 @@
 // player_interface_3.md UI-16), Replays opens the replay list, Quit stops Play Mode in the editor and quits a player. A start that
 // failed (StartError, for example a mission that does not parse) shows under the menu.
 // Built from code under the menu canvas. Part of Rts.Game (presentation only).
-using System;
+using System.Collections.Generic;
 using System.IO;
 using Rts.Game.Bootstrap;
 using UnityEngine.UI;
@@ -40,7 +40,10 @@ namespace Rts.Game.Hud
             HudBuild.Button(_panel.transform, "Tutorial", new Vector2(0.5f, 0.5f), new Vector2(0f, 6f), new Vector2(280f, 56f), "Tutorial", StartTutorial);
             HudBuild.Button(_panel.transform, "Replays", new Vector2(0.5f, 0.5f), new Vector2(0f, -58f), new Vector2(280f, 56f), "Replays", OpenReplays);
             _status = HudBuild.Text(_panel.transform, "Status", new Vector2(0.5f, 0f), new Vector2(0f, -50f), new Vector2(700f, 44f), 18, TextAnchor.UpperCenter);
+#if !UNITY_WEBGL || UNITY_EDITOR
+            // A browser tab cannot quit itself (Application.Quit does nothing there), so the web build has no Quit button.
             HudBuild.Button(_panel.transform, "Quit", new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(280f, 56f), "Quit", MatchLauncher.Quit);
+#endif
             _panel.SetActive(false);
         }
 
@@ -74,13 +77,13 @@ namespace Rts.Game.Hud
                 return;
             }
             string folder = Path.Combine(_host.CampaignDirectory, "missions");
-            string[] files = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json") : new string[0];
-            if (files.Length == 0)
+            // Mission files in ordinal order, from disk or the build's data pack.
+            List<string> files = GameFiles.JsonFiles(folder, false);
+            if (files.Count == 0)
             {
                 _status.text = "No mission files in " + folder;
                 return;
             }
-            Array.Sort(files, string.CompareOrdinal);
             MatchLauncher.Load(new MatchRequest { Kind = MatchKind.Mission, MissionId = Path.GetFileNameWithoutExtension(files[0]) });
         }
 

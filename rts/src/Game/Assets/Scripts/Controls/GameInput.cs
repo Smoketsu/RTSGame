@@ -40,7 +40,34 @@ namespace Rts.Game.Controls
         /// <param name="key">A key from the set <see cref="ToKey"/> maps.</param>
         public static bool GetKey(KeyCode key)
         {
-            return Keyboard.current != null && Keyboard.current[ToKey(key)].isPressed;
+            return Keyboard.current != null && (Keyboard.current[ToKey(key)].isPressed || Held(WebAlias(key)));
+        }
+
+        /// <summary>
+        /// Web-only second key for a binding the browser takes, or Key.None: ` for Escape (Escape leaves fullscreen first), Alt for Ctrl
+        /// (Chromium keeps Ctrl + digit for tab switching, so Ctrl + 0..9 control groups and the Ctrl key-up can be lost), P for F10
+        /// (Firefox opens its menu bar on F10). The desktop bindings stay as they are; desktop players get Key.None for every key.
+        /// </summary>
+        /// <param name="key">The legacy key code a script asked about.</param>
+        private static Key WebAlias(KeyCode key)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            switch (key)
+            {
+                case KeyCode.Escape: return Key.Backquote;
+                case KeyCode.LeftControl: return Key.LeftAlt;
+                case KeyCode.RightControl: return Key.RightAlt;
+                case KeyCode.F10: return Key.P;
+            }
+#endif
+            return Key.None;
+        }
+
+        /// <summary>True while the key is held; false for Key.None or without a keyboard.</summary>
+        /// <param name="key">An Input System key, or Key.None.</param>
+        private static bool Held(Key key)
+        {
+            return key != Key.None && Keyboard.current != null && Keyboard.current[key].isPressed;
         }
 
         /// <summary>
@@ -56,6 +83,8 @@ namespace Rts.Game.Controls
                 return false;
             }
             Key mapped = ToKey(key);
+            // The web-only second key for this binding, or Key.None. Range: see WebAlias.
+            Key alias = WebAlias(key);
             // Frame now. Unit: frames (Time.frameCount).
             int frame = Time.frameCount;
             KeyPoll poll;
@@ -63,8 +92,10 @@ namespace Rts.Game.Controls
             if (poll.Frame != frame)
             {
                 // Held now. Unit: on/off.
-                bool held = Keyboard.current[mapped].isPressed;
-                poll = new KeyPoll { Frame = frame, Held = held, Down = Keyboard.current[mapped].wasPressedThisFrame || (held && !poll.Held) };
+                bool held = Keyboard.current[mapped].isPressed || Held(alias);
+                // The Input System's own down edge on either key. Unit: on/off.
+                bool pressed = Keyboard.current[mapped].wasPressedThisFrame || (alias != Key.None && Keyboard.current[alias].wasPressedThisFrame);
+                poll = new KeyPoll { Frame = frame, Held = held, Down = pressed || (held && !poll.Held) };
                 KeyPolls[mapped] = poll;
             }
             return poll.Down;

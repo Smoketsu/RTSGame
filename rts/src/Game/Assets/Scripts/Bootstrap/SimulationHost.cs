@@ -429,6 +429,7 @@ namespace Rts.Game.Bootstrap
 
         /// <summary>The campaign folder: the Inspector override, else "campaign" beside the data folder (rts/campaign in the editor). Unit: absolute folder path.</summary>
         public string CampaignDirectory => !string.IsNullOrEmpty(campaignDirectoryOverride) ? campaignDirectoryOverride
+            : GameFiles.IsPacked(_dataDirectory ?? ResolveDataDirectory()) ? GameFiles.PackRoot + "campaign"
             : Path.GetFullPath(Path.Combine(_dataDirectory ?? ResolveDataDirectory(), "..", "campaign"));
 
         /// <summary>Collects the mission's cues for the HUD; it never calls the simulation or the runner (player_interface_3.md rule 2).</summary>
@@ -582,7 +583,7 @@ namespace Rts.Game.Bootstrap
             {
                 StartMatch(pending);
             }
-            else if (startMode == StartMode.Script && !MatchLauncher.ShowMenu)
+            else if ((startMode == StartMode.Script || ScriptModeRequested()) && !MatchLauncher.ShowMenu)
             {
                 StartMatch(new MatchRequest { Kind = MatchKind.Script });
             }
@@ -799,7 +800,7 @@ namespace Rts.Game.Bootstrap
             {
                 // The mission file and its parse; a DataValidationException names the file and field.
                 string path = Path.Combine(CampaignDirectory, "missions", request.MissionId + ".json");
-                MissionDefinition mission = MissionLoader.Parse(File.ReadAllText(path), "missions/" + request.MissionId + ".json", Data, BuiltInMechanics.ScriptParsers);
+                MissionDefinition mission = MissionLoader.Parse(GameFiles.ReadText(path), "missions/" + request.MissionId + ".json", Data, BuiltInMechanics.ScriptParsers);
                 // The one human slot. Range: a slot of the mission.
                 MissionPlayer human = null;
                 // Human slots in the mission. Range: exactly 1 to start.
@@ -820,7 +821,7 @@ namespace Rts.Game.Bootstrap
                 if (playMissionInputs)
                 {
                     string inputsPath = Path.Combine(CampaignDirectory, "inputs", request.MissionId + ".json");
-                    inputs = MissionInputs.Parse(File.ReadAllText(inputsPath), "inputs/" + request.MissionId + ".json", mission, Data);
+                    inputs = MissionInputs.Parse(GameFiles.ReadText(inputsPath), "inputs/" + request.MissionId + ".json", mission, Data);
                 }
                 // AI controllers of "ai:" slots, ascending slot (same as script mode).
                 List<IPlayerController> controllers = new List<IPlayerController>();
@@ -1105,9 +1106,25 @@ namespace Rts.Game.Bootstrap
             _sim = null;
         }
 
+        /// <summary>Wall-clock timer for the AI thinks plus the simulation step (performance report only; never read by the simulation).</summary>
+        private readonly System.Diagnostics.Stopwatch _stepTimer = new System.Diagnostics.Stopwatch();
+
+        /// <summary>Summed step time since the last report. Unit: milliseconds. Range: 0 upward.</summary>
+        private double _stepMsSum;
+
+        /// <summary>Longest step since the last report. Unit: milliseconds. Range: 0 upward.</summary>
+        private double _stepMsMax;
+
+        /// <summary>Steps since the last report. Unit: ticks. Range: 0 to StepReportTicks.</summary>
+        private int _stepCount;
+
+        /// <summary>Steps between "[SimulationHost] step ms" Console lines (30 s of game at 20 ticks per second). Unit: ticks.</summary>
+        private const int StepReportTicks = 600;
+
         /// <summary>Runs exactly one simulation tick and updates the picture state from it.</summary>
         private void StepOnce()
         {
+            _stepTimer.Restart();
             if (_mission != null)
             {
                 // Step (a) of player_interface_3.md section 3: the scripted inputs, or Unity's camera and selection.
@@ -1136,6 +1153,17 @@ namespace Rts.Game.Bootstrap
             else
             {
                 _sim.Step();
+            }
+            // AI thinks plus the step, this tick. Unit: milliseconds.
+            double stepMs = _stepTimer.Elapsed.TotalMilliseconds;
+            _stepMsSum += stepMs;
+            _stepMsMax = System.Math.Max(_stepMsMax, stepMs);
+            if (++_stepCount == StepReportTicks)
+            {
+                Debug.Log("[SimulationHost] step ms (AI + simulation) over " + StepReportTicks + " ticks: mean " + (_stepMsSum / StepReportTicks).ToString("0.00") + ", max " + _stepMsMax.ToString("0.00"));
+                _stepMsSum = 0;
+                _stepMsMax = 0;
+                _stepCount = 0;
             }
             // The mission reads the step's events exactly once, before the views (step d).
             _mission?.AfterStep(_sim);
@@ -1620,14 +1648,24 @@ namespace Rts.Game.Bootstrap
         {
             // Absolute path of the script file.
             string path = Path.Combine(dataDirectory, scriptRelativePath);
-            if (!File.Exists(path))
+            if (!GameFiles.Exists(path))
             {
                 throw new FileNotFoundException("Command script not found: " + path);
             }
-            return CommandScript.Parse(File.ReadAllText(path), scriptRelativePath.Replace('\\', '/'), BuiltInMechanics.ScriptParsers);
+            return CommandScript.Parse(GameFiles.ReadText(path), scriptRelativePath.Replace('\\', '/'), BuiltInMechanics.ScriptParsers);
         }
 
-        /// <summary>Picks the data folder: Inspector override, else the repo's rts/data in the editor, else StreamingAssets/data.</summary>
+        /// <summary>
+        /// True when a player is told to start the command script instead of the menu, for the hash check of a build: the desktop player
+        /// started with -rts-script, or the web page opened with rts-script in its address (for example index.html?rts-script).
+        /// </summary>
+        private static bool ScriptModeRequested()
+        {
+            return Array.IndexOf(Environment.GetCommandLineArgs(), "-rts-script") >= 0
+                || (Application.platform == RuntimePlatform.WebGLPlayer && Application.absoluteURL.Contains("rts-script"));
+        }
+
+        /// <summary>Picks the data folder: Inspector override, else the repo's rts/data in the editor, else the build's data pack, else StreamingAssets/data.</summary>
         private string ResolveDataDirectory()
         {
             if (!string.IsNullOrEmpty(dataDirectoryOverride))
@@ -1642,30 +1680,31 @@ namespace Rts.Game.Bootstrap
                 return repoData;
             }
 #endif
-            return Path.Combine(Application.streamingAssetsPath, "data");
+            // A player built with the pack step (Editor/GameDataPack.cs) reads from it; an older copy in StreamingAssets still works.
+            return GameFiles.PackedRoot("data") ?? Path.Combine(Application.streamingAssetsPath, "data");
         }
 
         /// <summary>
         /// Reads every *.json under a folder into DataSourceFile objects whose path is relative to that folder with
         /// forward slashes ("units/skai/windrunner.json"), in ordinal path order. The loader never touches the disk.
         /// </summary>
-        /// <param name="root">Existing data folder.</param>
+        /// <param name="root">Existing data folder, or the pack's data root in a player.</param>
         private static List<DataSourceFile> ReadDataFiles(string root)
         {
-            if (!Directory.Exists(root))
+            bool packed = GameFiles.IsPacked(root);
+            if (!packed && !Directory.Exists(root))
             {
                 throw new DirectoryNotFoundException("Data directory not found: " + root);
             }
             // Root without a trailing separator, so a substring after it is the relative path.
-            string fullRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            string[] paths = Directory.GetFiles(fullRoot, "*.json", SearchOption.AllDirectories);
-            Array.Sort(paths, StringComparer.Ordinal);
-            List<DataSourceFile> files = new List<DataSourceFile>(paths.Length);
+            string fullRoot = packed ? root.TrimEnd('/') : Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            List<string> paths = GameFiles.JsonFiles(fullRoot, true);
+            List<DataSourceFile> files = new List<DataSourceFile>(paths.Count);
             foreach (string path in paths)
             {
                 // Path below the data root, always with '/' separators.
                 string relative = path.Substring(fullRoot.Length + 1).Replace('\\', '/');
-                files.Add(new DataSourceFile(relative, File.ReadAllText(path)));
+                files.Add(new DataSourceFile(relative, GameFiles.ReadText(path)));
             }
             if (files.Count == 0)
             {

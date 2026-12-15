@@ -1,0 +1,8 @@
+<!-- rts/src/Game/Assets/link.xml -->
+<!-- Keeps engine classes that code stripping would remove from the WebGL player. GameObject.CreatePrimitive(Capsule / Cylinder) adds a -->
+<!-- CapsuleCollider (the presentation destroys it at once); with the class stripped each call logs an error. Presentation only. -->
+<linker>
+  <assembly fullname="UnityEngine.PhysicsModule">
+    <type fullname="UnityEngine.CapsuleCollider" preserve="all"/>
+  </assembly>
+</linker>
