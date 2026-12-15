@@ -1,12 +1,13 @@
 // rts/src/Game/Assets/Scripts/Hud/ReplayList.cs
 // The replay list (player_interface_2.md UI-15), opened from the main menu: every replay in ReplayFiles.Folder, newest first, read
-// when the list opens, eight per page. Each row shows the file name, map, player names and length (m:ss at the data's tick rate); a
+// when the list opens, eight per page. Each row shows the timestamp or custom file name, map, player names and length (m:ss at the data's tick rate); a
 // file that cannot be read shows why and is disabled. Picking a row first builds a ReplayPlayback from it, so a replay recorded with
 // other data (content digest), on a map this data lacks or with another hash interval is refused here with the reason, before the
 // scene reloads; otherwise MatchLauncher loads a Replay request. Esc or Back closes the list. Part of Rts.Game (presentation only).
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Globalization;
 using System.Text;
 using Rts.Game.Bootstrap;
 using Rts.Game.Controls;
@@ -26,8 +27,16 @@ namespace Rts.Game.Hud
         /// <summary>Rows per page.</summary>
         private const int RowsPerPage = 8;
 
-        /// <summary>Panel width. Unit: reference pixels (1920 x 1080 canvas).</summary>
-        private const float Width = 900f;
+        /// <summary>Filename, map, players and time, from left to right.</summary>
+        private readonly Text[,] _cells = new Text[RowsPerPage, 4];
+        /// <summary>Icons distinguish playable recordings from errors.</summary>
+        private readonly RawImage[] _icons = new RawImage[RowsPerPage];
+        /// <summary>Empty-folder explanation, with storage location.</summary>
+        private Text _empty;
+        /// <summary>Column labels, hidden for an empty folder.</summary>
+        private RectTransform _headers;
+        /// <summary>Navigation disables itself at the boundaries.</summary>
+        private Button _prev, _next;
 
         /// <summary>One readable or unreadable replay file.</summary>
         private sealed class Entry
@@ -35,8 +44,8 @@ namespace Rts.Game.Hud
             /// <summary>Absolute file path.</summary>
             public string Path;
 
-            /// <summary>Row text: name, map, players and length, or the read error.</summary>
-            public string Label;
+            /// <summary>Filename, map or error, player list and length.</summary>
+            public readonly string[] Cells = new string[4];
 
             /// <summary>True when the file could be read. Unit: on/off.</summary>
             public bool Readable;
@@ -80,24 +89,34 @@ namespace Rts.Game.Hud
         /// <summary>Builds the panel, hidden.</summary>
         private void Awake()
         {
-            _panel = HudBuild.Image(transform, "Replay List", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(Width, 620f), HudBuild.PanelColor).gameObject;
-            _panel.GetComponent<Image>().raycastTarget = true;
-            HudBuild.Text(_panel.transform, "Title", new Vector2(0.5f, 1f), new Vector2(0f, -16f), new Vector2(Width - 40f, 40f), 30, TextAnchor.UpperCenter).text = "Replays";
+            // Same footprint as the skirmish page.
+            RectTransform root = MenuArt.Page(transform, "Replay List", "Replays", "Replay");
+            _panel = root.gameObject;
+            _headers = HudBuild.Rect(root, "Columns", MenuArt.Top, new Vector2(48, -153), new Vector2(1504, 34));
+            // These offsets also define the body columns.
+            int[] x = { 78, 435, 800, 1320 };
+            int[] w = { 330, 338, 490, 156 };
+            string[] names = { "RECORDING", "BATTLEFIELD", "PLAYERS", "DURATION" };
+            for (int col = 0; col < 4; col++)
+                MenuArt.Label(_headers, names[col], x[col], 0, w[col], 34, 18, MenuArt.Gold,
+                    col == 3 ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
             for (int i = 0; i < RowsPerPage; i++)
             {
-                // Row position in the page. Range: 0 to RowsPerPage - 1.
+                // The captured index always addresses a row on the current page.
                 int row = i;
-                Button button = HudBuild.Button(_panel.transform, "Row " + i, new Vector2(0.5f, 1f), new Vector2(0f, -70f - i * 54f), new Vector2(Width - 40f, 48f), "", () => Pick(row));
-                Text label = button.GetComponentInChildren<Text>();
-                label.alignment = TextAnchor.MiddleLeft;
-                label.fontSize = 16;
+                Button button = MenuArt.Action(root, "Row " + i, 48, 200 + i * 70, 1504, 60, "", () => Pick(row));
+                _icons[i] = MenuArt.Art(button.transform, "Play", 26, 18, 24, 24, MenuArt.Mint);
+                for (int col = 0; col < 4; col++)
+                    _cells[i, col] = MenuArt.Label(button.transform, "", x[col], 0, w[col], 60, 22,
+                        col == 2 ? MenuArt.Soft : MenuArt.Light, col == 3 ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft, col != 2);
                 _rows.Add(button);
             }
-            _page = HudBuild.Text(_panel.transform, "Page", new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(Width - 40f, 26f), 18, TextAnchor.MiddleCenter);
-            _status = HudBuild.Text(_panel.transform, "Status", new Vector2(0.5f, 0f), new Vector2(0f, 20f), new Vector2(Width - 460f, 44f), 16, TextAnchor.MiddleCenter);
-            HudBuild.Button(_panel.transform, "Previous", new Vector2(0f, 0f), new Vector2(20f, 20f), new Vector2(110f, 44f), "Previous", () => Turn(-1));
-            HudBuild.Button(_panel.transform, "Next", new Vector2(0f, 0f), new Vector2(136f, 20f), new Vector2(110f, 44f), "Next", () => Turn(1));
-            HudBuild.Button(_panel.transform, "Back", new Vector2(1f, 0f), new Vector2(-20f, 20f), new Vector2(150f, 44f), "Back", () => Open = false);
+            _empty = MenuArt.Label(root, "", 210, 308, 1180, 260, 27, MenuArt.Soft, TextAnchor.MiddleCenter);
+            _page = MenuArt.Label(root, "", 1272, 803, 130, 70, 21, MenuArt.Soft, TextAnchor.MiddleCenter);
+            _status = MenuArt.Label(root, "", 270, 793, 835, 92, 19, MenuArt.Coral);
+            _prev = MenuArt.Action(root, "Previous", 1120, 804, 144, 68, "Previous", () => Turn(-1), size: 21);
+            _next = MenuArt.Action(root, "Next", 1408, 804, 144, 68, "Next", () => Turn(1), size: 21);
+            MenuArt.Action(root, "Back", 48, 804, 196, 68, "Back", () => Open = false, "Back");
             _panel.SetActive(false);
         }
 
@@ -131,15 +150,23 @@ namespace Rts.Game.Hud
             foreach (string path in ReplayFiles.NewestFirst())
             {
                 Entry entry = new Entry { Path = path };
+                // Show local recording timestamps in a readable form and keep custom names intact.
+                string stem = Path.GetFileNameWithoutExtension(path);
+                entry.Cells[0] = DateTime.TryParseExact(stem, "yyyyMMdd-HHmmss", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out DateTime stamp) ? stamp.ToString("dd MMM yyyy    HH:mm:ss", CultureInfo.InvariantCulture) : stem;
                 try
                 {
                     ReplayData replay = ReplayReader.Read(File.ReadAllBytes(path), BuiltInMechanics.CreateCodecRegistry());
-                    entry.Label = Path.GetFileNameWithoutExtension(path) + "   " + replay.MapId + "   " + Names(replay) + "   " + Length(replay);
+                    entry.Cells[1] = _host != null && _host.Data != null && _host.Data.Maps.TryGetValue(replay.MapId, out MapDefinition map)
+                        ? map.DisplayName : replay.MapId;
+                    entry.Cells[2] = Names(replay);
+                    entry.Cells[3] = Length(replay);
                     entry.Readable = true;
                 }
                 catch (Exception exception) when (exception is ReplayException || exception is IOException)
                 {
-                    entry.Label = Path.GetFileNameWithoutExtension(path) + "   Unreadable: " + exception.Message;
+                    entry.Cells[1] = "Unreadable";
+                    entry.Cells[2] = exception.Message;
                 }
                 _entries.Add(entry);
             }
@@ -160,11 +187,21 @@ namespace Rts.Game.Hud
                 _rows[i].gameObject.SetActive(used);
                 if (used)
                 {
-                    _rows[i].GetComponentInChildren<Text>().text = "  " + _entries[index].Label;
-                    _rows[i].interactable = _entries[index].Readable;
+                    // Refresh every cell so errors do not leak across pages.
+                    Entry entry = _entries[index];
+                    for (int col = 0; col < 4; col++) _cells[i, col].text = entry.Cells[col] ?? "";
+                    _cells[i, 1].color = entry.Readable ? MenuArt.Light : MenuArt.Coral;
+                    _icons[i].gameObject.SetActive(entry.Readable);
+                    _rows[i].interactable = entry.Readable;
                 }
             }
-            _page.text = _entries.Count == 0 ? "No replays yet. Every match writes one to " + ReplayFiles.Folder : "Page " + (_pageIndex + 1) + " / " + pages;
+            _prev.interactable = _pageIndex > 0;
+            _next.interactable = _pageIndex + 1 < pages;
+            _headers.gameObject.SetActive(_entries.Count > 0);
+            _page.text = _entries.Count == 0 ? "" : (_pageIndex + 1) + " / " + pages;
+            _empty.text = _entries.Count == 0 ? "No replays yet\n\nFinish a match to see it here. Recordings are saved in\n" + ReplayFiles.Folder : "";
+            _status.text = _entries.Count == 0 ? "" : "Select a recording to watch it.";
+            _status.color = MenuArt.Soft;
         }
 
         /// <summary>Turns the page.</summary>
@@ -194,6 +231,7 @@ namespace Rts.Game.Hud
             }
             catch (Exception exception) when (exception is ReplayException || exception is IOException || exception is InvalidOperationException || exception is DataValidationException)
             {
+                _status.color = MenuArt.Coral;
                 _status.text = "Cannot play: " + exception.Message;
                 return;
             }

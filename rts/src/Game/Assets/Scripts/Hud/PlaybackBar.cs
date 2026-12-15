@@ -30,6 +30,11 @@ namespace Rts.Game.Hud
         /// <summary>Tick, time, speed and viewed player line. Range: non-null after Awake.</summary>
         private Text _status;
 
+        /// <summary>Elapsed fraction, 0 through 484 reference pixels.</summary>
+        private RectTransform _progress;
+        /// <summary>Tick counter and selected player.</summary>
+        private Text _view;
+
         /// <summary>Verdict line: playing, final hash match or difference, or desync. Range: non-null after Awake.</summary>
         private Text _verdict;
 
@@ -48,17 +53,22 @@ namespace Rts.Game.Hud
         /// <summary>Builds the bar, hidden.</summary>
         private void Awake()
         {
-            Image panel = HudBuild.Image(transform, "Playback Bar", new Vector2(0f, 1f), new Vector2(12f, -10f), new Vector2(470f, 116f), HudBuild.PanelColor);
+            // Leave a gap before the central timeline at the minimum canvas width.
+            Image panel = HudBuild.Image(transform, "Playback Bar", MenuArt.Top, new Vector2(12, -10), new Vector2(512, 198), HudBuild.PanelColor);
             panel.raycastTarget = true;
             _panel = panel.gameObject;
-            _status = HudBuild.Text(_panel.transform, "Status", new Vector2(0f, 1f), new Vector2(10f, -6f), new Vector2(450f, 24f), 18, TextAnchor.UpperLeft);
-            _verdict = HudBuild.Text(_panel.transform, "Verdict", new Vector2(0f, 1f), new Vector2(10f, -32f), new Vector2(450f, 24f), 16, TextAnchor.UpperLeft);
-            Button pause = HudBuild.Button(_panel.transform, "Pause", new Vector2(0f, 0f), new Vector2(10f, 10f), new Vector2(80f, 40f), "Pause", TogglePause);
+            MenuArt.Art(panel.transform, "Replay", 14, 15, 26, 26, MenuArt.Gold);
+            _status = MenuArt.Label(panel.transform, "", 50, 8, 448, 38, 23, MenuArt.Light);
+            _view = MenuArt.Label(panel.transform, "", 14, 46, 484, 27, 17, MenuArt.Soft);
+            MenuArt.Box(panel.transform, 14, 79, 484, 5, MenuArt.Tile);
+            _progress = MenuArt.Box(panel.transform, 14, 79, 0, 5, MenuArt.Mint).rectTransform;
+            _verdict = MenuArt.Label(panel.transform, "", 14, 88, 484, 45, 16, MenuArt.Soft, bold: false);
+            Button pause = MenuArt.Action(panel.transform, "Pause", 14, 139, 92, 45, "Pause", TogglePause, primary: true, size: 18);
             _pauseLabel = pause.GetComponentInChildren<Text>();
-            HudBuild.Button(_panel.transform, "Slower", new Vector2(0f, 0f), new Vector2(96f, 10f), new Vector2(44f, 40f), "-", () => ChangeSpeed(-1));
-            HudBuild.Button(_panel.transform, "Faster", new Vector2(0f, 0f), new Vector2(146f, 10f), new Vector2(44f, 40f), "+", () => ChangeSpeed(1));
-            HudBuild.Button(_panel.transform, "Next Player", new Vector2(0f, 0f), new Vector2(196f, 10f), new Vector2(120f, 40f), "Player (Tab)", NextPlayer);
-            HudBuild.Button(_panel.transform, "Main Menu", new Vector2(0f, 0f), new Vector2(322f, 10f), new Vector2(138f, 40f), "Main Menu", () => MatchLauncher.Load(null));
+            MenuArt.Action(panel.transform, "Slower", 114, 139, 46, 45, "-", () => ChangeSpeed(-1));
+            MenuArt.Action(panel.transform, "Faster", 168, 139, 46, 45, "+", () => ChangeSpeed(1));
+            MenuArt.Action(panel.transform, "Next Player", 222, 139, 134, 45, "Player (Tab)", NextPlayer, size: 18);
+            MenuArt.Action(panel.transform, "Main Menu", 364, 139, 134, 45, "Main menu", () => MatchLauncher.Load(null), size: 18);
             _panel.SetActive(false);
         }
 
@@ -98,8 +108,10 @@ namespace Rts.Game.Hud
             // Ticks run so far. Range: 0 to the replay's tick count.
             int tick = playback.Sim.Clock.Tick;
             string speed = _paused ? "paused" : Speeds[_speedIndex].ToString("0.#") + "x";
-            _status.text = "Replay  tick " + tick + " / " + playback.TickCount + "  " + Clock(tick, ticksPerSecond) + " / " + Clock(playback.TickCount, ticksPerSecond)
-                + "  " + speed + "  viewing " + ViewedName();
+            _status.text = "Replay     " + Clock(tick, ticksPerSecond) + " / " + Clock(playback.TickCount, ticksPerSecond) + "     " + speed;
+            _view.text = "Viewing " + ViewedName() + "     /     Tick " + tick + " of " + playback.TickCount;
+            _progress.sizeDelta = new Vector2(484 * Mathf.Clamp01(tick / (float)Mathf.Max(1, playback.TickCount)), 5);
+            _verdict.color = playback.DesyncTick >= 0 || (playback.IsFinished && !playback.FinalMatches) ? MenuArt.Coral : MenuArt.Soft;
             _pauseLabel.text = _paused ? "Play" : "Pause";
             if (playback.DesyncTick >= 0)
             {
@@ -112,7 +124,7 @@ namespace Rts.Game.Hud
             }
             else
             {
-                _verdict.text = "Playing; every checkpoint so far matches.";
+                _verdict.text = "All checkpoints match so far.";
             }
         }
 

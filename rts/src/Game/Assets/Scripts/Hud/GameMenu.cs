@@ -42,6 +42,17 @@ namespace Rts.Game.Hud
         /// <summary>End screen title: Victory, Defeat, Draw or Defeated. Range: non-null after Awake.</summary>
         private Text _endTitle;
 
+        /// <summary>Result emblem and accent track the match or mission outcome.</summary>
+        private RawImage _sun;
+
+        /// <summary>Victory and defeat use distinct emblems as well as colour.</summary>
+        private RawImage _crown, _flag;
+
+        /// <summary>Result seals, shared between match and mission endings.</summary>
+        private Texture2D _plainSun, _wreath;
+        /// <summary>Match duration, from the simulation clock.</summary>
+        private Text _time;
+
         /// <summary>End screen cause line. Range: non-null after Awake.</summary>
         private Text _endCause;
 
@@ -72,28 +83,41 @@ namespace Rts.Game.Hud
         /// <summary>Builds the three panels, hidden.</summary>
         private void Awake()
         {
-            _menu = HudBuild.Image(transform, "Game Menu", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(360f, 320f), HudBuild.PanelColor).gameObject;
-            _menu.GetComponent<Image>().raycastTarget = true;
-            HudBuild.Text(_menu.transform, "Title", new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(340f, 34f), 26, TextAnchor.UpperCenter).text = "Menu";
-            HudBuild.Button(_menu.transform, "Surrender", new Vector2(0.5f, 1f), new Vector2(0f, -64f), new Vector2(260f, 44f), "Surrender", () => Show(_confirm));
-            HudBuild.Button(_menu.transform, "Restart", new Vector2(0.5f, 1f), new Vector2(0f, -120f), new Vector2(260f, 44f), "Restart", Restart);
-            HudBuild.Button(_menu.transform, "Main Menu", new Vector2(0.5f, 1f), new Vector2(0f, -176f), new Vector2(260f, 44f), "Main Menu", () => MatchLauncher.Load(null));
-            HudBuild.Button(_menu.transform, "Resume", new Vector2(0.5f, 0f), new Vector2(0f, 18f), new Vector2(260f, 44f), "Resume", () => Show(null));
+            // Live menu. Opening it does not stop the match clock.
+            RectTransform menu = MenuArt.Modal(transform, "Game Menu", 550, 642);
+            _menu = menu.gameObject;
+            MenuArt.Art(menu, "Sun", 226, 30, 98, 98, MenuArt.Gold);
+            MenuArt.Label(menu, "Match menu", 25, 132, 500, 68, 49, MenuArt.Light, TextAnchor.MiddleCenter);
+            MenuArt.Label(menu, "The match is still running", 25, 198, 500, 36, 21, MenuArt.Mint, TextAnchor.MiddleCenter, false);
+            MenuArt.Action(menu, "Resume", 54, 266, 442, 72, "Resume", () => Show(null), "Play", true, size: 26);
+            MenuArt.Action(menu, "Restart", 54, 350, 442, 68, "Restart", Restart, "Replay");
+            MenuArt.Action(menu, "Main Menu", 54, 430, 442, 68, "Main menu", () => MatchLauncher.Load(null), "Home");
+            MenuArt.Action(menu, "Surrender", 54, 530, 442, 64, "Surrender", () => Show(_confirm), "Flag", danger: true);
 
-            _confirm = HudBuild.Image(transform, "Surrender Confirm", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(420f, 180f), HudBuild.PanelColor).gameObject;
-            _confirm.GetComponent<Image>().raycastTarget = true;
-            HudBuild.Text(_confirm.transform, "Question", new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(400f, 70f), 22, TextAnchor.UpperCenter).text = "Surrender?\nYou lose the match.";
-            HudBuild.Button(_confirm.transform, "Yes", new Vector2(0.5f, 0f), new Vector2(-90f, 20f), new Vector2(150f, 44f), "Yes", Surrender);
-            HudBuild.Button(_confirm.transform, "No", new Vector2(0.5f, 0f), new Vector2(90f, 20f), new Vector2(150f, 44f), "No", () => Show(null));
+            // Give both options explicit labels; the safe choice comes first.
+            RectTransform confirm = MenuArt.Modal(transform, "Surrender Confirm", 680, 392);
+            _confirm = confirm.gameObject;
+            MenuArt.Art(confirm, "Flag", 310, 46, 60, 60, MenuArt.Coral);
+            MenuArt.Label(confirm, "Surrender?", 40, 118, 600, 68, 51, MenuArt.Light, TextAnchor.MiddleCenter);
+            MenuArt.Label(confirm, "You will lose this match.", 40, 189, 600, 44, 24, MenuArt.Soft, TextAnchor.MiddleCenter, false);
+            MenuArt.Action(confirm, "No", 54, 272, 276, 70, "Keep playing", () => Show(null));
+            MenuArt.Action(confirm, "Yes", 350, 272, 276, 70, "Surrender", Surrender, danger: true);
 
-            _end = HudBuild.Image(transform, "Match End", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(600f, 260f), HudBuild.PanelColor).gameObject;
-            _end.GetComponent<Image>().raycastTarget = true;
-            _endTitle = HudBuild.Text(_end.transform, "Title", new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(500f, 70f), 52, TextAnchor.UpperCenter);
-            _endCause = HudBuild.Text(_end.transform, "Cause", new Vector2(0.5f, 1f), new Vector2(0f, -100f), new Vector2(500f, 40f), 22, TextAnchor.UpperCenter);
-            _keepWatching = HudBuild.Button(_end.transform, "Keep Watching", new Vector2(0.5f, 0f), new Vector2(-100f, 24f), new Vector2(180f, 44f), "Keep Watching", () => _watching = true);
-            _restart = HudBuild.Button(_end.transform, "Restart", new Vector2(0.5f, 0f), new Vector2(-190f, 24f), new Vector2(170f, 44f), "Restart", Restart);
-            _mainMenu = HudBuild.Button(_end.transform, "Main Menu", new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(170f, 44f), "Main Menu", () => MatchLauncher.Load(null));
-            _quit = HudBuild.Button(_end.transform, "Quit", new Vector2(0.5f, 0f), new Vector2(190f, 24f), new Vector2(170f, 44f), "Quit", MatchLauncher.Quit);
+            // One responsive action row serves the observer, browser and desktop variants.
+            RectTransform end = MenuArt.Modal(transform, "Match End", 860, 554);
+            _end = end.gameObject;
+            _sun = MenuArt.Art(end, "Sun", 337, 32, 186, 186, MenuArt.Gold);
+            _plainSun = (Texture2D)_sun.texture;
+            _wreath = Resources.Load<Texture2D>("Solstice/Wreath");
+            _crown = MenuArt.Art(end, "Crown", 391, 86, 78, 78, MenuArt.Gold);
+            _flag = MenuArt.Art(end, "Flag", 392, 87, 76, 76, MenuArt.Coral);
+            _endTitle = MenuArt.Label(end, "", 36, 213, 788, 96, 72, MenuArt.Light, TextAnchor.MiddleCenter);
+            _endCause = MenuArt.Label(end, "", 50, 308, 760, 62, 24, MenuArt.Soft, TextAnchor.MiddleCenter, false);
+            _time = MenuArt.Label(end, "", 50, 376, 760, 40, 21, MenuArt.Gold, TextAnchor.MiddleCenter);
+            _keepWatching = MenuArt.Action(end, "Keep Watching", 183, 444, 238, 66, "Keep watching", () => _watching = true, primary: true);
+            _restart = MenuArt.Action(end, "Restart", 55, 444, 238, 66, "Restart", Restart, primary: true);
+            _mainMenu = MenuArt.Action(end, "Main Menu", 311, 444, 238, 66, "Main menu", () => MatchLauncher.Load(null));
+            _quit = MenuArt.Action(end, "Quit", 567, 444, 238, 66, "Quit", MatchLauncher.Quit);
 
             Show(null);
             _end.SetActive(false);
@@ -127,6 +151,7 @@ namespace Rts.Game.Hud
             _end.SetActive(showEnd);
             if (showEnd)
             {
+                _end.transform.SetAsLastSibling();
                 Show(null);
                 if (missionOver)
                 {
@@ -142,14 +167,28 @@ namespace Rts.Game.Hud
                 }
                 if (!missionOver)
                 {
-                    _endCause.text = _lastCause.Length > 0 ? "Cause: " + _lastCause : "";
+                    _endCause.text = outcome == null ? "The match is still in progress." :
+                        _lastCause == "hq_destroyed" ? "Headquarters destroyed" : _lastCause == "surrender" ? "Surrender" : _lastCause.Replace('_', ' ');
                 }
                 // Decided: Restart, Main Menu, Quit. Out but the match goes on: Keep Watching, Main Menu.
                 bool decided = outcome != null || missionOver;
                 _keepWatching.gameObject.SetActive(!decided);
                 _restart.gameObject.SetActive(decided);
-                _quit.gameObject.SetActive(decided);
-                ((RectTransform)_mainMenu.transform).anchoredPosition = new Vector2(decided ? 0f : 100f, 24f);
+                // Keep Watching and browser matches have two actions instead of three.
+                bool three = decided && Application.platform != RuntimePlatform.WebGLPlayer;
+                _quit.gameObject.SetActive(three);
+                ((RectTransform)_restart.transform).anchoredPosition = new Vector2(three ? 55 : 183, -444);
+                ((RectTransform)_mainMenu.transform).anchoredPosition = new Vector2(three ? 311 : 439, -444);
+                bool won = missionOver ? mission.Status == MissionStatus.Won :
+                    outcome != null && !outcome.IsDraw && outcome.Winner == sim.Players.TeamOf(_commands.LocalPlayer);
+                // Emblems are separate textures so each loads once at menu construction.
+                bool draw = !missionOver && outcome != null && outcome.IsDraw;
+                _sun.texture = draw ? _plainSun : _wreath;
+                _crown.gameObject.SetActive(won);
+                _flag.gameObject.SetActive(!won && !draw);
+                _sun.color = won ? MenuArt.Gold : draw ? MenuArt.Soft : MenuArt.Coral;
+                _time.color = _sun.color;
+                _time.text = "MATCH TIME    " + PlaybackBar.Clock(sim.Clock.Tick, sim.Clock.TicksPerSecond);
                 return;
             }
             if (GameInput.GetKeyDown(MenuKey))
@@ -207,6 +246,7 @@ namespace Rts.Game.Hud
         /// <param name="panel">The menu or the confirmation panel, or null to close both.</param>
         private void Show(GameObject panel)
         {
+            if (panel != null) panel.transform.SetAsLastSibling();
             _menu.SetActive(panel == _menu);
             _confirm.SetActive(panel == _confirm);
         }

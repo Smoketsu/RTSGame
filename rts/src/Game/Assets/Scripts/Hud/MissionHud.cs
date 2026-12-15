@@ -78,7 +78,8 @@ namespace Rts.Game.Hud
             _panel = HudBuild.Image(transform, "Mission Objectives", new Vector2(0f, 1f), new Vector2(12f, -10f), new Vector2(PanelWidth, 60f), HudBuild.PanelColor);
             _objectives = HudBuild.Text(_panel.transform, "Objectives Text", new Vector2(0f, 1f), new Vector2(10f, -8f), new Vector2(PanelWidth - 20f, 400f), 17, TextAnchor.UpperLeft);
             _objectives.supportRichText = true;
-            _messageBox = HudBuild.Image(transform, "Mission Messages", new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(720f, 40f), HudBuild.PanelColor);
+            MenuArt.Box(_panel.transform, 0, 0, 88, 3, MenuArt.Gold);
+            _messageBox = HudBuild.Image(transform, "Mission Messages", new Vector2(0.5f, 1f), new Vector2(0f, -336f), new Vector2(720f, 40f), HudBuild.PanelColor);
             _messages = HudBuild.Text(_messageBox.transform, "Messages Text", new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(700f, 300f), 20, TextAnchor.UpperCenter);
             _rings = new LinePool("Mission Ring");
             _panel.gameObject.SetActive(false);
@@ -141,10 +142,10 @@ namespace Rts.Game.Hud
                         text.Append("• ").Append(objective.Definition.Text).Append('\n');
                         break;
                     case ObjectiveStatus.Completed:
-                        text.Append("<color=#7CE07C>✓ ").Append(objective.Definition.Text).Append("</color>\n");
+                        text.Append("<color=#7CE07C>[OK] ").Append(objective.Definition.Text).Append("</color>\n");
                         break;
                     case ObjectiveStatus.Failed:
-                        text.Append("<color=#FF5050>✗ ").Append(objective.Definition.Text).Append("</color>\n");
+                        text.Append("<color=#FF5050>[X] ").Append(objective.Definition.Text).Append("</color>\n");
                         break;
                     default:
                         continue;
@@ -152,7 +153,7 @@ namespace Rts.Game.Hud
                 lines++;
             }
             _objectives.text = text.ToString().TrimEnd('\n');
-            _panel.rectTransform.sizeDelta = new Vector2(PanelWidth, 16f + lines * 22f);
+            _panel.rectTransform.sizeDelta = new Vector2(PanelWidth, 16f + Mathf.Max(lines * 22f, _objectives.preferredHeight));
 
             // Messages still showing, newest on top.
             StringBuilder messages = new StringBuilder();

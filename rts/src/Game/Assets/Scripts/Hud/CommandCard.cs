@@ -45,8 +45,11 @@ namespace Rts.Game.Hud
             /// <summary>Background image, tinted by entry kind. Range: non-null.</summary>
             public Image Background;
 
-            /// <summary>First line: the key and the entry's display name. Range: non-null.</summary>
+            /// <summary>First line with the entry name. Range: non-null.</summary>
             public Text Name;
+
+            /// <summary>Keyboard shortcut for the current mode, one letter.</summary>
+            public Text Key;
 
             /// <summary>Second line: cost, supply and time, or why the button is grey. Range: non-null.</summary>
             public Text Info;
@@ -115,13 +118,13 @@ namespace Rts.Game.Hud
         private const float QueueIconSize = 48f;
 
         /// <summary>Tint of train buttons. Unit: RGBA, each channel 0 to 1.</summary>
-        private static readonly Color TrainColor = new Color(0.20f, 0.30f, 0.50f, 1f);
+        private static readonly Color TrainColor = MenuArt.Tile;
 
         /// <summary>Tint of research buttons. Unit: RGBA, each channel 0 to 1.</summary>
-        private static readonly Color ResearchColor = new Color(0.38f, 0.24f, 0.50f, 1f);
+        private static readonly Color ResearchColor = new Color32(28, 76, 84, 255);
 
         /// <summary>Text colour of a cost the player cannot afford. Unit: RGBA, each channel 0 to 1.</summary>
-        private static readonly Color UnaffordableColor = new Color(1f, 0.4f, 0.35f, 1f);
+        private static readonly Color UnaffordableColor = MenuArt.Coral;
 
         /// <summary>The card background; hidden while no producer is selected. Range: non-null after Awake.</summary>
         private Image _card;
@@ -213,6 +216,7 @@ namespace Rts.Game.Hud
             }
             sim.Players.TryGet(_commands.LocalPlayer, out Player player);
             ListEntries(sim, player);
+            FitCard(_entries.Count);
             for (int i = 0; i < _slots.Count; i++)
             {
                 bool used = i < _entries.Count;
@@ -231,6 +235,17 @@ namespace Rts.Game.Hud
             {
                 DrawQueue(sim, _producers[0]);
             }
+        }
+
+        /// <summary>Keep small command sets compact and the production queue directly above them.</summary>
+        private void FitCard(int count)
+        {
+            // Occupied grid size in reference pixels. Slots remain anchored at the upper left.
+            int columns = Mathf.Clamp(count, 1, Columns);
+            int rows = count > Columns ? 2 : 1;
+            float height = Gap + rows * (ButtonHeight + Gap);
+            _card.rectTransform.sizeDelta = new Vector2(Gap + columns * (ButtonWidth + Gap), height);
+            _queue.rectTransform.anchoredPosition = new Vector2(-12, 18 + height);
         }
 
         /// <summary>Collects the selected workers and producers, applies B and Esc to the build menu, and picks what the card shows.</summary>
@@ -397,9 +412,10 @@ namespace Rts.Game.Hud
             {
                 slot.Background.color = TrainColor;
                 slot.Button.interactable = true;
-                slot.Name.text = BuildMenuKey + "  Build";
+                slot.Key.text = BuildMenuKey.ToString();
+                slot.Name.text = "Build";
                 slot.Info.text = "Structures";
-                slot.Info.color = HudBuild.TextColor;
+                slot.Info.color = MenuArt.Soft;
                 return;
             }
             if (_mode == CardMode.Abilities)
@@ -422,9 +438,10 @@ namespace Rts.Game.Hud
                 }
                 slot.Background.color = ResearchColor;
                 slot.Button.interactable = true;
-                slot.Name.text = SlotKeys[index] + "  " + abilityName;
+                slot.Key.text = SlotKeys[index].ToString();
+                slot.Name.text = abilityName;
                 slot.Info.text = cooldown == 0 ? "Ready" : HudBuild.Seconds(cooldown, rate);
-                slot.Info.color = HudBuild.TextColor;
+                slot.Info.color = MenuArt.Soft;
                 return;
             }
             // True when a selected producer can take orders now (always true for the build menu, which has no producer).
@@ -461,9 +478,10 @@ namespace Rts.Game.Hud
                 info = "Unknown";
             }
             slot.Button.interactable = interactable;
-            slot.Name.text = SlotKeys[index] + "  " + HudBuild.NameOf(sim, id);
+            slot.Key.text = SlotKeys[index].ToString();
+            slot.Name.text = HudBuild.NameOf(sim, id);
             slot.Info.text = info;
-            slot.Info.color = interactable && !affordable ? UnaffordableColor : HudBuild.TextColor;
+            slot.Info.color = interactable && !affordable ? UnaffordableColor : MenuArt.Soft;
         }
 
         /// <summary>The cost line of a button: "50c 0r 1s 12.0 s"; supply is left out when negative (research).</summary>
@@ -567,21 +585,20 @@ namespace Rts.Game.Hud
             Image background = HudBuild.Image(_card.transform, "Slot " + (index + 1), new Vector2(0f, 1f), position, new Vector2(ButtonWidth, ButtonHeight), TrainColor);
             background.raycastTarget = true;
             Button button = background.gameObject.AddComponent<Button>();
-            ColorBlock colors = button.colors;
-            colors.disabledColor = new Color(0.45f, 0.45f, 0.45f, 0.7f);
-            button.colors = colors;
+            MenuArt.Style(button);
             button.targetGraphic = background;
             // Captured copy of the index for the click handler.
             int captured = index;
             button.onClick.AddListener(() => Click(captured));
-            Text name = HudBuild.Text(background.transform, "Name", new Vector2(0.5f, 1f), new Vector2(0f, -4f), new Vector2(ButtonWidth - 8f, 40f), 17, TextAnchor.UpperCenter);
-            // Long names ("Thunderhead Plans") shrink to fit two lines instead of being cut off. Unit: reference pixels.
-            name.resizeTextForBestFit = true;
+            // Keep the shortcut and the cost legible independently of long unit names.
+            MenuArt.Box(background.transform, 5, 6, 24, 26, MenuArt.Ink);
+            Text key = MenuArt.Label(background.transform, "", 5, 6, 24, 26, 17, MenuArt.Gold, TextAnchor.MiddleCenter);
+            Text name = MenuArt.Label(background.transform, "", 34, 1, ButtonWidth - 38, 39, 16, MenuArt.Light);
             name.resizeTextMinSize = 10;
-            name.resizeTextMaxSize = 17;
-            Text info = HudBuild.Text(background.transform, "Info", new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(ButtonWidth - 8f, 32f), 15, TextAnchor.LowerCenter);
+            Text info = MenuArt.Label(background.transform, "", 4, 39, ButtonWidth - 8, 34, 15, MenuArt.Soft, TextAnchor.MiddleCenter, false);
+            info.resizeTextMinSize = 11;
             background.gameObject.SetActive(false);
-            return new Slot { Button = button, Background = background, Name = name, Info = info };
+            return new Slot { Button = button, Background = background, Name = name, Key = key, Info = info };
         }
 
         /// <summary>Cancels the shown producer's queue entry at a position, naming the ID shown there so a shifted queue is refused, not mis-cancelled.</summary>
@@ -610,6 +627,7 @@ namespace Rts.Game.Hud
             background.raycastTarget = true;
             Button button = background.gameObject.AddComponent<Button>();
             button.targetGraphic = background;
+            MenuArt.Style(button);
             // Captured copy of the queue position for the click handler.
             int captured = index;
             button.onClick.AddListener(() => CancelEntry(captured));

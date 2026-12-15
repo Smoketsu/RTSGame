@@ -85,6 +85,8 @@ namespace Rts.Game.Hud
             // Block size: wide enough for one long refusal per line. Unit: reference pixels.
             Vector2 size = new Vector2(1000f, fontSize * 1.4f * maxLines);
             _text = HudBuild.Text(transform, "Message Line Text", new Vector2(0.5f, 1f), new Vector2(0f, -topOffset), size, fontSize, TextAnchor.UpperCenter);
+            // Unlike panel text, floating notices need contrast against bright terrain.
+            _text.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
         }
 
         /// <summary>Subscribes once the host exists and removes expired lines.</summary>

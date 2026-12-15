@@ -48,11 +48,32 @@ namespace Rts.Game.Hud
         /// <summary>Most slot rows. Unit: slots.</summary>
         private const int MaxSlots = 8;
 
-        /// <summary>Panel width. Unit: reference pixels.</summary>
-        private const float Width = 1040f;
+        /// <summary>Height reserved by one roster row in reference pixels.</summary>
+        private const int RowHeight = 64;
 
-        /// <summary>Height of one slot row. Unit: reference pixels.</summary>
-        private const float RowHeight = 50f;
+        /// <summary>Art atlas order, independent of loaded faction order.</summary>
+        private static readonly string[] PortraitIds = { "earth", "fire", "skai", "water" };
+        /// <summary>Clickable portraits for the human player.</summary>
+        private readonly List<Button> _cards = new List<Button>();
+        /// <summary>Numbered markers, one per supported player.</summary>
+        private readonly List<Image> _markers = new List<Image>();
+        /// <summary>Map overview texture, owned by this screen.</summary>
+        private Texture2D _preview;
+        /// <summary>Size and number of available starts.</summary>
+        private Text _dimensions;
+        /// <summary>Portrait strip, hidden for large rosters.</summary>
+        private RectTransform _strip;
+        /// <summary>Roster block moves up for six or more players.</summary>
+        private RectTransform _roster;
+        /// <summary>Launch errors remain visible until the next edit.</summary>
+        private string _error;
+
+        /// <summary>Rebuild the roster after a setting changes rather than every frame.</summary>
+        private bool _dirty = true;
+        /// <summary>Local faction introduction for short rosters.</summary>
+        private RectTransform _brief;
+        /// <summary>Signature mechanic and play tip for the selected faction.</summary>
+        private Text _trait, _tip;
 
         /// <summary>Colour of refusal text. Unit: RGBA, each channel 0 to 1.</summary>
         private static readonly Color ErrorColor = new Color(1f, 0.45f, 0.4f, 1f);
@@ -108,32 +129,96 @@ namespace Rts.Game.Hud
         /// <summary>Builds the panel and its controls.</summary>
         private void Awake()
         {
-            _panel = HudBuild.Image(transform, "Skirmish Setup", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(Width, 620f), HudBuild.PanelColor).rectTransform;
-            _panel.GetComponent<Image>().raycastTarget = true;
-            HudBuild.Text(_panel, "Title", new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(Width - 40f, 44f), 34, TextAnchor.UpperCenter).text = "Skirmish";
-            HudBuild.Text(_panel, "Map Label", new Vector2(0f, 1f), new Vector2(30f, -86f), new Vector2(120f, 36f), 22, TextAnchor.MiddleLeft).text = "Map";
-            _mapButton = HudBuild.Button(_panel, "Map", new Vector2(0f, 1f), new Vector2(160f, -84f), new Vector2(420f, 40f), "", CycleMap);
-            // Column headers. Unit: reference pixels from the left.
-            string[] headers = { "Slot", "Player", "Team", "Faction", "AI profile" };
-            float[] columns = { 30f, 160f, 340f, 480f, 700f };
-            for (int i = 0; i < headers.Length; i++)
-            {
-                HudBuild.Text(_panel, "Header " + i, new Vector2(0f, 1f), new Vector2(columns[i], -140f), new Vector2(200f, 28f), 17, TextAnchor.MiddleLeft).text = headers[i];
-            }
+            _panel = MenuArt.Page(transform, "Skirmish Setup", "Skirmish", "Battle");
+            MenuArt.Label(_panel, "BATTLEFIELD", 48, 152, 190, 32, 18, MenuArt.Gold);
+            _dimensions = MenuArt.Label(_panel, "", 225, 152, 239, 32, 18, MenuArt.Soft, TextAnchor.MiddleRight);
+            _mapButton = MenuArt.Choice(_panel, "Map", 48, 196, 416, 56, CycleMap);
+            _preview = new Texture2D(MapPreview.Side, MapPreview.Side, TextureFormat.RGBA32, false);
+            _preview.wrapMode = TextureWrapMode.Clamp;
+            MenuArt.Art(_panel, null, 48, 264, 416, 416, Color.white).texture = _preview;
             for (int i = 0; i < MaxSlots; i++)
             {
-                _rows.Add(CreateRow(i, columns));
+                // Dark marker with the same slot number as its roster row.
+                Image marker = MenuArt.Box(_panel, 0, 0, 34, 34, MenuArt.Ink);
+                MenuArt.Label(marker.transform, (i + 1).ToString(), 0, 0, 34, 34, 22, MenuArt.Light, TextAnchor.MiddleCenter);
+                marker.gameObject.SetActive(false);
+                _markers.Add(marker);
             }
-            HudBuild.Text(_panel, "Seed Label", new Vector2(0f, 0f), new Vector2(30f, 92f), new Vector2(120f, 36f), 22, TextAnchor.MiddleLeft).text = "Seed";
-            _seedField = CreateSeedField(new Vector2(160f, 92f));
-            _randomButton = HudBuild.Button(_panel, "Random Seed", new Vector2(0f, 0f), new Vector2(390f, 92f), new Vector2(180f, 40f), "", ToggleRandom);
-            _status = HudBuild.Text(_panel, "Status", new Vector2(0f, 0f), new Vector2(30f, 24f), new Vector2(Width - 470f, 48f), 18, TextAnchor.MiddleLeft);
-            _status.color = ErrorColor;
-            _start = HudBuild.Button(_panel, "Start", new Vector2(1f, 0f), new Vector2(-30f, 24f), new Vector2(220f, 52f), "Start", StartMatch);
-            HudBuild.Button(_panel, "Back", new Vector2(1f, 0f), new Vector2(-270f, 24f), new Vector2(150f, 52f), "Back", () => Open = false);
+            MenuArt.Label(_panel, "SEED", 48, 697, 64, 52, 17, MenuArt.Soft);
+            _seedField = CreateSeedField(new Vector2(114, -697));
+            _seedField.onValueChanged.AddListener(_ => Edited());
+            _randomButton = MenuArt.Action(_panel, "Random Seed", 295, 697, 169, 52, "", ToggleRandom, size: 19);
+
+            _strip = HudBuild.Rect(_panel, "Your Faction", MenuArt.Top, new Vector2(520, -152), new Vector2(1032, 246));
+            MenuArt.Label(_strip, "YOUR FACTION", 0, 0, 400, 32, 18, MenuArt.Gold);
+            _roster = HudBuild.Rect(_panel, "Players", MenuArt.Top, new Vector2(520, -408), new Vector2(1032, 548));
+            // Identical left edges for the headings and the controls below.
+            string[] headers = { "SLOT", "PLAYER", "TEAM", "FACTION", "AI PROFILE" };
+            float[] columns = { 0, 71, 265, 441, 711 };
+            for (int i = 0; i < headers.Length; i++)
+                MenuArt.Label(_roster, headers[i], columns[i], 0, 180, 30, 17, MenuArt.Soft);
+            for (int i = 0; i < MaxSlots; i++) _rows.Add(CreateRow(i, columns));
+            _brief = HudBuild.Rect(_panel, "Faction brief", MenuArt.Top, new Vector2(520, -646), new Vector2(1032, 106));
+            MenuArt.Box(_brief, 0, 0, 1032, 1, MenuArt.Line);
+            MenuArt.Art(_brief, "Core", 0, 31, 48, 48, MenuArt.Mint);
+            _trait = MenuArt.Label(_brief, "", 70, 14, 948, 41, 25, MenuArt.Mint);
+            _tip = MenuArt.Label(_brief, "", 70, 55, 948, 48, 21, MenuArt.Soft, bold: false);
+            _status = MenuArt.Label(_panel, "", 282, 801, 900, 72, 20, ErrorColor);
+            _start = MenuArt.Action(_panel, "Start", 1248, 804, 304, 68, "Start match", StartMatch, "Play", true, size: 26);
+            MenuArt.Action(_panel, "Back", 48, 804, 196, 68, "Back", () => Open = false, "Back");
         }
 
-        /// <summary>Reads the lists once the host has data, and keeps every label and the Start state current.</summary>
+        /// <summary>Release the single native map texture on scene change.</summary>
+        private void OnDestroy()
+        {
+            if (_preview != null) Destroy(_preview);
+        }
+
+        /// <summary>Create one selectable portrait for each known playable faction.</summary>
+        private void BuildCards()
+        {
+            for (int i = 0; i < PortraitIds.Length; i++)
+            {
+                // Capture the stable ID rather than the sorted list position.
+                string id = PortraitIds[i];
+                if (!_factions.Exists(f => f.Id == id)) continue;
+                // A gold margin and a text check distinguish the human faction.
+                Button card = MenuArt.Action(_strip, id, 262 * _cards.Count, 44, 246, 196, "", () => PickFaction(id));
+                RawImage art = MenuArt.Art(card.transform, "Factions", 4, 4, 238, 134, Color.white);
+                art.uvRect = new Rect(0.002f + (i % 2) * 0.5f, 0.004f + (1 - i / 2) * 0.5f, 0.496f, 0.492f);
+                MenuArt.Box(card.transform, 4, 138, 238, 54, MenuArt.Ink);
+                MenuArt.Label(card.transform, FactionName(id), 18, 138, 182, 54, 23, MenuArt.Light);
+                MenuArt.Art(card.transform, "Tick", 204, 153, 24, 24, MenuArt.Gold);
+                _cards.Add(card);
+            }
+        }
+
+        /// <summary>Apply a portrait choice only when there is one unambiguous human slot.</summary>
+        private void PickFaction(string id)
+        {
+            // All AI choices and team assignments are independent.
+            MatchSlot human = HumanSlot();
+            if (human == null || human.FactionId == id) return;
+            human.FactionId = id;
+            human.ProfileId = FirstProfile(id);
+            Edited();
+        }
+
+        /// <summary>The only local slot, or null while correcting the roster.</summary>
+        private MatchSlot HumanSlot()
+        {
+            // A second human makes the target ambiguous.
+            MatchSlot result = null;
+            foreach (MatchSlot slot in _slots)
+            {
+                if (slot.Kind != SlotKind.Human) continue;
+                if (result != null) return null;
+                result = slot;
+            }
+            return result;
+        }
+
+        /// <summary>Keep the visible panel in sync with the current request.</summary>
         private void Update()
         {
             if (_host == null)
@@ -155,7 +240,49 @@ namespace Rts.Game.Hud
             {
                 LoadLists();
             }
-            Refresh();
+            if (_dirty)
+            {
+                Refresh();
+                _dirty = false;
+            }
+        }
+
+        /// <summary>Retire messages about the old configuration after a player edit.</summary>
+        private void Edited()
+        {
+            _error = null;
+            _dirty = true;
+        }
+
+        /// <summary>Give the player a practical tip based on the loaded faction mechanic.</summary>
+        private void Explain(MatchSlot human)
+        {
+            // Four or five slots use the tip area. Larger rosters also replace the portraits.
+            FactionDefinition faction = human == null ? null : _factions.Find(f => f.Id == human.FactionId);
+            _brief.gameObject.SetActive(faction != null && _slots.Count <= 3);
+            if (faction == null || _slots.Count > 3) return;
+            switch (faction.MechanicId)
+            {
+                case "momentum":
+                    _trait.text = "Momentum";
+                    _tip.text = "Keep your riders moving to build speed and damage. Stopping lets the bonus fade.";
+                    break;
+                case "flooding":
+                    _trait.text = "Flooding";
+                    _tip.text = "Guide water downhill to open new routes. Your aquatic units heal in friendly water.";
+                    break;
+                case "tailoring":
+                    _trait.text = "Tailoring";
+                    _tip.text = "Raise ground to slow enemy advances. Your units resist repeated hits of the same type.";
+                    break;
+                case "scorching":
+                    _trait.text = "Scorching";
+                    _tip.text = "Scorch the ground to slow enemies and boil away floodwater.";
+                    break;
+                default:
+                    _brief.gameObject.SetActive(false);
+                    break;
+            }
         }
 
         /// <summary>Fills the map, faction and profile lists from the data and makes the default slots.</summary>
@@ -184,6 +311,7 @@ namespace Rts.Game.Hud
                     Debug.LogWarning("[SkirmishSetup] AI profile " + id + " left out: " + exception.Message);
                 }
             }
+            BuildCards();
             ResetSlots();
         }
 
@@ -195,7 +323,26 @@ namespace Rts.Game.Hud
             {
                 return;
             }
-            int count = Mathf.Min(MaxSlots, _maps[_mapIndex].Spawns.Count);
+            // Refresh the overview only when changing maps.
+            MapDefinition map = _maps[_mapIndex];
+            int count = Mathf.Min(MaxSlots, map.Spawns.Count);
+            MapPreview.Paint(_preview, map);
+            _dimensions.text = map.WidthTiles + " × " + map.HeightTiles + "    /    " + count + " slots";
+            // Scale and centre the start labels using the same bounds as the relief.
+            float zoom = (float)MapPreview.Side / Mathf.Max(map.WidthTiles, map.HeightTiles);
+            for (int i = 0; i < _markers.Count; i++)
+            {
+                _markers[i].gameObject.SetActive(i < count);
+                if (i >= count) continue;
+                float x = (map.Spawns[i].X.ToFloatForPresentation() - map.WidthTiles / 2f) * zoom;
+                float y = (map.Spawns[i].Y.ToFloatForPresentation() - map.HeightTiles / 2f) * zoom;
+                _markers[i].rectTransform.anchoredPosition = new Vector2(239 + Mathf.Clamp(x, -191, 191), -455 + Mathf.Clamp(y, -191, 191));
+            }
+            // Eight rows fit above the footer without squeezing the type.
+            bool portraits = count <= 5 && _cards.Count > 0;
+            _strip.gameObject.SetActive(portraits);
+            _roster.anchoredPosition = new Vector2(520, portraits ? -408 : -158);
+            Edited();
             for (int i = 0; i < count; i++)
             {
                 MatchSlot slot = new MatchSlot { Slot = i, Team = i, FactionId = _factions[i % _factions.Count].Id, Kind = i == 0 ? SlotKind.Human : SlotKind.Ai };
@@ -237,6 +384,16 @@ namespace Rts.Game.Hud
                 return;
             }
             SetLabel(_mapButton, _maps[_mapIndex].DisplayName);
+            // Highlight the local player with both colour and a check.
+            MatchSlot human = HumanSlot();
+            Explain(human);
+            foreach (Button card in _cards)
+            {
+                bool picked = human != null && card.gameObject.name == human.FactionId;
+                card.interactable = human != null;
+                card.image.color = picked ? MenuArt.Gold : MenuArt.Tile;
+                card.transform.Find("Tick").gameObject.SetActive(picked);
+            }
             for (int i = 0; i < _rows.Count; i++)
             {
                 Row row = _rows[i];
@@ -248,19 +405,32 @@ namespace Rts.Game.Hud
                 }
                 MatchSlot slot = _slots[i];
                 bool open = slot.Kind != SlotKind.Closed;
-                row.Label.text = "Slot " + (slot.Slot + 1);
+                row.Label.text = (slot.Slot + 1).ToString("00");
+                row.Label.color = slot == human ? MenuArt.Gold : MenuArt.Soft;
+                _markers[i].gameObject.SetActive(open);
+                _markers[i].GetComponentInChildren<Text>(true).color = row.Label.color;
                 SetLabel(row.Kind, slot.Kind == SlotKind.Ai ? "AI" : slot.Kind.ToString());
                 row.Team.gameObject.SetActive(open);
                 row.Faction.gameObject.SetActive(open);
                 row.Profile.gameObject.SetActive(slot.Kind == SlotKind.Ai);
                 SetLabel(row.Team, "Team " + (slot.Team + 1));
                 SetLabel(row.Faction, FactionName(slot.FactionId));
-                SetLabel(row.Profile, slot.ProfileId ?? "(no profile for this faction)");
+                if (slot.Kind == SlotKind.Ai)
+                {
+                    // Keep all test profiles selectable while naming the shipped difficulty.
+                    string profile = slot.ProfileId;
+                    SetLabel(row.Profile, profile == null ? "Unavailable" :
+                        _profiles.TryGetValue(profile, out AiProfile ai) && ai.SkirmishDifficulty == AiDifficulty.Standard ? "Standard" : profile);
+                }
             }
             SetLabel(_randomButton, _randomSeed ? "Random: on" : "Random: off");
+            _seedField.interactable = !_randomSeed;
             string problem = SlotProblem();
+            if (!_randomSeed && (!int.TryParse(_seedField.text, out int value) || value < 0))
+                problem = problem ?? "Enter a seed from 0 to 2147483647.";
             _start.interactable = problem == null;
-            _status.text = problem ?? _host.StartError ?? "";
+            _status.color = problem == null && _error == null && _host.StartError == null ? MenuArt.Soft : ErrorColor;
+            _status.text = problem ?? _error ?? _host.StartError ?? "Click a setting to cycle through its options.";
         }
 
         /// <summary>Why the slots cannot start, or null when they can.</summary>
@@ -327,7 +497,8 @@ namespace Rts.Game.Hud
             }
             catch (InvalidOperationException exception)
             {
-                _status.text = exception.Message;
+                _error = exception.Message;
+                _dirty = true;
                 Debug.LogWarning("[SkirmishSetup] Start refused: " + exception.Message);
                 return;
             }
@@ -348,6 +519,7 @@ namespace Rts.Game.Hud
         /// <summary>Flips the Random seed switch.</summary>
         private void ToggleRandom()
         {
+            Edited();
             _randomSeed = !_randomSeed;
         }
 
@@ -356,13 +528,15 @@ namespace Rts.Game.Hud
         /// <param name="columns">Left edge of each column. Unit: reference pixels.</param>
         private Row CreateRow(int index, float[] columns)
         {
-            RectTransform root = HudBuild.Rect(_panel, "Slot Row " + index, new Vector2(0f, 1f), new Vector2(0f, -176f - index * RowHeight), new Vector2(Width, RowHeight - 6f));
+            // Coordinates relative to the right-hand column.
+            RectTransform root = HudBuild.Rect(_roster, "Slot Row " + index, MenuArt.Top, new Vector2(0, -40 - index * RowHeight), new Vector2(1032, 54));
             Row row = new Row { Root = root.gameObject };
-            row.Label = HudBuild.Text(root, "Label", new Vector2(0f, 0.5f), new Vector2(columns[0], 0f), new Vector2(120f, 36f), 20, TextAnchor.MiddleLeft);
-            row.Kind = HudBuild.Button(root, "Kind", new Vector2(0f, 0.5f), new Vector2(columns[1], 0f), new Vector2(160f, 40f), "", () => CycleKind(index));
-            row.Team = HudBuild.Button(root, "Team", new Vector2(0f, 0.5f), new Vector2(columns[2], 0f), new Vector2(120f, 40f), "", () => CycleTeam(index));
-            row.Faction = HudBuild.Button(root, "Faction", new Vector2(0f, 0.5f), new Vector2(columns[3], 0f), new Vector2(200f, 40f), "", () => CycleFaction(index));
-            row.Profile = HudBuild.Button(root, "Profile", new Vector2(0f, 0.5f), new Vector2(columns[4], 0f), new Vector2(310f, 40f), "", () => CycleProfile(index));
+            row.Label = MenuArt.Label(root, "", columns[0], 0, 60, 54, 24, MenuArt.Gold);
+            row.Kind = MenuArt.Choice(root, "Kind", columns[1], 0, 182, 54, () => CycleKind(index));
+            row.Team = MenuArt.Choice(root, "Team", columns[2], 0, 164, 54, () => CycleTeam(index));
+            row.Faction = MenuArt.Choice(root, "Faction", columns[3], 0, 258, 54, () => CycleFaction(index));
+            row.Profile = MenuArt.Choice(root, "Profile", columns[4], 0, 321, 54, () => CycleProfile(index));
+            row.Root.SetActive(false);
             return row;
         }
 
@@ -370,6 +544,7 @@ namespace Rts.Game.Hud
         /// <param name="index">Slot index.</param>
         private void CycleKind(int index)
         {
+            Edited();
             MatchSlot slot = _slots[index];
             slot.Kind = slot.Kind == SlotKind.Human ? SlotKind.Ai : slot.Kind == SlotKind.Ai ? SlotKind.Closed : SlotKind.Human;
         }
@@ -378,6 +553,7 @@ namespace Rts.Game.Hud
         /// <param name="index">Slot index.</param>
         private void CycleTeam(int index)
         {
+            Edited();
             _slots[index].Team = (_slots[index].Team + 1) % _slots.Count;
         }
 
@@ -385,6 +561,7 @@ namespace Rts.Game.Hud
         /// <param name="index">Slot index.</param>
         private void CycleFaction(int index)
         {
+            Edited();
             MatchSlot slot = _slots[index];
             int current = _factions.FindIndex(faction => faction.Id == slot.FactionId);
             slot.FactionId = _factions[(current + 1) % _factions.Count].Id;
@@ -395,6 +572,7 @@ namespace Rts.Game.Hud
         /// <param name="index">Slot index.</param>
         private void CycleProfile(int index)
         {
+            Edited();
             MatchSlot slot = _slots[index];
             List<string> ids = ProfilesFor(slot.FactionId);
             if (ids.Count == 0)
@@ -413,14 +591,14 @@ namespace Rts.Game.Hud
         }
 
         /// <summary>Creates the seed field: a whole-number InputField with a placeholder.</summary>
-        /// <param name="position">Offset from the panel's bottom-left corner. Unit: reference pixels.</param>
+        /// <param name="position">Offset from the panel's top-left corner. Unit: reference pixels.</param>
         private InputField CreateSeedField(Vector2 position)
         {
-            Image background = HudBuild.Image(_panel, "Seed", new Vector2(0f, 0f), position, new Vector2(210f, 40f), new Color(0f, 0f, 0f, 0.55f));
+            Image background = HudBuild.Image(_panel, "Seed", MenuArt.Top, position, new Vector2(169f, 52f), new Color(0f, 0f, 0f, 0.55f));
             background.raycastTarget = true;
-            Text text = HudBuild.Text(background.transform, "Text", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(194f, 36f), 20, TextAnchor.MiddleLeft);
+            Text text = HudBuild.Text(background.transform, "Text", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(153f, 36f), 20, TextAnchor.MiddleLeft);
             text.supportRichText = false;
-            Text placeholder = HudBuild.Text(background.transform, "Placeholder", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(194f, 36f), 20, TextAnchor.MiddleLeft);
+            Text placeholder = HudBuild.Text(background.transform, "Placeholder", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(153f, 36f), 20, TextAnchor.MiddleLeft);
             placeholder.text = "0 to 2147483647";
             placeholder.color = new Color(1f, 1f, 1f, 0.35f);
             InputField field = background.gameObject.AddComponent<InputField>();
@@ -433,11 +611,11 @@ namespace Rts.Game.Hud
         }
 
         /// <summary>Sets a button's label text.</summary>
-        /// <param name="button">A button made by HudBuild.Button.</param>
+        /// <param name="button">A cycling menu button.</param>
         /// <param name="label">The text.</param>
         private static void SetLabel(Button button, string label)
         {
-            button.GetComponentInChildren<Text>().text = label;
+            button.GetComponentInChildren<Text>(true).text = label;
         }
     }
 }

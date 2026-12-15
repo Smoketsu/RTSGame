@@ -19,6 +19,9 @@ namespace Rts.Game.Hud
         /// <summary>The menu column. Range: non-null after Awake.</summary>
         private GameObject _panel;
 
+        /// <summary>Painting shared by the idle screens, hidden during matches.</summary>
+        private RawImage _horizon;
+
         /// <summary>The setup screen on the same canvas. Range: null until found.</summary>
         private SkirmishSetup _setup;
 
@@ -34,13 +37,21 @@ namespace Rts.Game.Hud
         /// <summary>Builds the column with its title and buttons.</summary>
         private void Awake()
         {
-            _panel = HudBuild.Image(transform, "Main Menu", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(420f, 400f), HudBuild.PanelColor).gameObject;
-            HudBuild.Text(_panel.transform, "Title", new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(400f, 50f), 38, TextAnchor.UpperCenter).text = "RTS";
-            HudBuild.Button(_panel.transform, "Skirmish", new Vector2(0.5f, 0.5f), new Vector2(0f, 70f), new Vector2(280f, 56f), "Skirmish", OpenSetup);
-            HudBuild.Button(_panel.transform, "Tutorial", new Vector2(0.5f, 0.5f), new Vector2(0f, 6f), new Vector2(280f, 56f), "Tutorial", StartTutorial);
-            HudBuild.Button(_panel.transform, "Replays", new Vector2(0.5f, 0.5f), new Vector2(0f, -58f), new Vector2(280f, 56f), "Replays", OpenReplays);
-            _status = HudBuild.Text(_panel.transform, "Status", new Vector2(0.5f, 0f), new Vector2(0f, -50f), new Vector2(700f, 44f), 18, TextAnchor.UpperCenter);
-            HudBuild.Button(_panel.transform, "Quit", new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(280f, 56f), "Quit", MatchLauncher.Quit);
+            _horizon = MenuArt.Horizon(transform);
+            // The cliff on the left frames the actions at the reference aspect ratio.
+            RectTransform root = HudBuild.Rect(transform, "Main Menu", new Vector2(0, 0.5f), new Vector2(122, 0), new Vector2(600, 770));
+            _panel = root.gameObject;
+            MenuArt.Art(root, "Solstice", 0, 61, 570, 100, Color.white);
+            MenuArt.Box(root, 4, 218, 456, 1, MenuArt.Line);
+            MenuArt.Box(root, 4, 217, 78, 3, MenuArt.Gold);
+            MenuArt.Action(root, "Skirmish", 4, 276, 456, 86, "Skirmish", OpenSetup, "Battle", true, size: 31);
+            MenuArt.Art(root, "Arrow", 406, 306, 26, 26, MenuArt.Ink);
+            MenuArt.Action(root, "Tutorial", 4, 378, 456, 80, "Tutorial", StartTutorial, "Book", size: 29);
+            MenuArt.Action(root, "Replays", 4, 474, 456, 80, "Replays", OpenReplays, "Replay", size: 29);
+#if !UNITY_WEBGL || UNITY_EDITOR
+            MenuArt.Action(root, "Quit", 4, 607, 456, 68, "Quit", MatchLauncher.Quit, "Exit", size: 25);
+#endif
+            _status = MenuArt.Label(root, "", 4, 688, 520, 94, 19, MenuArt.Coral);
             _panel.SetActive(false);
         }
 
@@ -59,6 +70,7 @@ namespace Rts.Game.Hud
             {
                 _replays = GetComponent<ReplayList>();
             }
+            _horizon.gameObject.SetActive(_host != null && _host.IsIdle);
             _panel.SetActive(_host != null && _host.IsIdle && (_setup == null || !_setup.Open) && (_replays == null || !_replays.Open));
             if (_host != null && _host.StartError != null)
             {
