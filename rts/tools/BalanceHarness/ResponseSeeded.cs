@@ -67,7 +67,13 @@ namespace Rts.Tools.BalanceHarness
                 sb.Append("{\"number\":").Append(result.Parts[i].Number.ToString(CultureInfo.InvariantCulture)).Append(",\"passed\":").Append(result.Parts[i].Passed ? "true" : "false")
                     .Append(",\"metric\":").Append(Quote(result.Parts[i].Metric)).Append('}');
             }
-            sb.Append("],\"final_hash\":").Append(Quote(result.FinalHash.ToString("x16", CultureInfo.InvariantCulture))).Append('}');
+            sb.Append("],\"final_hash\":").Append(Quote(result.FinalHash.ToString("x16", CultureInfo.InvariantCulture)));
+            if (result.RaidObservation != null)
+            {
+                // New member after every legacy one (--raid-observe only).
+                sb.Append(",\"raid_observation\":").Append(result.RaidObservation);
+            }
+            sb.Append('}');
             return sb.ToString();
         }
 
@@ -112,7 +118,7 @@ namespace Rts.Tools.BalanceHarness
                 throw new HarnessException("no response test matches --only '" + options.Only + "'");
             }
             // The game played.
-            ResponseResult result = ResponseRunner.Run(data, options.DataDirectory, test, options.Profile, true, options.Seed);
+            ResponseResult result = ResponseRunner.Run(data, options.DataDirectory, test, options.Profile, true, options.Seed, null, options.RaidObserve);
             output.Write(Line(result, options.TraceGame) + "\n" + Record(result, options.TraceGame, options.Seed.Value) + "\n");
             output.Flush();
             return 0;
@@ -123,12 +129,9 @@ namespace Rts.Tools.BalanceHarness
         /// <param name="script">Script file name.</param>
         private static ResponseTest? Find(AiEvalSettings settings, string script)
         {
-            foreach (ResponseTest test in settings.ResponseTests)
+            foreach (ResponseTest test in settings.SelectedTests(script))
             {
-                if (test.Script == script)
-                {
-                    return test;
-                }
+                return test;
             }
             return null;
         }
@@ -149,17 +152,18 @@ namespace Rts.Tools.BalanceHarness
             // Selected scenarios in file order, and one worker argument list per (scenario, game) in the same order.
             List<ResponseTest> tests = new List<ResponseTest>();
             List<IReadOnlyList<string>> jobs = new List<IReadOnlyList<string>>();
-            foreach (ResponseTest test in settings.ResponseTests)
+            foreach (ResponseTest test in settings.SelectedTests(options.Only))
             {
-                if (options.Only.Length > 0 && test.Script != options.Only)
-                {
-                    continue;
-                }
                 tests.Add(test);
                 for (int g = 0; g < games; g++)
                 {
-                    jobs.Add(new[] { "--response", "--data", options.DataDirectory, "--profile", options.Profile, "--only", test.Script, "--game", g.ToString(CultureInfo.InvariantCulture),
-                        "--seed", DerivedSeed(data, options.DataDirectory, test, baseSeed, g).ToString(CultureInfo.InvariantCulture) });
+                    List<string> job = new List<string> { "--response", "--data", options.DataDirectory, "--profile", options.Profile, "--only", test.Script, "--game", g.ToString(CultureInfo.InvariantCulture),
+                        "--seed", DerivedSeed(data, options.DataDirectory, test, baseSeed, g).ToString(CultureInfo.InvariantCulture) };
+                    if (options.RaidObserve)
+                    {
+                        job.Add("--raid-observe");
+                    }
+                    jobs.Add(job);
                 }
             }
             if (tests.Count == 0)
