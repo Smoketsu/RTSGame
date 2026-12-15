@@ -1,0 +1,9 @@
+<!-- rts/docs/reports/skirmish_cpu/timing_ab/timingobs.csproj.txt: scratch project file for timingobs_Program.cs.txt (rename to obs.csproj and Program.cs in a scratch folder; the HintPaths point at the copied harness build of this session, replace them with your own copy of Rts.Sim.dll, Rts.Ai.dll and Rts.Tools.BalanceHarness.dll). -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>disable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Rts.Sim"><HintPath>COPY_OF_HARNESS_BUILD_FOLDER/Rts.Sim.dll</HintPath></Reference>
+    <Reference Include="Rts.Ai"><HintPath>COPY_OF_HARNESS_BUILD_FOLDER/Rts.Ai.dll</HintPath></Reference>
+    <Reference Include="Rts.Tools.BalanceHarness"><HintPath>COPY_OF_HARNESS_BUILD_FOLDER/Rts.Tools.BalanceHarness.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

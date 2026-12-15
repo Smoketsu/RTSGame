@@ -1,0 +1,3 @@
+arm,games,first_kill_median_s,games_without_kill,first_army_kill_median_s,games_without_army_kill,games_with_simultaneous,simultaneous_ticks,simultaneous_units,ranged_shots,landed,dead_target,other_not_landed_dome,wasted_damage,worker_losses
+control,192,159.4,0,188.2,0,155,333,684,549040,522506,11379,14905,134276,5301
+timing,192,162.0,0,188.3,0,150,315,665,606475,559411,30962,15406,362038,5817

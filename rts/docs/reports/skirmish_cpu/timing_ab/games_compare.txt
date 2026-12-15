@@ -1,0 +1,111 @@
+games per arm: {'control': 192, 'timing': 192} observer lines: {'control': 192, 'timing': 192}
+observer-vs-record mismatches: 0 []
+content digest control ['c659d87052519dd5']
+content digest timing ['876fe2d5652ac55b']
+
+## A. Per unordered pairing (mixed 24 games = 12 per ordered pairing; mirror 12 games)
+pairing | arm | games | wins by faction | draws | undecided | median length s
+earth_vs_earth     control  12 {'earth': 'n/a (mirror)'} draws 0 undecided 0 median 618.0 s (slot0 wins 5, slot1 wins 7)
+earth_vs_earth     timing   12 {'earth': 'n/a (mirror)'} draws 0 undecided 0 median 674.2 s (slot0 wins 4, slot1 wins 8)
+earth_vs_fire      control  24 {'earth': 13, 'fire': 11} draws 0 undecided 0 median 577.6 s (slot0 wins 9, slot1 wins 15)
+earth_vs_fire      timing   24 {'earth': 8, 'fire': 16} draws 0 undecided 0 median 574.3 s (slot0 wins 8, slot1 wins 16)
+earth_vs_skai      control  24 {'earth': 0, 'skai': 24} draws 0 undecided 0 median 585.2 s (slot0 wins 12, slot1 wins 12)
+earth_vs_skai      timing   24 {'earth': 2, 'skai': 22} draws 0 undecided 0 median 663.7 s (slot0 wins 12, slot1 wins 12)
+earth_vs_water     control  24 {'earth': 17, 'water': 7} draws 0 undecided 0 median 586.1 s (slot0 wins 9, slot1 wins 15)
+earth_vs_water     timing   24 {'earth': 16, 'water': 8} draws 0 undecided 0 median 613.9 s (slot0 wins 8, slot1 wins 16)
+fire_vs_fire       control  12 {'fire': 'n/a (mirror)'} draws 0 undecided 0 median 496.6 s (slot0 wins 6, slot1 wins 6)
+fire_vs_fire       timing   12 {'fire': 'n/a (mirror)'} draws 0 undecided 0 median 551.4 s (slot0 wins 5, slot1 wins 7)
+fire_vs_skai       control  24 {'fire': 2, 'skai': 22} draws 0 undecided 0 median 573.5 s (slot0 wins 14, slot1 wins 10)
+fire_vs_skai       timing   24 {'fire': 2, 'skai': 22} draws 0 undecided 0 median 617.5 s (slot0 wins 14, slot1 wins 10)
+fire_vs_water      control  24 {'fire': 12, 'water': 12} draws 0 undecided 0 median 648.5 s (slot0 wins 8, slot1 wins 16)
+fire_vs_water      timing   24 {'fire': 17, 'water': 7} draws 0 undecided 0 median 681.5 s (slot0 wins 13, slot1 wins 11)
+skai_vs_skai       control  12 {'skai': 'n/a (mirror)'} draws 0 undecided 0 median 600.3 s (slot0 wins 3, slot1 wins 9)
+skai_vs_skai       timing   12 {'skai': 'n/a (mirror)'} draws 0 undecided 0 median 648.2 s (slot0 wins 6, slot1 wins 6)
+skai_vs_water      control  24 {'skai': 23, 'water': 1} draws 0 undecided 0 median 596.3 s (slot0 wins 13, slot1 wins 11)
+skai_vs_water      timing   24 {'skai': 23, 'water': 1} draws 0 undecided 0 median 691.6 s (slot0 wins 11, slot1 wins 13)
+water_vs_water     control  12 {'water': 'n/a (mirror)'} draws 0 undecided 0 median 708.0 s (slot0 wins 5, slot1 wins 7)
+water_vs_water     timing   12 {'water': 'n/a (mirror)'} draws 0 undecided 0 median 593.9 s (slot0 wins 6, slot1 wins 6)
+
+## A. Per faction, all cross-faction games (wins / decided, Wilson 95%), and its seat-0 / seat-1 share
+control  earth  games  72 decided  72 wins  30 =  41.7% [31.0, 53.2]  median length 582.9 s
+control  fire   games  72 decided  72 wins  25 =  34.7% [24.8, 46.2]  median length 582.4 s
+control  skai   games  72 decided  72 wins  69 =  95.8% [88.5, 98.6]  median length 584.1 s
+control  water  games  72 decided  72 wins  20 =  27.8% [18.8, 39.0]  median length 596.3 s
+timing   earth  games  72 decided  72 wins  26 =  36.1% [26.0, 47.6]  median length 608.2 s
+timing   fire   games  72 decided  72 wins  35 =  48.6% [37.4, 59.9]  median length 635.1 s
+timing   skai   games  72 decided  72 wins  67 =  93.1% [84.8, 97.0]  median length 658.1 s
+timing   water  games  72 decided  72 wins  16 =  22.2% [14.2, 33.1]  median length 658.5 s
+
+Overall: undecided {'control': 0, 'timing': 0} draws {'control': 0, 'timing': 0} median length s {'control': 584.125, 'timing': 628.825}
+games with identical final hash in both arms (same seed): 0 of 192
+same seed, same result text: 145 of 192 ; same winning faction: 163
+
+## E. Combat observations (games of A replayed read-only)
+arm | games | first kill median s (none) | first army kill median s (none) | games with simultaneous-death ticks | total such ticks | units dying on them | ranged shots | landed | dead-target | other not landed (dome) | wasted damage | worker losses (slot0+slot1)
+control  192 | 159.4 (0) | 188.2 (0) | 155 | 333 | 684 | 549040 | 522506 | 11379 (2.07%) | 14905 | 134276 | 5301
+timing   192 | 162.0 (0) | 188.3 (0) | 150 | 315 | 665 | 606475 | 559411 | 30962 (5.11%) | 15406 | 362038 | 5817
+
+## E per faction (a faction's seat in each game is read from slot0/slot1)
+arm faction | seat-games | worker losses of that faction | army value lost (all windows) | army value it killed (cross games) | first army kill median s | ranged shots by its units | dead-target share of those shots
+control  earth   96 | 1609 |  818765 |  593335 | 204.7 | 128024 | 2.26%
+control  fire    96 | 1438 |  801755 |  611735 | 188.8 | 133487 | 2.53%
+control  skai    96 |  617 |  725270 |  625460 | 181.4 | 233633 | 2.11%
+control  water   96 | 1637 |  968385 |  611885 | 184.4 | 185844 | 1.27%
+timing   earth   96 | 1642 |  886265 |  617255 | 205.8 | 132108 | 5.25%
+timing   fire    96 | 1536 |  871185 |  697570 | 188.9 | 168647 | 5.77%
+timing   skai    96 |  851 |  833760 |  698340 | 181.5 | 265459 | 5.49%
+timing   water   96 | 1788 |  953725 |  658625 | 184.5 | 180644 | 3.52%
+
+## E per unit type (all games of the arm): shots, dead-target shots, damage dealt, kills credited
+earth.bruiser          control shots      0 dead     0 (0.0%) dealt  105469 kills  471 | timing shots      0 dead     0 (0.0%) dealt  101941 kills  445
+earth.gravity_spire    control shots  13517 dead    52 (0.4%) dealt   79059 kills  706 | timing shots  13344 dead    90 (0.7%) dealt   79778 kills  706
+earth.guardian         control shots   1432 dead    28 (2.0%) dealt    5969 kills   40 | timing shots   1731 dead    72 (4.2%) dealt    7080 kills   46
+earth.lancer           control shots  67629 dead  2097 (3.1%) dealt  884435 kills 6868 | timing shots  69314 dead  4709 (6.8%) dealt  877904 kills 6826
+earth.quarrier         control shots      0 dead     0 (0.0%) dealt    3143 kills   33 | timing shots      0 dead     0 (0.0%) dealt    3390 kills   33
+earth.sentinel         control shots  14304 dead   192 (1.3%) dealt   86544 kills  507 | timing shots  15044 dead   421 (2.8%) dealt   89921 kills  566
+earth.siege_beast      control shots    137 dead     4 (2.9%) dealt    6637 kills   57 | timing shots    173 dead     4 (2.3%) dealt    7634 kills   49
+earth.titan            control shots   1487 dead     6 (0.4%) dealt   10552 kills   62 | timing shots   1797 dead     6 (0.3%) dealt   12850 kills  103
+fire.brazier           control shots   9899 dead    43 (0.4%) dealt   64433 kills  591 | timing shots  14762 dead    74 (0.5%) dealt   93017 kills  900
+fire.caldera           control shots   1356 dead     3 (0.2%) dealt   11185 kills   82 | timing shots   1628 dead     4 (0.2%) dealt   13588 kills  100
+fire.ember_slinger     control shots  28102 dead   669 (2.4%) dealt  205169 kills 1574 | timing shots  31029 dead  1666 (5.4%) dealt  214494 kills 1708
+fire.magma_mortar      control shots    478 dead     4 (0.8%) dealt   16108 kills  102 | timing shots    629 dead    47 (7.5%) dealt   19761 kills  154
+fire.pyroclast         control shots      6 dead     0 (0.0%) dealt     193 kills    3 | timing shots     50 dead     3 (6.0%) dealt     981 kills    5
+fire.skyburner         control shots  74500 dead  2215 (3.0%) dealt  677680 kills 5610 | timing shots  93024 dead  6390 (6.9%) dealt  787031 kills 6601
+fire.slagfist          control shots      0 dead     0 (0.0%) dealt   55675 kills  294 | timing shots      0 dead     0 (0.0%) dealt   70569 kills  385
+fire.stoker            control shots      0 dead     0 (0.0%) dealt    3201 kills   19 | timing shots      0 dead     0 (0.0%) dealt    3179 kills   30
+skai.fledgling         control shots      0 dead     0 (0.0%) dealt    1695 kills   21 | timing shots      0 dead     0 (0.0%) dealt    2101 kills   21
+skai.great_aerie       control shots    731 dead     2 (0.3%) dealt    4536 kills   42 | timing shots   1042 dead     6 (0.6%) dealt    5907 kills   33
+skai.perch_tower       control shots   7886 dead    27 (0.3%) dealt   48570 kills  455 | timing shots  11036 dead    44 (0.4%) dealt   58939 kills  571
+skai.roc_rider         control shots  44400 dead  1211 (2.7%) dealt  486205 kills 3832 | timing shots  48109 dead  3571 (7.4%) dealt  496468 kills 4009
+skai.stormcaller       control shots    259 dead     1 (0.4%) dealt    8035 kills   27 | timing shots    633 dead    21 (3.3%) dealt   19218 kills   95
+skai.talon_archer      control shots  40656 dead   678 (1.7%) dealt  254384 kills 1913 | timing shots  46297 dead  2378 (5.1%) dealt  274139 kills 1995
+skai.thunderhead       control shots   1944 dead    62 (3.2%) dealt  118302 kills  651 | timing shots   2947 dead   263 (8.9%) dealt  166534 kills  874
+skai.windrunner        control shots 101493 dead  2292 (2.3%) dealt  475562 kills 3600 | timing shots 112955 dead  6341 (5.6%) dealt  504190 kills 3817
+water.coral_turret     control shots  15076 dead    40 (0.3%) dealt   90646 kills  820 | timing shots  17064 dead    78 (0.5%) dealt   96785 kills  851
+water.grand_shell      control shots   2264 dead     7 (0.3%) dealt   12644 kills   94 | timing shots   2493 dead    20 (0.8%) dealt   12967 kills   76
+water.grasper          control shots      0 dead     0 (0.0%) dealt  128062 kills  789 | timing shots      0 dead     0 (0.0%) dealt  129729 kills  769
+water.ink_lobber       control shots    757 dead    11 (1.5%) dealt   29855 kills  156 | timing shots    663 dead    40 (6.0%) dealt   24794 kills  139
+water.leviathan        control shots   2028 dead     6 (0.3%) dealt  260656 kills 1968 | timing shots   1880 dead    48 (2.6%) dealt  257506 kills 2028
+water.reef_runner      control shots  60484 dead   778 (1.3%) dealt  260461 kills 2007 | timing shots  61617 dead  2047 (3.3%) dealt  259470 kills 2054
+water.shellback        control shots   6988 dead    48 (0.7%) dealt   49697 kills  241 | timing shots   6751 dead   114 (1.7%) dealt   47614 kills  226
+water.spoutling        control shots  51227 dead   903 (1.8%) dealt  352754 kills 2881 | timing shots  50463 dead  2505 (5.0%) dealt  337879 kills 2764
+water.tender           control shots      0 dead     0 (0.0%) dealt    4054 kills   35 | timing shots      0 dead     0 (0.0%) dealt    4163 kills   41
+
+## E army value lost by both sides per game-time bucket (sum over games / games alive in the bucket not corrected), and one-sidedness of ten-second windows
+control {'0-300s': 281050, '300-600s': 2511415, '600-900s': 504895, '900-1200s': 16815} windows with a death 6692 median one-sidedness 0.724 share fully one-sided 0.466
+timing {'0-300s': 283275, '300-600s': 2638085, '600-900s': 599825, '900-1200s': 23750} windows with a death 7091 median one-sidedness 0.695 share fully one-sided 0.46
+
+## Paired by seed (192 pairs; the games are different games after the first divergence)
+games whose winning faction changed with the timing table (control winner -> timing winner): {('earth', 'fire'): 7, ('fire', 'earth'): 2, ('skai', 'earth'): 2, ('water', 'earth'): 2, ('earth', 'water'): 3, ('skai', 'fire'): 1, ('fire', 'skai'): 1, ('water', 'fire'): 7, ('fire', 'water'): 2, ('water', 'skai'): 1, ('skai', 'water'): 1} total 29
+net games won per faction, timing minus control (cross and mirror games together; a mirror game always has the same winner faction): {'fire': 10, 'earth': -4, 'skai': -2, 'water': -4}
+  earth  gained  6 lost 10 sign-test p=0.454
+  fire   gained 15 lost  5 sign-test p=0.041
+  skai   gained  2 lost  4 sign-test p=0.688
+  water  gained  6 lost 10 sign-test p=0.454
+  game length (s)                    mean paired difference (timing - control)  +24.701  bootstrap 95% [-1.473, +48.917]  median +4.750  more in timing 100 / less 92
+  dead-target share of ranged shots (%) mean paired difference (timing - control)   +3.041  bootstrap 95% [+2.834, +3.268]  median +3.103  more in timing 188 / less 4
+  dead-target shots per game         mean paired difference (timing - control) +101.995  bootstrap 95% [+92.745, +111.276]  median +104.000  more in timing 185 / less 7
+  first kill (s)                     mean paired difference (timing - control)   +0.359  bootstrap 95% [+0.047, +0.910]  median +0.100  more in timing 146 / less 5
+  worker losses per game (both slots) mean paired difference (timing - control)   +2.688  bootstrap 95% [+0.099, +5.448]  median +2.000  more in timing 99 / less 88
+  simultaneous-death ticks per game  mean paired difference (timing - control)   -0.094  bootstrap 95% [-0.349, +0.156]  median +0.000  more in timing 73 / less 76
+  army value lost per game (both slots) mean paired difference (timing - control) +1201.875  bootstrap 95% [+82.422, +2312.083]  median +487.500  more in timing 106 / less 86

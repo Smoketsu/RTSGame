@@ -1,0 +1,31 @@
+test,class,evidence
+A5_4_EarthRegressionPins(0),a,pinned earth_vs_skai game hash/end tick differs
+A5_4_EarthRegressionPins(1),a,pinned earth_vs_water game hash/end tick differs
+Ai1_SkaiVersusWaterIsUnchanged,a,pinned state_hash 5496ab1eb595e234 of the aggressive_s5 skai_vs_water game moves
+Ai1_PinsAreUnchanged,a,same pin as the line above
+OldProfiles_FixedSeedGamesKeepTheirHash,a,same pin (end_tick 11999 unchanged; hash moves 5496ab1e... to 42f3f2c6...)
+H5_AblationPlaysThePreAiHGame,a,pinned game hash 18004319546089289479 moves to 10438427724409593046
+P6_AblationPlaysThePreAiPGame,a,same pin as the line above
+Bs7_CandidateGameTwiceAndSwitchOffIdentical,a,pinned S5 trace hash 5865c21561f4eb86
+Dd7_CandidateGameTwiceAndSwitchOffIdentical,a,pinned S5 trace hash 5865c21561f4eb86
+Sp14_CandidateGameTwiceAndSwitchOffIdentical,a,pinned S5 trace hash 5865c21561f4eb86
+S3SelfGame_IsUnchangedByPackagesRAndL,a,pinned end tick 15972 of the aggressive_s3 self game differs (first failing assert)
+AblationBlind_TracedGame_IsUnchangedByPackageC2,a,pinned end tick 20401 of the abl_s2_blind water mirror differs (first failing assert)
+AiVsAi_FinalHash_MatchesTheV2Reference,a,pinned OUTCOME winner=1 tick=5850 of the single-run AI game differs (first failing assert)
+E18_EarthSmokeRunsTwiceToOnePinnedHash,a,pinned STATE_HASH=7346a883211d532f of the Earth smoke script
+F16_FireSmokeRunsTwiceToOnePinnedHash,a,pinned STATE_HASH=bf332a6ec5ee029e of the Fire smoke script
+Wc22_EconomySmoke,a,pinned STATE_HASH=86fb867f29d4bdb9 of the economy smoke script
+SingleRunMode_IsUnchanged,a,pinned STATE_HASH=433a4c0c38556d50 of smoke.json
+ObservationOn_KeepsThePinnedFullGameHash,a,pinned raid final hash 0xb400666c894e6aa2 moves to 11954415633924602713
+RefusalObservation_ChangesNoCommand,a,same pin (12970479543173147298) as the line above
+DefaultUnchanged_PlanAndOnlyMatchCommittedSweep,c,committed default fight sweep: fight record end_tick 316 now 286 (fights.json sweep pinned line by line)
+RosterNumbers1_FightWithoutAReefRunnerIsUntouched,c,pinned fight record: end_tick 380 now 377 and value left
+RosterNumbers2_FightWithoutASpoutlingIsUntouched,c,pinned fight record: end_tick 237 now 228
+RosterNumbers2_SpoutlingAgainstRocRider,c,pinned fight outcome left1 0.125 no longer produced
+Loader_HitDelayTicks,b,test edits the text "hit_delay_ticks": 2 of shellback.json which is now 4 (P003CombatTests)
+Batch_FloorExitCodes,b,test edits "hit_delay_ticks": 2 in windrunner.json which is now 4 (HarnessBatchTests)
+HqFloor_ArithmeticFailsAndPasses,b,same edit anchor in windrunner.json (HarnessUnitTests)
+R2_1_DefinitionsMatchTheSpec,b,asserts HitDelayTicks equals 2 for every roster unit (MissingRosterTests)
+HitDelayCorrection_CleanRowNotEmpty,b,asserts the ink_lobber HitDelayTicks equals 2 (HeldOutTests)
+MechanicPresence_EachRow,b,predictor test that assumes the lobber's 2-tick delay is below hit_delay_ignore_ticks (PredictTests)
+B5_DelayedShotKeepsTheFactorOfItsFireTick,b,expects the ember_slinger hit at fire tick + 2 (T+121); it now lands at +5 (BurnoutTests)
