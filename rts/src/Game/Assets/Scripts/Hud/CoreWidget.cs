@@ -29,6 +29,7 @@ namespace Rts.Game.Hud
 
         /// <summary>The widget background. Range: non-null after Awake.</summary>
         private Image _panel;
+        internal RectTransform VisibleBounds => _panel != null && _panel.gameObject.activeSelf ? _panel.rectTransform : null;
 
         /// <summary>The status line. Range: non-null after Awake.</summary>
         private Text _text;

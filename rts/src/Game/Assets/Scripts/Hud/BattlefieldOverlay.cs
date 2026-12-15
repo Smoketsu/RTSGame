@@ -5,6 +5,7 @@ using Rts.Sim;
 using Rts.Sim.Commands;
 using Rts.Sim.Core;
 using Rts.Sim.Factions.Water;
+using Rts.Sim.Events;
 using Rts.Sim.Units;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -22,6 +23,8 @@ namespace Rts.Game.Hud
         private SelectionController _selection;
         private AbilityTargeting _ability;
         private Camera _camera;
+        private CoreWidget _core;
+        private TimelineBar _timeline;
         private PlayerId _viewer = PlayerId.None;
         private Simulation _match;
         private int _tick;
@@ -31,18 +34,36 @@ namespace Rts.Game.Hud
         private Vector3 _point;
         private FieldOrder _order;
 
-        internal static void Create(Transform parent)
+        internal readonly CombatSignals Signals = new CombatSignals();
+        internal EntityId Hovered = EntityId.None;
+        private readonly System.Collections.Generic.List<EntityId> _ordinary = new System.Collections.Generic.List<EntityId>();
+        private SimulationHost _host;
+        private bool _playback;
+
+        private void OnEvent(SimEvent e)
+        {
+            if (_match != null && _commands != null && _commands.IsReady && _viewer == _commands.LocalPlayer &&
+                _match == _host.Match && _match.Clock.Tick >= _tick) Signals.Record(_match, _viewer, e);
+        }
+
+        internal static BattlefieldOverlay Create(Transform parent)
         {
             RectTransform rt = HudBuild.Rect(parent, "Battlefield marks", Vector2.zero, Vector2.zero, Vector2.zero);
             rt.anchorMax = Vector2.one;
-            rt.gameObject.AddComponent<BattlefieldOverlay>().raycastTarget = false;
+            var overlay = rt.gameObject.AddComponent<BattlefieldOverlay>();
+            overlay.raycastTarget = false;
             rt.SetAsFirstSibling();
+            return overlay;
         }
 
         protected override void OnDisable()
         {
             if (_commands != null) _commands.Submitted -= Submitted;
             if (_events != null) _events.ScreenBars = false;
+            if (_host != null) _host.EventRaised -= OnEvent;
+            _host = null;
+            _match = null;
+            Signals.Clear();
             _commands = null;
             _started = -10;
             base.OnDisable();
@@ -61,18 +82,29 @@ namespace Rts.Game.Hud
             }
             if (_camera == null) _camera = Camera.main;
             if (_selection == null) _selection = FindAnyObjectByType<SelectionController>();
+            if (_core == null) _core = transform.parent.GetComponent<CoreWidget>();
+            if (_timeline == null) _timeline = transform.parent.GetComponent<TimelineBar>();
             if (_ability == null) _ability = transform.parent.GetComponent<AbilityTargeting>();
             if (_events != null) _events.ScreenBars = _camera != null;
             if (_commands != null && _commands.IsReady)
             {
-                Simulation sim = _commands.Host.Match;
-                if (_match != sim || _viewer != _commands.LocalPlayer || sim.Clock.Tick < _tick)
+                if (_host != _commands.Host)
+                {
+                    if (_host != null) _host.EventRaised -= OnEvent;
+                    _host = _commands.Host;
+                    _host.EventRaised += OnEvent;
+                }
+                Simulation sim = _host.Match;
+                if (_match != sim || _viewer != _commands.LocalPlayer || sim.Clock.Tick < _tick || _playback != _host.IsPlayback)
                 {
                     if (_match != null && _events != null) _events.RecentDamage.Clear();
                     _started = -10;
+                    Signals.Clear();
+                    _playback = _host.IsPlayback;
                     _match = sim;
                     _viewer = _commands.LocalPlayer;
                 }
+                Signals.Prune(sim, _viewer);
                 _tick = sim.Clock.Tick;
             }
             // A minimap trim may have been inserted at index zero during bootstrap.
@@ -99,21 +131,42 @@ namespace Rts.Game.Hud
                 _viewer != _commands.LocalPlayer || Screen.width <= 0) return;
             _scale = rectTransform.rect.width / Screen.width;
             if (_scale <= 0) return;
+            _ink.Layout(rectTransform.rect, _timeline == null ? null : _timeline.VisibleBounds,
+                _core == null ? null : _core.VisibleBounds);
             TeamId team = _match.Players.TeamOf(_viewer);
             bool playback = _commands.Host.IsPlayback;
             bool selection = !playback && _selection != null && _selection.HasSelection;
             if (selection)
             {
                 var ids = _selection.Selected;
+                bool compact = ids.Count > 48;
+                // Give the inspected portrait, endangered units and active effects first choice of label lanes.
+                if (Hovered != EntityId.None && _selection.ContainsSelection(Hovered))
+                    Mark(Hovered, team, true, compact);
+                _ordinary.Clear();
                 for (int i = 0; i < ids.Count && !_ink.Full; i++)
-                    Mark(ids[i], team, true, ids.Count > 48);
+                {
+                    EntityId id = ids[i];
+                    if (id == Hovered || !_match.Units.TryGet(id, out Unit unit)) continue;
+                    if (Signals.Read(id).Active(_tick) || unit.Statuses.IsGrounded || unit.Statuses.IsSlowed ||
+                        unit.Statuses.DrenchHits > 0 || unit.Health * 4 <= unit.Definition.MaxHealth)
+                        Mark(id, team, true, compact);
+                    else _ordinary.Add(id);
+                }
+                for (int i = 0; i < _ordinary.Count && !_ink.Full; i++)
+                    Mark(_ordinary[i], team, true, compact);
+            }
+            foreach (EntityId id in Signals.Targets)
+            {
+                if (_ink.Full) break;
+                if (!selection || !_selection.ContainsSelection(id)) Mark(id, team, false, false);
             }
             if (_events != null)
             {
                 foreach (var hit in _events.RecentDamage)
                 {
                     if (_ink.Full) break;
-                    if (hit.Value > Time.unscaledTime && (!selection || !_selection.ContainsSelection(hit.Key)))
+                    if (hit.Value > Time.unscaledTime && !Signals.Read(hit.Key).Active(_tick) && (!selection || !_selection.ContainsSelection(hit.Key)))
                         Mark(hit.Key, team, false, false);
                 }
             }
@@ -123,7 +176,7 @@ namespace Rts.Game.Hud
                 _ink.Marker(ScreenPoint(_point), _order, age, HudFeedback.Reduced);
             if (_ability != null && _ability.IsActive && _ability.PreviewFrame == Time.frameCount &&
                 (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()) && InView(_ability.AimPoint))
-                _ink.Marker(ScreenPoint(_ability.AimPoint), FieldOrder.Cast, 0, true, _ability.Cooling);
+                _ink.Aim(ScreenPoint(_ability.AimPoint), _ability.State);
         }
 
         private void Mark(EntityId id, TeamId team, bool selected, bool compact)
@@ -138,13 +191,14 @@ namespace Rts.Game.Hud
             {
                 float ratio = Mathf.Clamp(Mathf.Abs(_camera.transform.forward.y), .42f, .95f);
                 _ink.Ring(centre, r*1.09f + 2, ratio, RosterArt.Accent(unit.Definition.FactionId), compact);
+                if (id == Hovered) _ink.Focus(centre, r*1.09f+6);
             }
             float max = unit.Definition.MaxHealth.ToFloatForPresentation();
             float hp = max > 0 ? unit.Health.ToFloatForPresentation() / max : 0;
             float capacity = unit.Definition.ShieldDome?.Pool.ToFloatForPresentation() ?? 0;
             float shield = capacity > 0 ? unit.ShieldPool.ToFloatForPresentation() / capacity : -1;
             bool ally = unit.Owner.IsValid && _match.Players.TeamOf(unit.Owner) == team;
-            _ink.Health(ScreenPoint(top) + new Vector2(0, 6), r*2, hp, shield, ally, selected);
+            _ink.Health(ScreenPoint(top) + new Vector2(0, 6), r*2, hp, shield, ally, selected, Signals.Read(id), _tick, unit.Statuses);
         }
 
         // Store the clicked position once. Never follow an enemy into fog after the click.

@@ -5,7 +5,7 @@
 // click cancels. Downdraft draws each selected caster's range circle and the radius circle at the cursor; the wave draws an aim
 // line from the caster that would cast to the cursor and the strip FloodingMechanic.PreviewWave reports (interface support I2):
 // tiles that would flood in blue, covered tiles the team cannot see (or that would not gain water) in grey. The preview is asked
-// again only when the caster or the target tile changes. Caster choice: Downdraft, the nearest ready caster with the target in
+// again on direction or origin changes and periodically for vision. Caster choice: Downdraft, the nearest ready caster with the target in
 // range, else the nearest caster; the wave, the nearest ready caster, else the nearest (so the simulation's reason is shown). Also
 // draws a short pulse where a Downdraft lands, a short line along a cast wave, and a small ring above every grounded unit (the
 // Grounded marker; read from Unit.Statuses each frame, which is what StatusAppliedEvent and StatusExpiredEvent report), and for
@@ -97,17 +97,7 @@ namespace Rts.Game.Hud
         private bool _subscribed;
 
 
-        /// <summary>Tiles a wave would cover, from the last preview. Unit: tile indices. Presentation scratch list.</summary>
-        private readonly List<int> _previewArea = new List<int>();
-
-        /// <summary>Tiles a wave would flood, from the last preview (a subset of the area). Unit: tile indices. Presentation scratch list.</summary>
-        private readonly List<int> _previewFloods = new List<int>();
-
-        /// <summary>Caster of the last preview. Range: EntityId.None before the first.</summary>
-        private EntityId _previewCaster = EntityId.None;
-
-        /// <summary>Target tile of the last preview. Unit: tile index. Range: -1 before the first.</summary>
-        private int _previewTile = -1;
+        private readonly AimGuide _guide = new AimGuide();
 
         /// <summary>Flat tile markers of the wave preview, reused frame to frame. Range: 0 to the largest strip seen.</summary>
         private readonly List<Renderer> _tileMarkers = new List<Renderer>();
@@ -116,7 +106,7 @@ namespace Rts.Game.Hud
         public bool IsActive => _kind.HasValue;
         internal int PreviewFrame { get; private set; } = -1;
         internal Vector3 AimPoint { get; private set; }
-        internal bool Cooling { get; private set; }
+        internal AimState State => _guide.State;
 
         /// <summary>Starts targeting an ability; replaces any targeting in progress.</summary>
         /// <param name="kind">The ability.</param>
@@ -130,6 +120,7 @@ namespace Rts.Game.Hud
         public void Cancel()
         {
             _kind = null;
+            _guide.Hide();
             PointerCapture.Release(this);
         }
 
@@ -161,7 +152,15 @@ namespace Rts.Game.Hud
             return sim.Mechanics.TryGetValue(FloodingMechanic.MechanicId, out IFactionMechanic mechanic) ? mechanic as FloodingMechanic : null;
         }
 
-        /// <summary>Releases the pointer, unsubscribes and destroys the lines.</summary>
+        private void OnDisable()
+        {
+            Cancel();
+            _pool.Begin();
+            _pool.End();
+            foreach (Renderer marker in _tileMarkers)
+                if (marker != null) marker.gameObject.SetActive(false);
+        }
+
         private void OnDestroy()
         {
             PointerCapture.Release(this);
@@ -203,11 +202,13 @@ namespace Rts.Game.Hud
                 DrawEffects();
                 DrawGroundedMarkers(_commands.Host.Match);
                 DrawRallyPoints(_commands.Host.Match);
+                if (IsActive && _commands.Host.IsPlayback) Cancel();
                 if (IsActive)
                 {
                     markers = UpdateTargeting(_commands.Host.Match);
                 }
             }
+            if (PreviewFrame != Time.frameCount) _guide.Hide();
             for (int i = markers; i < _tileMarkers.Count; i++)
             {
                 _tileMarkers[i].gameObject.SetActive(false);
@@ -244,29 +245,29 @@ namespace Rts.Game.Hud
             Camera camera = Camera.main;
             // Ground point under the cursor; only meaningful when picked.
             Vector3 point = Vector3.zero;
-            if (camera == null || !_selection.TryPickGround(camera.ScreenPointToRay(GameInput.mousePosition), out point))
+            if (camera == null || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) ||
+                !_selection.TryPickGround(camera.ScreenPointToRay(GameInput.mousePosition), out point))
             {
                 return 0;
             }
             FixVec2 target = _selection.ToSimPoint(point);
             Unit chosen = ChooseCaster(sim, kind, target);
             AimPoint = point;
-            Cooling = CooldownTicks(sim, chosen, kind) > 0;
+            _guide.Show(transform, sim, _commands.LocalPlayer, chosen, kind, target, Flooding(sim));
+            Color tint = State == AimState.Ready ? effectColor : State == AimState.Cooling ? MenuArt.Gold : MenuArt.Coral;
             PreviewFrame = Time.frameCount;
             if (kind == AbilityKind.Grounding)
             {
-                DrawCircle(point, chosen.Definition.GroundingAbility.RadiusTiles.ToFloatForPresentation(), effectColor);
+                DrawCircle(point, chosen.Definition.GroundingAbility.RadiusTiles.ToFloatForPresentation(), tint);
             }
             // Wave preview markers drawn this frame. Range: 0 upward.
             int markers = 0;
             if (kind == AbilityKind.Wave)
             {
-                DrawLine(ToWorld(chosen.Position), point, effectColor);
-                markers = DrawWavePreview(sim, chosen, target);
+                DrawLine(ToWorld(chosen.Position), point, tint);
+                markers = DrawWavePreview(sim);
             }
-            // True while the cursor is over a HUD panel; a click there belongs to the HUD.
-            bool overHud = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-            if (GameInput.GetMouseButtonDown(0) && !overHud)
+            if (GameInput.GetMouseButtonDown(0))
             {
                 Command cast = kind == AbilityKind.Grounding
                     ? new CastGroundingCommand(_commands.Tick, _commands.LocalPlayer, _commands.NextSequence(), chosen.Id, target)
@@ -277,32 +278,13 @@ namespace Rts.Game.Hud
             return markers;
         }
 
-        /// <summary>
-        /// Draws the strip the wave would cover from the caster toward the target: flooding tiles blue, the rest grey. Asks
-        /// FloodingMechanic.PreviewWave again only when the caster or target tile changed (it allocates a map-sized field). Returns the markers drawn.
-        /// </summary>
-        /// <param name="sim">The running match.</param>
-        /// <param name="caster">The caster that would cast.</param>
-        /// <param name="target">Target point in tiles.</param>
-        private int DrawWavePreview(Simulation sim, Unit caster, FixVec2 target)
+        // Reuse the exact area and gain list behind the on-screen count.
+        private int DrawWavePreview(Simulation sim)
         {
-            FloodingMechanic flooding = Flooding(sim);
-            if (flooding == null)
-            {
-                return 0;
-            }
-            int tile = sim.Terrain.TileOf(target);
-            if (caster.Id != _previewCaster || tile != _previewTile)
-            {
-                _previewCaster = caster.Id;
-                _previewTile = tile;
-                // A refusal (no_direction, out_of_bounds) leaves both lists empty, so nothing is drawn; the cast shows the reason.
-                flooding.PreviewWave(sim, _commands.LocalPlayer, caster, target, _previewArea, _previewFloods);
-            }
             int drawn = 0;
-            foreach (int index in _previewArea)
+            foreach (int index in _guide.Area)
             {
-                bool floods = _previewFloods.BinarySearch(index) >= 0;
+                bool floods = _guide.Floods.BinarySearch(index) >= 0;
                 PlaceTileMarker(TileMarker(drawn++), sim, index, floods ? FloodPreviewColor : AreaPreviewColor);
             }
             return drawn;
