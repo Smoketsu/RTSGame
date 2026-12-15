@@ -388,6 +388,12 @@ namespace Rts.Game.Bootstrap
         /// <summary>Cube per live simulation unit. Presentation state only, never hashed or fed back.</summary>
         private readonly Dictionary<EntityId, UnitView> _views = new Dictionary<EntityId, UnitView>();
 
+        /// <summary>Wall and gate pieces with a view, by tile index (y * map width + x), for turning each piece along its line. Presentation only.</summary>
+        private readonly Dictionary<int, EntityId> _wallAt = new Dictionary<int, EntityId>();
+
+        /// <summary>Tile index of each wall or gate piece in <see cref="_wallAt"/>, so a removed piece can be found after the simulation forgot it.</summary>
+        private readonly Dictionary<EntityId, int> _wallTile = new Dictionary<EntityId, int>();
+
         /// <summary>Model and clip lookups by data ID. Range: non-null after first use.</summary>
         private ModelLibrary _models;
 
@@ -1026,6 +1032,80 @@ namespace Rts.Game.Bootstrap
             }
         }
 
+        /// <summary>Records a newly spawned wall or gate piece and turns it and its four neighbours to follow their line.</summary>
+        /// <param name="id">The spawned unit; ignored unless it is a wall or gate with a view.</param>
+        private void TrackWall(EntityId id)
+        {
+            if (!_sim.Units.TryGet(id, out Unit unit) || !unit.Definition.Economy.IsWall || !_views.ContainsKey(id))
+            {
+                return;
+            }
+            // Tile index of the piece. Range: 0 to width * height - 1.
+            int tile = _sim.Terrain.TileOf(unit.Position);
+            _wallAt[tile] = id;
+            _wallTile[id] = tile;
+            OrientWallsAround(tile);
+        }
+
+        /// <summary>Forgets a removed wall or gate piece and re-turns its four neighbours.</summary>
+        /// <param name="id">The removed unit; ignored unless it was tracked.</param>
+        private void UntrackWall(EntityId id)
+        {
+            if (!_wallTile.TryGetValue(id, out int tile))
+            {
+                return;
+            }
+            _wallTile.Remove(id);
+            if (_wallAt.TryGetValue(tile, out EntityId at) && at == id)
+            {
+                _wallAt.Remove(tile);
+            }
+            OrientWallsAround(tile);
+        }
+
+        /// <summary>Turns the wall pieces on a tile and its four neighbours.</summary>
+        /// <param name="tile">Centre tile index.</param>
+        private void OrientWallsAround(int tile)
+        {
+            // Map width. Unit: tiles.
+            int width = _sim.Terrain.Width;
+            OrientWall(tile);
+            if (tile % width > 0) OrientWall(tile - 1);
+            if (tile % width < width - 1) OrientWall(tile + 1);
+            if (tile >= width) OrientWall(tile - width);
+            if (tile + width < width * _sim.Terrain.Height) OrientWall(tile + width);
+        }
+
+        /// <summary>
+        /// Turns one wall piece along its line: a quarter turn from structureYawDegrees when an own wall piece sits above or below it
+        /// and none to its left or right, otherwise structureYawDegrees (a lone piece and corners stay as before).
+        /// </summary>
+        /// <param name="tile">Tile index to check; nothing happens when no tracked piece stands there.</param>
+        private void OrientWall(int tile)
+        {
+            if (!_wallAt.TryGetValue(tile, out EntityId id) || !_views.TryGetValue(id, out UnitView view) || view.Child == null
+                || !_sim.Units.TryGet(id, out Unit unit))
+            {
+                return;
+            }
+            // Map width. Unit: tiles.
+            int width = _sim.Terrain.Width;
+            // Column of the tile. Unit: tiles. Range: 0 to width - 1.
+            int x = tile % width;
+            // True when an own piece sits left or right of it, or above or below it.
+            bool horizontal = (x > 0 && SameOwnerWall(tile - 1, unit.Owner)) || (x < width - 1 && SameOwnerWall(tile + 1, unit.Owner));
+            bool vertical = SameOwnerWall(tile - width, unit.Owner) || SameOwnerWall(tile + width, unit.Owner);
+            SetYaw(view, vertical && !horizontal ? structureYawDegrees + 90f : structureYawDegrees);
+        }
+
+        /// <summary>True when a tracked wall or gate piece of the given owner stands on the tile.</summary>
+        /// <param name="tile">Tile index; out-of-map values simply find nothing.</param>
+        /// <param name="owner">Owner to match.</param>
+        private bool SameOwnerWall(int tile, PlayerId owner)
+        {
+            return _wallAt.TryGetValue(tile, out EntityId id) && _sim.Units.TryGet(id, out Unit other) && other.Owner == owner;
+        }
+
         /// <summary>Turns a view's child (never the root, whose ring and health bars assume no rotation).</summary>
         /// <param name="view">A unit view.</param>
         /// <param name="yaw">Yaw about +Y. Unit: degrees; 0 faces +Z.</param>
@@ -1097,6 +1177,8 @@ namespace Rts.Game.Bootstrap
                 view.Clips?.Dispose();
             }
             _views.Clear();
+            _wallAt.Clear();
+            _wallTile.Clear();
             RemoveFinishedCorpses(true);
             EventRaised = null;
             if (_unitRoot != null)
@@ -1248,10 +1330,12 @@ namespace Rts.Game.Bootstrap
                 if (simEvent is UnitSpawnedEvent spawned)
                 {
                     CreateView(spawned);
+                    TrackWall(spawned.Unit);
                 }
                 else if (simEvent is UnitRemovedEvent removed)
                 {
                     DestroyView(removed.Unit);
+                    UntrackWall(removed.Unit);
                 }
                 else if (simEvent is StateHashedEvent hashed)
                 {
