@@ -87,7 +87,7 @@ namespace Rts.Ai
         /// <summary>Offset added to attack_min_advantage until the next <see cref="DrawAttackAdvantageOffset"/>. Unit: ratio. Range: -attack_advantage_jitter to +attack_advantage_jitter in steps of 0.01; 0 before the first draw.</summary>
         public Fix64 AttackAdvantageOffset { get; private set; }
 
-        /// <summary>The wave aim drawn at match start when use_casts is on; <see cref="WaveAim.Melee"/> otherwise (no draw is made).</summary>
+        /// <summary>The wave aim when use_casts is on: drawn at match start when both weights are above 0, else the one aim with weight above 0 (no draw); <see cref="WaveAim.Melee"/> when use_casts is off (no draw is made).</summary>
         public WaveAim WaveAim { get; private set; }
 
         /// <summary>The wall style drawn at match start when use_walls is on; none otherwise (no draw is made).</summary>
@@ -241,9 +241,17 @@ namespace Rts.Ai
             }
             if (profile.UseCasts)
             {
-                // The wave aim draw: a uniform integer from 0 to the weight sum - 1; melee takes the first WaveAimMeleeWeight values. Unit: weight. Range: 0 to 199.
-                int aimDraw = rng.NextInt(profile.WaveAimMeleeWeight + profile.WaveAimAllWeight);
-                variety.WaveAim = aimDraw < profile.WaveAimMeleeWeight ? WaveAim.Melee : WaveAim.All;
+                if (profile.WaveAimMeleeWeight > 0 && profile.WaveAimAllWeight > 0)
+                {
+                    // The wave aim draw: a uniform integer from 0 to the weight sum - 1; melee takes the first WaveAimMeleeWeight values. Unit: weight. Range: 0 to 199.
+                    int aimDraw = rng.NextInt(profile.WaveAimMeleeWeight + profile.WaveAimAllWeight);
+                    variety.WaveAim = aimDraw < profile.WaveAimMeleeWeight ? WaveAim.Melee : WaveAim.All;
+                }
+                else
+                {
+                    // A fixed aim draws nothing, so switching casts on does not move the attack-jitter draws (ai_water_wave.md 1.3 item 2).
+                    variety.WaveAim = profile.WaveAimMeleeWeight > 0 ? WaveAim.Melee : WaveAim.All;
+                }
             }
             return variety;
         }

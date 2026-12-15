@@ -103,6 +103,9 @@ namespace Rts.Tools.BalanceHarness
         /// <summary>Slot the candidate (profile B) plays in a paired ladder game, g % 2, or -1 for an unpaired game. Unit: slot. Range: -1, 0 or 1.</summary>
         public int CandidateSlot { get; }
 
+        /// <summary>Faction whose seat played the candidate profile only (--candidate-faction, ai_water_wave.md 3.1), or "" for any other game (the line then has no "candidate_faction" key). Range: empty, or a faction ID.</summary>
+        public string CandidateFaction { get; }
+
         /// <summary>ID of the opponent-pool member that played the baseline side (balance_measurement.md M.3.3), or "" for any other game (the line then has no "member" key). Range: empty, or 1 to 48 lower-case letters, digits or underscores.</summary>
         public string Member { get; }
 
@@ -114,8 +117,9 @@ namespace Rts.Tools.BalanceHarness
 
         /// <summary>Bundles the values.</summary>
         public GameRecord(string map, string matchup, int game, ulong seed, string slot0Faction, string slot1Faction, string slot0Profile, string slot1Profile, string result,
-            int endTick, ulong stateHash, ulong playSignature, ulong contentDigest, IReadOnlyList<HqKill> hqKills, string opening0 = "", string opening1 = "", int pair = -1, int candidateSlot = -1, string member = "", GameSummary? summary0 = null, GameSummary? summary1 = null)
+            int endTick, ulong stateHash, ulong playSignature, ulong contentDigest, IReadOnlyList<HqKill> hqKills, string opening0 = "", string opening1 = "", int pair = -1, int candidateSlot = -1, string member = "", GameSummary? summary0 = null, GameSummary? summary1 = null, string candidateFaction = "")
         {
+            CandidateFaction = candidateFaction;
             Summary0 = summary0;
             Summary1 = summary1;
             Member = member;
@@ -170,6 +174,10 @@ namespace Rts.Tools.BalanceHarness
             {
                 // Paired ladder games carry the pair and the candidate's slot after the last existing key (M.1.4); unpaired lines are unchanged.
                 sb.Append(",\"pair\":").Append(Pair.ToString(CultureInfo.InvariantCulture)).Append(",\"candidate_slot\":").Append(CandidateSlot.ToString(CultureInfo.InvariantCulture));
+                if (CandidateFaction.Length > 0)
+                {
+                    sb.Append(",\"candidate_faction\":").Append(Quote(CandidateFaction));
+                }
             }
             if (Member.Length > 0)
             {
@@ -213,7 +221,8 @@ namespace Rts.Tools.BalanceHarness
                     root.TryGetMember("candidate_slot", out JsonValue? slotNode) ? slotNode.AsInt(0, 1) : -1,
                     root.TryGetMember("member", out JsonValue? memberNode) ? memberNode.AsString() : string.Empty,
                     root.TryGetMember("summary0", out JsonValue? summary0Node) ? GameSummary.Parse(summary0Node) : null,
-                    root.TryGetMember("summary1", out JsonValue? summary1Node) ? GameSummary.Parse(summary1Node) : null);
+                    root.TryGetMember("summary1", out JsonValue? summary1Node) ? GameSummary.Parse(summary1Node) : null,
+                    root.TryGetMember("candidate_faction", out JsonValue? factionNode) ? factionNode.AsString() : string.Empty);
             }
             catch (Exception ex) when (ex is DataValidationException || ex is FormatException || ex is OverflowException)
             {

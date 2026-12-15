@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using Rts.Sim.Core;
 using Rts.Sim.Data;
 
 namespace Rts.Tools.BalanceHarness
@@ -154,6 +155,18 @@ namespace Rts.Tools.BalanceHarness
         /// <summary>A worker killed this soon after its training counts as fed to a raid. Unit: seconds. Range: 1 to 600.</summary>
         public int FedWindowSeconds { get; private set; }
 
+        /// <summary>Least visible enemy army supply in a wave strip for an opportunity or a valid cast (ai_water_wave.md 3.2). Unit: supply (Fix64). Range: 0.5 to 200.</summary>
+        public Fix64 WaveValidMinSupply { get; private set; }
+
+        /// <summary>Radius around a caster in which an enemy and an own armed army unit make a second contested (ai_water_wave.md 3.2). Unit: tiles. Range: 1 to 40.</summary>
+        public int WaveContestRadiusTiles { get; private set; }
+
+        /// <summary>How long after a cast the caster must live, and the window of the per-cast trade (ai_water_wave.md 3.2). Unit: seconds. Range: 1 to 60.</summary>
+        public int WaveSurvivalSeconds { get; private set; }
+
+        /// <summary>End of the window for army value lost (trades) (ai_water_wave.md 3.2). Unit: seconds. Range: 60 to 2400.</summary>
+        public int WaveTradeWindowSeconds { get; private set; }
+
         /// <summary>Radius around an own drop-off for raid hits and for the defenders that answer them. Unit: tiles. Range: 1 to 30.</summary>
         public int RaidRadiusTiles { get; private set; }
 
@@ -164,9 +177,10 @@ namespace Rts.Tools.BalanceHarness
         public int BankMeanFromSeconds { get; private set; }
 
         /// <summary>A summary observer with this file's bucket, bank times and metric settings: the one every harness mode that records summaries must use, so records and spot-check re-runs agree.</summary>
-        public SummaryObserver NewObserver()
+        /// <param name="waveObserve">True to also collect the wave metrics (--wave-observe). Default false: records are byte for byte as before.</param>
+        public SummaryObserver NewObserver(bool waveObserve = false)
         {
-            return new SummaryObserver(SummaryBucketSeconds, SummaryBankTimesSeconds, this);
+            return new SummaryObserver(SummaryBucketSeconds, SummaryBankTimesSeconds, this, waveObserve);
         }
 
         /// <summary>Base seed of the response guard (RG). Unit: seed. Range: 0 to 2147483647.</summary>
@@ -242,7 +256,8 @@ namespace Rts.Tools.BalanceHarness
                 "opening_min_mirror_win_fraction", "opening_min_games", "ladder_mirror_upper_min", "response_tests",
                 "diagnostic_response_tests", "response_guard_base_seed", "response_guard_seeds", "response_guard_scenario_alpha", "response_guard_suite_alpha",
                 "effect_alpha", "effect_z_alpha", "effect_z_power", "paired_min_complete_fraction", "summary_bucket_seconds", "summary_bank_times_seconds",
-                "summary_window_seconds", "summary_sample_seconds", "fed_window_seconds", "raid_radius_tiles", "bank_mean_from_seconds", "overrun_supply");
+                "summary_window_seconds", "summary_sample_seconds", "fed_window_seconds", "raid_radius_tiles", "bank_mean_from_seconds", "overrun_supply",
+                "wave_valid_min_supply", "wave_contest_radius_tiles", "wave_survival_seconds", "wave_trade_window_seconds");
             AiEvalSettings settings = new AiEvalSettings();
             settings.LadderBaseSeed = (ulong)root.RequireInt("ladder_base_seed", 0, int.MaxValue);
             // Games per cell, checked for the multiple-of-4 rule (the seat rule needs whole blocks of four games).
@@ -307,6 +322,10 @@ namespace Rts.Tools.BalanceHarness
             settings.RaidRadiusTiles = root.RequireInt("raid_radius_tiles", 1, 30);
             settings.BankMeanFromSeconds = root.RequireInt("bank_mean_from_seconds", 0, 600);
             settings.OverrunSupply = root.RequireInt("overrun_supply", 1, 200);
+            settings.WaveValidMinSupply = root.RequireFix64("wave_valid_min_supply", "0.5", "200");
+            settings.WaveContestRadiusTiles = root.RequireInt("wave_contest_radius_tiles", 1, 40);
+            settings.WaveSurvivalSeconds = root.RequireInt("wave_survival_seconds", 1, 60);
+            settings.WaveTradeWindowSeconds = root.RequireInt("wave_trade_window_seconds", 60, 2400);
             settings.ResponseGuardBaseSeed = (ulong)root.RequireInt("response_guard_base_seed", 0, int.MaxValue);
             settings.ResponseGuardSeeds = root.RequireInt("response_guard_seeds", 1, 64);
             settings.ResponseGuardScenarioAlphaPt = PredictSettings.ReadPt(root, "response_guard_scenario_alpha", "0.0001", "0.5");

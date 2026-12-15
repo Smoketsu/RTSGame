@@ -85,7 +85,7 @@ namespace Rts.Tools.BalanceHarness
                 GameTrace trace = new GameTrace(toFile ? text : output, GameTrace.DefaultIntervalSeconds) { ThreatGrid = options.ThreatGrid };
                 // With --profile-a and --profile-b the game is the ladder's (unpaired seat rule, or the paired layout with --paired); else the batch profile twice.
                 GameRecord record = options.ProfileA.Length > 0
-                    ? GameRunner.PlayLadder(data, options.WorkerMap, options.WorkerMatchup, options.TraceGame, baseSeed, options.ProfileA, options.ProfileB, maxSeconds, options.Paired, 0UL, trace)
+                    ? GameRunner.PlayLadder(data, options.WorkerMap, options.WorkerMatchup, options.TraceGame, baseSeed, options.ProfileA, options.ProfileB, maxSeconds, options.Paired, 0UL, trace, null, options.CandidateFaction)
                     : GameRunner.Play(data, options.WorkerMap, options.WorkerMatchup, options.TraceGame, seed, batch.AiProfile, batch.AiProfile, maxSeconds, trace);
                 output.Write(record.ToJsonLine() + "\n");
             }
@@ -141,7 +141,7 @@ namespace Rts.Tools.BalanceHarness
                 // A ladder worker plays the ladder's game (seat rule, or the paired layout with --paired); a batch worker plays the batch profile (or --profile, for --balance) twice.
                 GameRecord record = options.ProfileA.Length > 0
                     ? GameRunner.PlayLadder(data, options.WorkerMap, options.WorkerMatchup, game, baseSeed, options.ProfileA, options.ProfileB, maxSeconds, options.Paired,
-                        options.TestFault == BatchOptions.FaultPerturb && options.WorkerIsRerun && game == options.WorkerFirst ? 1UL : 0UL, null, summary)
+                        options.TestFault == BatchOptions.FaultPerturb && options.WorkerIsRerun && game == options.WorkerFirst ? 1UL : 0UL, null, summary, options.CandidateFaction)
                     : GameRunner.Play(data, options.WorkerMap, options.WorkerMatchup, game, seed, options.Profile.Length > 0 ? options.Profile : batch.AiProfile,
                         options.Profile.Length > 0 ? options.Profile : batch.AiProfile, maxSeconds, null, -1, -1, summary);
                 output.Write(record.ToJsonLine() + "\n");
@@ -155,7 +155,7 @@ namespace Rts.Tools.BalanceHarness
         internal static SummaryObserver NewSummaryObserver(BatchOptions options)
         {
             AiEvalSettings settings = AiEvalSettings.Load(options.DataDirectory);
-            return settings.NewObserver();
+            return settings.NewObserver(options.WaveObserve);
         }
 
         // ------------------------------------------------------------------ coordinator

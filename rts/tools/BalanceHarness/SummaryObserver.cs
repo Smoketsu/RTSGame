@@ -139,6 +139,9 @@ namespace Rts.Tools.BalanceHarness
         /// <summary>The production and defence metric collector, or null when the observer was built without settings (no metrics, no extra keys).</summary>
         private readonly ProductionMetricsCollector? _metrics;
 
+        /// <summary>The wave metric collector (ai_water_wave.md 3.2), or null unless the observer was built for --wave-observe (no "wave" member then).</summary>
+        private readonly WaveMetricsCollector? _wave;
+
         /// <summary>The package S-M collector of drop-off lives and harass counters (ai_threat_map.md 7.1); replaced in <see cref="Begin"/> once the tick rate is known.</summary>
         private ThreatMetricsCollector _threat = new ThreatMetricsCollector(int.MaxValue);
 
@@ -149,8 +152,10 @@ namespace Rts.Tools.BalanceHarness
         /// <param name="bucketSeconds">Seconds per income bucket. Unit: seconds. Range: 5 to 600.</param>
         /// <param name="bankSeconds">Seconds of the bank snapshots, ascending. Unit: seconds. Range: 1 to 8 entries of 1 to 7200.</param>
         /// <param name="metrics">The ai_eval.json settings of the production and defence metrics, or null for none.</param>
-        public SummaryObserver(int bucketSeconds, IReadOnlyList<int> bankSeconds, AiEvalSettings? metrics = null)
+        /// <param name="waveObserve">True to also collect the wave metrics (--wave-observe); needs <paramref name="metrics"/>.</param>
+        public SummaryObserver(int bucketSeconds, IReadOnlyList<int> bankSeconds, AiEvalSettings? metrics = null, bool waveObserve = false)
         {
+            _wave = waveObserve && metrics != null ? new WaveMetricsCollector(metrics) : null;
             _metrics = metrics == null ? null : new ProductionMetricsCollector(metrics);
             _windowSeconds = metrics?.SummaryWindowSeconds ?? int.MaxValue;
             _bucketSeconds = bucketSeconds;
@@ -174,6 +179,7 @@ namespace Rts.Tools.BalanceHarness
             }
             Learn(sim);
             _metrics?.Begin(sim);
+            _wave?.Begin(sim);
             _threat = new ThreatMetricsCollector(_windowSeconds == int.MaxValue ? int.MaxValue : _windowSeconds * sim.Clock.TicksPerSecond);
             _threat.Begin(sim);
         }
@@ -205,6 +211,7 @@ namespace Rts.Tools.BalanceHarness
         {
             Learn(sim);
             _metrics?.Observe(sim, sim.Clock.Tick - 1, sim.Events.Current);
+            _wave?.Observe(sim, sim.Clock.Tick - 1, sim.Events.Current);
             _threat.Observe(sim, sim.Clock.Tick - 1, sim.Events.Current);
             // Commands the simulation refused this step.
             HashSet<Command> rejected = new HashSet<Command>();
@@ -330,6 +337,8 @@ namespace Rts.Tools.BalanceHarness
             // Package S-M: the drop-off lives and harass counters per slot in ascending player order.
             IReadOnlyList<IReadOnlyList<int[]>> lives = _threat.Lives();
             HarassMetrics[] harass = _threat.Harass();
+            // The wave metrics per slot in ascending player order, or null.
+            WaveMetrics[]? waves = _wave?.Results(lastTick);
             // Index of the slot being summarised. Range: 0 to slots - 1.
             int slotIndex = 0;
             foreach (Slot slot in _slots.Values)
@@ -343,7 +352,7 @@ namespace Rts.Tools.BalanceHarness
                     slot.OtherByBucket.Add(new int[2]);
                 }
                 summaries.Add(new GameSummary(slot.Ledger.SpentCommon, slot.Ledger.SpentRare, slot.Ledger.ByClass, slot.Bank, slot.Income, slot.Moves, slot.Trained, slot.Completed, slot.Mechanics, slot.Workers, slot.DropOffs, slot.FirstTick, production?[slotIndex],
-                    slot.WorkersByBucket, slot.OtherByBucket, lives[slotIndex], harass[slotIndex]));
+                    slot.WorkersByBucket, slot.OtherByBucket, lives[slotIndex], harass[slotIndex], waves?[slotIndex]));
                 slotIndex++;
             }
             return summaries.ToArray();

@@ -79,6 +79,7 @@
 //   * rts/docs/specs/ai_mechanic_use.md package P2 (support units): use_support_units, support_max_per_type, support_trail_tiles, support_regroup_tiles and, in each faction plan,
 //     support_units (object unit ID to army supply per unit, each 1 to 200; every ID a unit of the plan's faction with supply above 0). Every profile file carries them; the old
 //     values false, 3, 3, 3 and {} play exactly as before; only aggressive_s5_m has use_support_units true (water { water.tidecaller 12 }, skai { skai.stormcaller 20 }).
+//   * rts/docs/specs/ai_water_wave.md 2.1: support_skip_unaffordable (optional boolean, default false; a support entry that cannot be paid is skipped instead of reserving the money and ending Produce).
 //   * rts/docs/specs/ai_mechanic_use.md package P2b (support needs): in each faction plan, support_needs (object unit ID to a list of 0 to 3 distinct layer names ground, water, air; keys a subset of
 //     support_units; a non-empty list needs use_enemy_model). Every profile file carries it; {} everywhere except aggressive_s5_m's skai plan { skai.stormcaller ["air"] }.
 //   * rts/docs/specs/ai_mechanic_use.md package P3 (breach): use_wall_breach, wall_breach_memory_seconds (1 to 120), wall_breach_standoff_tiles (0.5 to 10), wall_probe_step_tiles (1 to 20) and
@@ -1092,6 +1093,9 @@ namespace Rts.Ai
         /// <summary>Safe defence pairs (skirmish_cpu CLAUDE plan work item 2): for the exempt order of rule SD (a raided drop-off with no own static defence near it) the AI looks at up to 4 defence sites and up to 3 free workers per site and orders the first pair whose site and way are not inside a visible armed enemy's reach; none safe means no order (refusal "no_safe_pair"). Needs use_raided_depot_defence and use_raid_exposure; excludes use_builder_safety. Unit: boolean. False (key absent) = off.</summary>
         public bool UseSafeDefencePairs { get; }
 
+        /// <summary>Rule SU (ai_water_wave.md 2.1): a support entry that cannot be paid from the money free this think is skipped: nothing is reserved, no budget want is recorded, and Produce goes on to the composition. Applies to every rule SU entry (support_units and abilities.casters). Unit: boolean. False (key absent) = off.</summary>
+        public bool SupportSkipUnaffordable { get; }
+
         /// <summary>Rule RX: tiles added to a visible enemy's weapon range to get its reach. Unit: tiles (Fix64). Range: 0 to 20; 0 when the key is absent (unused while the switch is off).</summary>
         public Fix64 RaidExposureMarginTiles { get; }
 
@@ -1449,6 +1453,7 @@ namespace Rts.Ai
             {
                 throw root.Require("use_safe_defence_pairs").Fail("cannot be true together with use_builder_safety (both would refuse the same build)");
             }
+            SupportSkipUnaffordable = root.TryGetMember("support_skip_unaffordable", out JsonValue? _) && root.RequireBool("support_skip_unaffordable");
             UseThreatMap = root.RequireBool("use_threat_map");
             ThreatCellTiles = root.RequireInt("threat_cell_tiles", 1, 16);
             ThreatSpreadCells = root.RequireInt("threat_spread_cells", 0, 8);
@@ -1629,7 +1634,7 @@ namespace Rts.Ai
                 "use_production_capacity", "income_window_seconds", "production_capacity_target",
                 "use_supply_ahead", "supply_ahead_max_pending", "fight_kite_factor", "use_defence_hold",
                 "use_raid_workers", "raid_active_seconds", "raid_field_radius_tiles", "raid_evacuate_max_commands_per_think",
-                "use_raid_response", "raid_hold_radius_tiles", "raid_hq_cover_margin_tiles", "use_raid_sight_warning", "raid_sight_margin_tiles", "use_raid_exposure", "raid_exposure_margin_tiles", "raid_exposure_max_commands_per_think", "use_builder_safety", "use_raided_depot_defence", "use_safe_defence_pairs",
+                "use_raid_response", "raid_hold_radius_tiles", "raid_hq_cover_margin_tiles", "use_raid_sight_warning", "raid_sight_margin_tiles", "use_raid_exposure", "raid_exposure_margin_tiles", "raid_exposure_max_commands_per_think", "use_builder_safety", "use_raided_depot_defence", "use_safe_defence_pairs", "support_skip_unaffordable",
                 "use_threat_map", "threat_cell_tiles", "threat_spread_cells", "use_threat_safety", "threat_unsafe_margin", "use_threat_harass",
                 "budget_common_weights", "budget_rare_weights", "budget_opening_production_factor", "budget_threat_defence_factor", "budget_worker_floor",
                 "budget_defence_max_spend_share", "budget_rare_surplus_on", "budget_rare_surplus_off", "budget_rare_surplus_weight_factor", "factions");

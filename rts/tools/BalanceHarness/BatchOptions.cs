@@ -21,7 +21,7 @@ namespace Rts.Tools.BalanceHarness
             + " | --data <data folder> --fights [--fight-settings <fights.json>] [--jobs J] [--seed S] [--only <fight id>] [--out <dir>] [--strict]"
             + " | --data <data folder> --predict-fights [--from <fights.jsonl>] [--fight-settings <fights.json>] [--profile <id>] [--baseline-profile <id>] [--predict-kite-factor <0 to 1>] [--jobs J] [--seed S] [--out <dir>]"
             + " | --data <data folder> --pool --profile-b <candidate id> [--stage 1|2|all] [--pairs N] [--matchups x,y] [--maps a,b] [--jobs J] [--seed S] [--max-game-seconds T] [--out <dir>]"
-            + " | --data <data folder> --behaviour --profile-a <baseline id> --profile-b <candidate id> [--checks id,id] [--paired-faction <faction id>] [--games N] [--maps a,b] [--matchups x,y] [--jobs J] [--seed S] [--max-game-seconds T] [--out <dir>]"
+            + " | --data <data folder> --behaviour --profile-a <baseline id> --profile-b <candidate id> [--checks id,id] [--paired-faction <faction id>] [--candidate-faction <faction id>] [--wave-observe] [--games N] [--maps a,b] [--matchups x,y] [--jobs J] [--seed S] [--max-game-seconds T] [--out <dir>]"
             + " | --data <data folder> --balance [--profile <id>] [--games N] [--maps a,b] [--matchups x,y] [--jobs J] [--seed S] [--max-game-seconds T] [--out <dir>] [--from <balance.jsonl>] [--fights-from <fights.jsonl>] [--strict]"
             + " | --data <data folder> --trace --map <id> --matchup <a_vs_b> [--seed S] [--game N] [--max-game-seconds T] [--out <file>] [--threat-grid]";
 
@@ -126,6 +126,12 @@ namespace Rts.Tools.BalanceHarness
 
         /// <summary>Faction ID from --paired-faction (behaviour only): the paired test judges only the slot-games whose slot plays this faction (rts/docs/specs/ai_reef_runner_defence.md 4.1), or empty for no filter. Range: a faction of the data set (checked by the runner).</summary>
         public string PairedFaction { get; private set; } = string.Empty;
+
+        /// <summary>Faction ID from --candidate-faction (behaviour, and the workers and --trace --paired it starts): the candidate profile plays only the seat of this faction, the other seat plays the baseline (ai_water_wave.md 3.1), or empty for the plain paired layout. Range: a faction of the data set (checked by the runner).</summary>
+        public string CandidateFaction { get; private set; } = string.Empty;
+
+        /// <summary>True when --wave-observe was given (behaviour, and the workers and --trace it starts): attach the wave metric collector, which adds a "wave" member to each slot summary (ai_water_wave.md 3.2).</summary>
+        public bool WaveObserve { get; private set; }
 
         /// <summary>Path from --fights-from (balance: a fights.jsonl to read the predictor accuracy from instead of running the sweep), or empty. Range: any readable file path.</summary>
         public string FightsFrom { get; private set; } = string.Empty;
@@ -264,6 +270,9 @@ namespace Rts.Tools.BalanceHarness
                     case "--summary":
                         options.Summary = true;
                         continue;
+                    case "--wave-observe":
+                        options.WaveObserve = true;
+                        continue;
                     case "--non-regression":
                         options.NonRegression = true;
                         continue;
@@ -312,6 +321,7 @@ namespace Rts.Tools.BalanceHarness
                     case "--pairs":
                     case "--checks":
                     case "--paired-faction":
+                    case "--candidate-faction":
                     case "--fights-from":
                     case "--fight-settings":
                     case "--baseline-profile":
@@ -428,6 +438,9 @@ namespace Rts.Tools.BalanceHarness
                     case "--paired-faction":
                         options.PairedFaction = value;
                         break;
+                    case "--candidate-faction":
+                        options.CandidateFaction = value;
+                        break;
                     case "--fights-from":
                         options.FightsFrom = value;
                         break;
@@ -481,6 +494,18 @@ namespace Rts.Tools.BalanceHarness
             if (options.PairedFaction.Length > 0 && !options.Behaviour)
             {
                 throw new HarnessException("--paired-faction is allowed only with --behaviour. " + Usage);
+            }
+            if (options.CandidateFaction.Length > 0 && !options.Behaviour && !options.IsWorker && !options.Trace)
+            {
+                throw new HarnessException("--candidate-faction is allowed only with --behaviour. " + Usage);
+            }
+            if (options.CandidateFaction.Length > 0 && options.Behaviour && options.PairedFaction != options.CandidateFaction)
+            {
+                throw new HarnessException("--candidate-faction needs --paired-faction naming the same faction (found --paired-faction '" + options.PairedFaction + "'). " + Usage);
+            }
+            if (options.WaveObserve && !options.Behaviour && !options.IsWorker)
+            {
+                throw new HarnessException("--wave-observe is allowed only with --behaviour. " + Usage);
             }
             if (options.Response && options.Profile.Length == 0)
             {
