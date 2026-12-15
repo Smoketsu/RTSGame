@@ -1,0 +1,122 @@
+fights 1800 value-matched 1534 mismatched (left out of tables) 266
+decided in both arms 1524 winner flips 81
+decided in control only 0 decided in timing only 0
+result codes control {'seat0': 754, 'seat1': 770, 'stalemate': 9, 'unresolved': 1} timing {'seat0': 777, 'seat1': 747, 'stalemate': 9, 'unresolved': 1}
+median change in seat-0 margin (timing - control), decided in both: 0.0 mean 0.0012
+median change in the (unchanged) winner's value left: 0.0 over 1443
+fights where a seat is one of the 18 changed single units: 1448 median change in seat-0 margin 0.0 median |change| 0.024
+median |change| in seat-0 margin, all decided in both: 0.023 ; share of fights with any change in margin: 0.75
+median change in duration (s): 0.2 mean 0.53
+
+flips by case: {'flat': 81}
+flips involving a changed unit (either seat has one): 76 of 81
+
+Flipped fights:
+   flat/1200/earth.guardian/skai.windrunner seat1 -> seat0 margin -0.194 -> 0.027
+   flat/1200/earth.lancer/skai.windrunner seat0 -> seat1 margin 0.364 -> -0.043
+   flat/1200/earth.lancer/water.grasper seat0 -> seat1 margin 0.368 -> -0.087
+   flat/1200/earth.sentinel/skai.windrunner seat0 -> seat1 margin 0.203 -> -0.025
+   flat/1200/earth_ai_mix/water_ai_mix seat1 -> seat0 margin -0.256 -> 0.16
+   flat/1200/fire.ember_slinger/water.reef_runner seat0 -> seat1 margin 0.125 -> -0.045
+   flat/1200/fire.magma_mortar/skai.windrunner seat1 -> seat0 margin -0.052 -> 0.091
+   flat/1200/fire.magma_mortar/water.ink_lobber seat0 -> seat1 margin 0.121 -> -0.017
+   flat/1200/fire.magma_mortar/water.reef_runner seat1 -> seat0 margin -0.149 -> 0.04
+   flat/1200/fire.skyburner/fire.magma_mortar seat1 -> seat0 margin -0.191 -> 0.002
+   flat/1200/fire.slagfist/fire.magma_mortar seat1 -> seat0 margin -0.314 -> 0.064
+   flat/1200/fire.slagfist/fire.skyburner seat1 -> seat0 margin -0.066 -> 0.2
+   flat/1200/skai.stormcaller/fire.magma_mortar seat1 -> seat0 margin -0.261 -> 0.096
+   flat/1200/water.grasper/earth.lancer seat1 -> seat0 margin -0.104 -> 0.234
+   flat/1200/water.grasper/fire.magma_mortar seat1 -> seat0 margin -0.102 -> 0.145
+   flat/1200/water.ink_lobber/earth.guardian seat0 -> seat1 margin 0.283 -> -0.133
+   flat/1200/water.ink_lobber/fire.skyburner seat0 -> seat1 margin 0.017 -> -0.158
+   flat/1200/water.ink_lobber/fire.slagfist seat0 -> seat1 margin 0.331 -> -0.1
+   flat/1200/water.ink_lobber/water.reef_runner seat1 -> seat0 margin -0.034 -> 0.143
+   flat/1200/water.reef_runner/earth.lancer seat1 -> seat0 margin -0.097 -> 0.128
+   flat/1200/water.reef_runner/earth.sentinel seat1 -> seat0 margin -0.138 -> 0.116
+   flat/1200/water_ai_mix/earth_ai_mix seat0 -> seat1 margin 0.136 -> -0.107
+   flat/1500/earth.lancer/earth.sentinel seat0 -> seat1 margin 0.213 -> -0.169
+   flat/1500/earth.lancer/skai.windrunner seat0 -> seat1 margin 0.145 -> -0.361
+   flat/1500/earth.lancer/water.grasper seat0 -> seat1 margin 0.122 -> -0.416
+   flat/1500/earth.lancer/water_ai_mix seat0 -> seat1 margin 0.101 -> -0.499
+   flat/1500/earth.sentinel/earth.guardian seat1 -> seat0 margin -0.111 -> 0.221
+   flat/1500/earth.sentinel/water.ink_lobber seat1 -> seat0 margin -0.265 -> 0.019
+   flat/1500/earth_ai_mix/water.ink_lobber seat1 -> seat0 margin -0.234 -> 0.173
+   flat/1500/earth_ai_mix/water_ai_mix seat1 -> seat0 margin -0.256 -> 0.16
+   flat/1500/fire.ember_slinger/fire.pyroclast seat1 -> seat0 margin -0.051 -> 0.071
+   flat/1500/fire.ember_slinger/skai_ai_mix seat1 -> seat0 margin -0.198 -> 0.065
+   flat/1500/fire.ember_slinger/water.ink_lobber seat1 -> seat0 margin -0.15 -> 0.074
+   flat/1500/fire.magma_mortar/earth.guardian seat0 -> seat1 margin 0.076 -> -0.011
+   flat/1500/fire.magma_mortar/fire.pyroclast seat0 -> seat1 margin 0.102 -> -0.117
+   flat/1500/fire.magma_mortar/skai.windrunner seat0 -> seat1 margin 0.574 -> -0.127
+   flat/1500/fire.pyroclast/fire.ember_slinger seat0 -> seat1 margin 0.035 -> -0.012
+   flat/1500/fire.pyroclast/fire.magma_mortar seat1 -> seat0 margin -0.243 -> 0.098
+   flat/1500/fire.slagfist/earth_ai_mix seat1 -> seat0 margin -0.103 -> 0.161
+   flat/1500/fire.slagfist/fire.skyburner seat1 -> seat0 margin -0.052 -> 0.169
+   flat/1500/fire.slagfist/skai.stormcaller seat1 -> seat0 margin -0.174 -> 0.115
+   flat/1500/fire_ai_mix/earth.siege_beast seat1 -> seat0 margin -0.305 -> 0.074
+   flat/1500/fire_ai_mix/water.ink_lobber seat1 -> seat0 margin -0.232 -> 0.046
+   flat/1500/skai.stormcaller/fire.slagfist seat0 -> seat1 margin 0.226 -> -0.075
+   flat/1500/skai.stormcaller/skai.windrunner seat1 -> seat0 margin -0.164 -> 0.067
+   flat/1500/skai.stormcaller/water.spoutling seat1 -> seat0 margin -0.118 -> 0.028
+   flat/1500/skai.talon_archer/earth.lancer seat1 -> seat0 margin -0.249 -> 0.153
+   flat/1500/skai.windrunner/earth.lancer seat1 -> seat0 margin -0.251 -> 0.284
+   flat/1500/skai_ai_mix/earth.lancer seat1 -> seat0 margin -0.238 -> 0.152
+   flat/1500/water.grasper/earth.lancer seat1 -> seat0 margin -0.176 -> 0.378
+   flat/1500/water.grasper/skai.stormcaller seat1 -> seat0 margin -0.15 -> 0.218
+   flat/1500/water.ink_lobber/fire.pyroclast seat0 -> seat1 margin 0.15 -> -0.005
+   flat/1500/water.reef_runner/earth.sentinel seat0 -> seat1 margin 0.061 -> -0.104
+   flat/1500/water.reef_runner/fire.ember_slinger seat1 -> seat0 margin -0.069 -> 0.089
+   flat/1500/water.reef_runner/skai.stormcaller seat0 -> seat1 margin 0.086 -> -0.117
+   flat/1500/water_ai_mix/earth.lancer seat1 -> seat0 margin -0.07 -> 0.357
+   flat/1500/water_ai_mix/earth_ai_mix seat0 -> seat1 margin 0.136 -> -0.107
+   flat/750/earth.bruiser/earth.siege_beast seat1 -> seat0 margin -0.093 -> 0.08
+   flat/750/earth.bruiser/fire.skyburner seat1 -> seat0 margin -0.247 -> 0.015
+   flat/750/earth.lancer/skai.talon_archer seat0 -> seat1 margin 0.04 -> -0.059
+   flat/750/earth.lancer/water.grasper seat0 -> seat1 margin 0.287 -> -0.107
+   flat/750/earth.sentinel/fire.pyroclast seat0 -> seat1 margin 0.074 -> -0.191
+   flat/750/earth.siege_beast/earth.bruiser seat0 -> seat1 margin 0.01 -> -0.059
+   flat/750/fire.magma_mortar/fire.pyroclast seat1 -> seat0 margin -0.061 -> 0.001
+   flat/750/fire.magma_mortar/fire.skyburner seat0 -> seat1 margin 0.263 -> -0.016
+   flat/750/fire.pyroclast/water.grasper seat1 -> seat0 margin -0.076 -> 0.009
+   flat/750/fire.skyburner/fire.magma_mortar seat1 -> seat0 margin -0.25 -> 0.002
+   flat/750/fire.slagfist/fire.magma_mortar seat1 -> seat0 margin -0.065 -> 0.065
+   flat/750/fire.slagfist/fire.skyburner seat1 -> seat0 margin -0.033 -> 0.141
+   flat/750/skai.thunderhead/water_ai_mix seat0 -> seat1 margin 0.18 -> -0.2
+   flat/750/skai_ai_mix/fire.skyburner seat1 -> seat0 margin -0.083 -> 0.331
+   flat/750/water.grasper/earth.lancer seat1 -> seat0 margin -0.095 -> 0.261
+   flat/750/water.grasper/fire.pyroclast seat1 -> seat0 margin -0.145 -> 0.032
+   flat/750/water.grasper/water.ink_lobber seat1 -> seat0 margin -0.22 -> 0.195
+   flat/750/water.ink_lobber/fire.magma_mortar seat1 -> seat0 margin -0.038 -> 0.135
+   flat/750/water.ink_lobber/water.grasper seat0 -> seat1 margin 0.23 -> -0.023
+   flat/750/water.ink_lobber/water.spoutling seat1 -> seat0 margin -0.092 -> 0.075
+   flat/750/water.reef_runner/water.ink_lobber seat1 -> seat0 margin -0.04 -> 0.018
+   flat/750/water.spoutling/earth.guardian seat1 -> seat0 margin -0.087 -> 0.011
+   flat/750/water.spoutling/water.ink_lobber seat1 -> seat0 margin -0.3 -> 0.033
+   flat/750/water_ai_mix/skai.thunderhead seat1 -> seat0 margin -0.067 -> 0.284
+
+Per unit and mix (sides that are a single unit or a named mix): decided fights, wins control -> timing, mean own-side margin control -> timing (change)
+  earth.bruiser          n=132 wins  74 ->  77  margin -0.025 -> +0.009 (+0.034) 
+  earth.guardian         n=132 wins  36 ->  37  margin -0.414 -> -0.410 (+0.004) changed 4
+  earth.lancer           n=132 wins 100 ->  84  margin +0.182 -> +0.093 (-0.089) changed 5
+  earth.sentinel         n=132 wins  60 ->  61  margin -0.145 -> -0.134 (+0.011) changed 4
+  earth.siege_beast      n=132 wins  89 ->  86  margin +0.071 -> +0.048 (-0.024) changed 6
+  earth_ai_mix           n= 54 wins  40 ->  44  margin +0.151 -> +0.185 (+0.034) 
+  fire.ember_slinger     n=132 wins  77 ->  79  margin -0.031 -> -0.035 (-0.003) changed 5
+  fire.magma_mortar      n=132 wins  49 ->  39  margin -0.172 -> -0.231 (-0.059) changed 6
+  fire.pyroclast         n=132 wins  56 ->  57  margin -0.161 -> -0.159 (+0.002) changed 5
+  fire.skyburner         n=132 wins  42 ->  41  margin -0.174 -> -0.207 (-0.033) changed 5
+  fire.slagfist          n=132 wins  68 ->  77  margin -0.022 -> +0.035 (+0.058) 
+  fire_ai_mix            n= 54 wins  36 ->  38  margin +0.146 -> +0.193 (+0.047) 
+  skai.roc_rider         n=126 wins  82 ->  82  margin +0.409 -> +0.396 (-0.012) changed 5
+  skai.stormcaller       n=132 wins   5 ->   6  margin -0.432 -> -0.419 (+0.014) changed 4
+  skai.talon_archer      n=132 wins  34 ->  36  margin -0.262 -> -0.264 (-0.002) changed 5
+  skai.thunderhead       n=132 wins 116 -> 114  margin +0.649 -> +0.634 (-0.014) changed 5
+  skai.windrunner        n=132 wins  36 ->  38  margin -0.296 -> -0.265 (+0.031) changed 4
+  skai_ai_mix            n= 88 wins  60 ->  61  margin +0.090 -> +0.118 (+0.028) 
+  water.grasper          n=132 wins  64 ->  74  margin -0.019 -> +0.048 (+0.067) 
+  water.ink_lobber       n=132 wins  54 ->  46  margin -0.151 -> -0.185 (-0.034) changed 10
+  water.leviathan        n=132 wins 126 -> 126  margin +0.769 -> +0.757 (-0.013) changed 6
+  water.reef_runner      n=132 wins  42 ->  43  margin -0.284 -> -0.275 (+0.009) changed 4
+  water.shellback        n=122 wins  95 ->  95  margin +0.522 -> +0.517 (-0.005) changed 4
+  water.spoutling        n=132 wins  14 ->  14  margin -0.405 -> -0.395 (+0.010) changed 5
+  water_ai_mix           n= 96 wins  69 ->  69  margin +0.369 -> +0.363 (-0.006) 
