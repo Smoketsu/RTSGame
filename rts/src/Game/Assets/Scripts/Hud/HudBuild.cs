@@ -14,12 +14,12 @@ namespace Rts.Game.Hud
     public static class HudBuild
     {
         /// <summary>Default text colour of the HUD. Unit: RGBA, each channel 0 to 1; warm white.</summary>
-        public static readonly Color TextColor = new Color(1f, 0.95f, 0.85f, 1f);
+        public static readonly Color TextColor = MenuArt.Light;
 
         /// <summary>Background colour of HUD panels. Unit: RGBA, each channel 0 to 1; translucent near-black.</summary>
-        public static readonly Color PanelColor = new Color(0.05f, 0.06f, 0.08f, 0.78f);
+        public static readonly Color PanelColor = new Color32(9, 23, 41, 237);
 
-        /// <summary>The built-in font (no font asset to import). Range: non-null after first use.</summary>
+        /// <summary>Space Grotesk with a built-in fallback. Range: non-null after first use.</summary>
         private static Font _font;
 
         /// <summary>Creates a child object with a RectTransform anchored at one point of its parent.</summary>
@@ -41,13 +41,13 @@ namespace Rts.Game.Hud
             return rect;
         }
 
-        /// <summary>Creates a text with an outline, not a raycast target.</summary>
+        /// <summary>Creates a text label, not a raycast target.</summary>
         /// <param name="parent">Parent transform.</param>
         /// <param name="name">Object name in the Hierarchy.</param>
         /// <param name="anchor">Anchor and pivot in the parent, each axis 0 to 1.</param>
         /// <param name="position">Offset of the pivot from the anchor. Unit: reference pixels.</param>
         /// <param name="size">Width and height. Unit: reference pixels.</param>
-        /// <param name="fontSize">Font size. Unit: reference pixels. Range: 8 to 64.</param>
+        /// <param name="fontSize">Font size. Unit: reference pixels. Range: 8 to 72.</param>
         /// <param name="alignment">Text alignment inside the rect.</param>
         public static Text Text(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size, int fontSize, TextAnchor alignment)
         {
@@ -55,7 +55,8 @@ namespace Rts.Game.Hud
             Text text = rect.gameObject.AddComponent<Text>();
             if (_font == null)
             {
-                _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                _font = Resources.Load<Font>("Solstice/SpaceGrotesk_400Regular");
+                if (_font == null) _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             }
             text.font = _font;
             text.fontSize = fontSize;
@@ -64,8 +65,6 @@ namespace Rts.Game.Hud
             text.raycastTarget = false;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Truncate;
-            Outline outline = rect.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(0f, 0f, 0f, 0.8f);
             text.text = "";
             return text;
         }
@@ -83,26 +82,13 @@ namespace Rts.Game.Hud
             Image image = rect.gameObject.AddComponent<Image>();
             image.color = color;
             image.raycastTarget = false;
+            if (color == PanelColor)
+            {
+                // A thin upper edge follows panels that resize with their text.
+                RectTransform edge = MenuArt.Box(rect, 0, 0, 0, 2, MenuArt.Line).rectTransform;
+                edge.anchorMax = Vector2.one;
+            }
             return image;
-        }
-
-        /// <summary>Creates a clickable button with a centred label.</summary>
-        /// <param name="parent">Parent transform.</param>
-        /// <param name="name">Object name in the Hierarchy.</param>
-        /// <param name="anchor">Anchor and pivot in the parent, each axis 0 to 1.</param>
-        /// <param name="position">Offset of the pivot from the anchor. Unit: reference pixels.</param>
-        /// <param name="size">Width and height. Unit: reference pixels.</param>
-        /// <param name="label">Button text.</param>
-        /// <param name="onClick">Called on click.</param>
-        public static Button Button(Transform parent, string name, Vector2 anchor, Vector2 position, Vector2 size, string label, UnityEngine.Events.UnityAction onClick)
-        {
-            Image background = Image(parent, name, anchor, position, size, new Color(0.2f, 0.3f, 0.5f, 1f));
-            background.raycastTarget = true;
-            Button button = background.gameObject.AddComponent<Button>();
-            button.targetGraphic = background;
-            button.onClick.AddListener(onClick);
-            Text(background.transform, "Label", new Vector2(0.5f, 0.5f), Vector2.zero, size - new Vector2(8f, 4f), 20, TextAnchor.MiddleCenter).text = label;
-            return button;
         }
 
         /// <summary>A tick count as seconds with one decimal, "4.8 s". Unit: input ticks, output seconds.</summary>

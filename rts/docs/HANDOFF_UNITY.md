@@ -3,6 +3,8 @@
 
 Written 21 Nov 2026 by the cloud session, for the session that owns `rts/src/Game` and drives the Unity editor through Funplay. It says what changed on `main`, what to build next and in what order, and what is still on its way from the cloud side. It is a pointer to the specs, not a copy of them; where this file and a spec disagree, the spec wins.
 
+**Player menus, 15 Dec 2026.** Follow the [Solstice menu implementation plan](SOLSTICE_MENUS.md). The PC worktree takes the single menu commit on `review/solstice-menus-v18`. Mainline and WebGL use `review/solstice-menus`.
+
 **Art integration update, 15 Dec 2026.** Start with the [Solstice V18 implementation plan](https://github.com/Smoketsu/RTSGame/blob/review/art-v18/rts/docs/SOLSTICE_UNITY.md) for the current branch, two local releases and editor checks.
 
 ## 1. The direction

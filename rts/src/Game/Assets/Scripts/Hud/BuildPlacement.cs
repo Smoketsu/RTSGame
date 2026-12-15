@@ -133,6 +133,8 @@ namespace Rts.Game.Hud
         private void Awake()
         {
             _reason = HudBuild.Text(transform, "Placement Reason", Vector2.zero, Vector2.zero, new Vector2(420f, 30f), 20, TextAnchor.LowerLeft);
+            // This label follows the cursor over both bright and dark terrain.
+            _reason.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
         }
 
         /// <summary>Releases the pointer, unsubscribes and destroys the ghosts.</summary>

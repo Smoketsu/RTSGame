@@ -99,7 +99,7 @@ namespace Rts.Game.Bootstrap
 
         /// <summary>
         /// Makes sure the "HUD" object exists with every panel (adding missing ones to an existing HUD): one screen-space Canvas scaled from a 1920 x 1080 landscape
-        /// reference (match 0.5, player_interface.md rule 7) carrying the HUD panels: resource bar, timeline bar, Core widget, selected-unit panel, minimap, command card, build placement, ability targeting, game menu and end screen, replay playback bar, mission objectives and messages (missions only), message line; plus an EventSystem with the Input System UI module. Built from code so no scene or prefab is edited by text.
+        /// reference (expand to keep the whole reference area visible, player_interface.md rule 7) carrying the HUD panels: resource bar, timeline bar, Core widget, selected-unit panel, minimap, command card, build placement, ability targeting, game menu and end screen, replay playback bar, mission objectives and messages (missions only), message line; plus an EventSystem with the Input System UI module. Built from code so no scene or prefab is edited by text.
         /// </summary>
         /// <returns>The existing or new message line, the first HUD panel.</returns>
         public static MessageLine EnsureHud()
@@ -148,7 +148,7 @@ namespace Rts.Game.Bootstrap
             return EnsureComponent<SkirmishSetup>(menu);
         }
 
-        /// <summary>Creates a canvas object (the HUD or the menu): a screen-space overlay Canvas scaled from 1920 x 1080 (match 0.5) with a GraphicRaycaster.</summary>
+        /// <summary>Creates a canvas object (the HUD or the menu): a screen-space overlay Canvas scaled from 1920 x 1080 (expand to keep the whole reference area visible) with a GraphicRaycaster.</summary>
         /// <param name="name">Object name in the Hierarchy ("HUD" or "Menu").</param>
         private static GameObject CreateHudCanvas(string name)
         {
@@ -158,8 +158,8 @@ namespace Rts.Game.Bootstrap
             CanvasScaler scaler = hud.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+
             hud.AddComponent<GraphicRaycaster>();
             return hud;
         }

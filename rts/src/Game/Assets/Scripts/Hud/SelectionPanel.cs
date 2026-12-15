@@ -99,16 +99,20 @@ namespace Rts.Game.Hud
         /// <summary>Builds the panel background, the single-unit widgets and the overflow label.</summary>
         private void Awake()
         {
-            _panel = HudBuild.Image(transform, "Selection Panel", new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(panelWidth, panelHeight), HudBuild.PanelColor);
+            _panel = HudBuild.Image(transform, "Selection Panel", new Vector2(0.5f, 0f), new Vector2(-32f, 10f), new Vector2(panelWidth, panelHeight), HudBuild.PanelColor);
             // The panel blocks clicks so they do not select or order through it.
             _panel.raycastTarget = true;
             Transform panel = _panel.transform;
             // Inner width left for content. Unit: reference pixels.
             float inner = panelWidth - 32f;
             _title = HudBuild.Text(panel, "Title", new Vector2(0f, 1f), new Vector2(16f, -10f), new Vector2(inner, 32f), 26, TextAnchor.UpperLeft);
+            _title.color = MenuArt.Gold;
             _healthBack = HudBuild.Image(panel, "Health Back", new Vector2(0f, 1f), new Vector2(16f, -46f), new Vector2(SingleBarWidth, BarHeight * 1.5f), new Color(0f, 0f, 0f, 0.6f));
             _healthFill = HudBuild.Image(_healthBack.transform, "Health Fill", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(SingleBarWidth, BarHeight * 1.5f), healthColor).rectTransform;
             _details = HudBuild.Text(panel, "Details", new Vector2(0f, 1f), new Vector2(16f, -64f), new Vector2(inner, panelHeight - 72f), 20, TextAnchor.UpperLeft);
+            _details.resizeTextForBestFit = true;
+            _details.resizeTextMinSize = 13;
+            _details.resizeTextMaxSize = 20;
             _overflow = HudBuild.Text(panel, "Overflow", new Vector2(1f, 0f), new Vector2(-12f, 8f), new Vector2(120f, 28f), 20, TextAnchor.LowerRight);
             _panel.gameObject.SetActive(false);
         }
@@ -267,7 +271,7 @@ namespace Rts.Game.Hud
         {
             // Slot position from the panel's top-left corner. Unit: reference pixels.
             Vector2 position = new Vector2(16f + (index % iconsPerRow) * (IconSize + IconGap), -14f - (index / iconsPerRow) * (IconSize + IconGap));
-            Image background = HudBuild.Image(_panel.transform, "Icon " + index, new Vector2(0f, 1f), position, new Vector2(IconSize, IconSize), new Color(0.2f, 0.3f, 0.5f, 0.9f));
+            Image background = HudBuild.Image(_panel.transform, "Icon " + index, new Vector2(0f, 1f), position, new Vector2(IconSize, IconSize), MenuArt.Tile);
             Text label = HudBuild.Text(background.transform, "Label", new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(IconSize, 24f), 16, TextAnchor.UpperCenter);
             Image back = HudBuild.Image(background.transform, "Health Back", new Vector2(0.5f, 0f), new Vector2(0f, 4f), new Vector2(IconSize - 8f, BarHeight), new Color(0f, 0f, 0f, 0.6f));
             RectTransform fill = HudBuild.Image(back.transform, "Health Fill", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(IconSize - 8f, BarHeight), healthColor).rectTransform;

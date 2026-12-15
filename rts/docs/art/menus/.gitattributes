@@ -1,0 +1,3 @@
+# rts/docs/art/menus/.gitattributes
+# Keep the PDF byte-for-byte on Windows and omit binary data from diffs.
+*.pdf binary

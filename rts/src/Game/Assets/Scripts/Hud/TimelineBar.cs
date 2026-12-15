@@ -91,6 +91,9 @@ namespace Rts.Game.Hud
             _panel.raycastTarget = true;
             Transform panel = _panel.transform;
             _text = HudBuild.Text(panel, "Timeline Text", new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(Width - 24f, 26f), 19, TextAnchor.UpperCenter);
+            _text.resizeTextForBestFit = true;
+            _text.resizeTextMinSize = 14;
+            _text.resizeTextMaxSize = 19;
             _strip = HudBuild.Image(panel, "Timeline Strip", new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(StripWidth, StripHeight), new Color(0f, 0f, 0f, 0.5f)).rectTransform;
             // Width of one tide bar. Unit: reference pixels.
             float barWidth = StripWidth / TideSamples;
@@ -104,10 +107,11 @@ namespace Rts.Game.Hud
             {
                 // Button position, left to right along the bottom of the panel. Unit: reference pixels.
                 Vector2 position = new Vector2((i - (MaxButtons - 1) * 0.5f) * 205f, 6f);
-                Image background = HudBuild.Image(panel, "Pick " + i, new Vector2(0.5f, 0f), position, new Vector2(198f, 36f), new Color(0.38f, 0.24f, 0.5f, 1f));
+                Image background = HudBuild.Image(panel, "Pick " + i, new Vector2(0.5f, 0f), position, new Vector2(198f, 36f), MenuArt.Tile);
                 background.raycastTarget = true;
                 Button button = background.gameObject.AddComponent<Button>();
                 button.targetGraphic = background;
+                MenuArt.Style(button);
                 // Captured copy of the button index for the click handler.
                 int captured = i;
                 button.onClick.AddListener(() => Pick(captured));
@@ -225,6 +229,11 @@ namespace Rts.Game.Hud
                 if (shown)
                 {
                     bool picked = cycles.PendingPick != null && cycles.PendingPick.Id == allowed[i].Id && cycles.PendingPickTeam == team;
+                    // Centre the actual number of available choices.
+                    ((RectTransform)_buttons[i].Button.transform).anchoredPosition =
+                        new Vector2((i - (Mathf.Min(MaxButtons, allowed.Count) - 1) * 0.5f) * 205f, 6f);
+                    _buttons[i].Button.image.color = picked ? MenuArt.Gold : MenuArt.Tile;
+                    _buttons[i].Label.color = picked ? MenuArt.Ink : MenuArt.Light;
                     _buttons[i].Label.text = (picked ? "> " : "") + allowed[i].DisplayName;
                 }
             }
