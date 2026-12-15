@@ -2,7 +2,10 @@
 // Response mode of the balance harness (spec: rts/docs/specs/skirmish_ai_v3.md A.4): plays each scripted-opponent scenario of ai_eval.json (a command script in
 // rts/data/scripts/ai_eval whose slot 1 is a responder profile) with the AI under test in slot 0, records what happened through a read-only observer into a ResponseSeries
 // and hands the series to ResponseChecks. The observer never submits a command and never steps, so the final state hash of an observed run equals the unobserved run's.
-// CLI: --response --profile <id> [--only <script file name>] [--raid-trace <out.jsonl>: with --only naming a raid scenario, also writes the worker-raid trace (RaidTrace)]; prints one RESPONSE line per scenario and RESPONSE_SUMMARY passed=<n> of=<m>; exit 0 all passed, 1 error, 2 any failed.
+// CLI: --response --profile <id> [--only <script file name>] [--raid-trace <out.jsonl>: with --only naming a raid scenario, also writes the worker-raid trace (RaidTrace)] [--raid-observe]; prints one RESPONSE line per scenario and RESPONSE_SUMMARY passed=<n> of=<m>; exit 0 all passed, 1 error, 2 any failed.
+// --raid-observe (opt-in, off by default) adds the raid observation (RaidObservation.cs: per wave and original threatened depot, the order-to-shot timeline, completed-defence coverage, worker counts, deposits and income): a
+// "raid_observation" member at the end of each --out record (after final_hash; every legacy member is unchanged) or, without --seeds, a RAID_OBSERVATION line after the RESPONSE line. It only reads, so the final hash and the RESPONSE line are the same with it on or off.
+// Scenarios listed under "diagnostic_response_tests" in ai_eval.json run only when named by --only (they are never part of the counted suite).
 // Part of Rts.Tools.BalanceHarness. The AI under test replaces the "ai" value of slot 0 in the script; every other slot keeps its script profile.
 using System;
 using System.Collections.Generic;
@@ -39,6 +42,9 @@ namespace Rts.Tools.BalanceHarness
         /// <summary>Digest of the loaded content (Simulation.ContentDigest); 0 when not recorded. Range: any ulong.</summary>
         public ulong ContentDigest { get; }
 
+        /// <summary>The raid observation as one JSON object (RaidObserver.ToJson) when --raid-observe was on for a raid scenario, else null. Never part of <see cref="Line"/>.</summary>
+        public string? RaidObservation { get; }
+
         /// <summary>Profile ID the controller of slot 0 used.</summary>
         public string Slot0Profile { get; }
 
@@ -66,9 +72,10 @@ namespace Rts.Tools.BalanceHarness
         }
 
         /// <summary>Bundles the values.</summary>
-        public ResponseResult(ResponseTest test, IReadOnlyList<CheckPart> parts, ResponseSeries? series, ulong finalHash, string slot0Profile, string slot1Profile, ulong contentDigest = 0UL)
+        public ResponseResult(ResponseTest test, IReadOnlyList<CheckPart> parts, ResponseSeries? series, ulong finalHash, string slot0Profile, string slot1Profile, ulong contentDigest = 0UL, string? raidObservation = null)
         {
             ContentDigest = contentDigest;
+            RaidObservation = raidObservation;
             Test = test;
             Parts = parts;
             Series = series;
@@ -111,15 +118,15 @@ namespace Rts.Tools.BalanceHarness
             AiProfile.FromDataSet(data, options.Profile);
             int run = 0;
             int passed = 0;
-            foreach (ResponseTest test in settings.ResponseTests)
+            foreach (ResponseTest test in settings.SelectedTests(options.Only))
             {
-                if (options.Only.Length > 0 && test.Script != options.Only)
-                {
-                    continue;
-                }
                 RaidTrace? raidTrace = options.RaidTrace.Length > 0 ? new RaidTrace(options.DataDirectory, test) : null;
-                ResponseResult result = Run(data, options.DataDirectory, test, options.Profile, true, null, raidTrace);
+                ResponseResult result = Run(data, options.DataDirectory, test, options.Profile, true, null, raidTrace, options.RaidObserve);
                 output.Write(result.Line() + "\n");
+                if (result.RaidObservation != null)
+                {
+                    output.Write("RAID_OBSERVATION " + result.RaidObservation + "\n");
+                }
                 if (raidTrace != null)
                 {
                     File.WriteAllText(options.RaidTrace, raidTrace.ToText(), new System.Text.UTF8Encoding(false));
@@ -146,7 +153,8 @@ namespace Rts.Tools.BalanceHarness
         /// <param name="observe">True to record a series and evaluate the check; false for a plain run (the observer-free reference for the hash comparison).</param>
         /// <param name="matchSeed">Match seed replacing the script's "seed", or null for the script's own (the single-game behaviour). Range: any ulong, or null.</param>
         /// <param name="raidTrace">Worker-raid trace to fill (needs <paramref name="observe"/>), or null for none. It only reads, so the final hash is the same with or without it.</param>
-        public static ResponseResult Run(DataSet data, string dataDirectory, ResponseTest test, string profile, bool observe, ulong? matchSeed = null, RaidTrace? raidTrace = null)
+        /// <param name="raidObserve">True to also fill the raid observation (needs <paramref name="observe"/> and a raid scenario); read only, so the final hash is unchanged.</param>
+        public static ResponseResult Run(DataSet data, string dataDirectory, ResponseTest test, string profile, bool observe, ulong? matchSeed = null, RaidTrace? raidTrace = null, bool raidObserve = false)
         {
             // Script file path and parsed script.
             string path = Path.Combine(dataDirectory, ScriptFolder, test.Script);
@@ -188,6 +196,21 @@ namespace Rts.Tools.BalanceHarness
                     }
                 }
             }
+            // Raid observation (opt-in): the observer and the wrapper of slot 0 that shows it the AI's commands (the wrapper forwards them unchanged).
+            RaidObserver? raidObserver = null;
+            ObservingController? observing = null;
+            if (raidObserve && observe && test.Check == "raid")
+            {
+                raidObserver = RaidObserverAdapter.Create(test, dataDirectory, sim.Clock.TicksPerSecond);
+                for (int i = 0; i < hosted.Count; i++)
+                {
+                    if (hosted[i].Player.Value == UnderTestSlot)
+                    {
+                        observing = new ObservingController(hosted[i], raidObserver, data);
+                        hosted[i] = observing;
+                    }
+                }
+            }
             AiHost.StartAll(sim, hosted);
             // Faction of the AI under test and its profile object.
             sim.Players.TryGet(new PlayerId(UnderTestSlot), out Player? self);
@@ -198,6 +221,11 @@ namespace Rts.Tools.BalanceHarness
                 sim.Step();
                 observer?.AfterStep(sim);
                 raidTrace?.AfterStep(sim);
+                if (raidObserver != null)
+                {
+                    observing!.TickStepped(sim.Clock.Tick - 1);
+                    raidObserver.Observe(RaidObserverAdapter.Capture(sim, sim.Players.TeamOf(new PlayerId(UnderTestSlot))));
+                }
                 if (MatchOutcome.Evaluate(sim.Players).IsDecided)
                 {
                     break;
@@ -219,7 +247,7 @@ namespace Rts.Tools.BalanceHarness
                 }
             }
             List<CheckPart> parts = ResponseChecks.Evaluate(test, series, data, AiProfile.FromDataSet(data, profile), self!.FactionId);
-            return new ResponseResult(test, parts, series, hash, profile, slot1, sim.ContentDigest);
+            return new ResponseResult(test, parts, series, hash, profile, slot1, sim.ContentDigest, raidObserver?.ToJson());
         }
     }
 

@@ -159,6 +159,19 @@ dotnet run --project rts/tools/BalanceHarness -c Release -- --data rts/data --re
 - **`--out <file>`** (with `--seeds`) writes JSON Lines, one record per game: `script`, `check`, `game`, `seed` (decimal string), `profile`, `content_digest` (x16), `passed`, `parts` (`number`, `passed`, `metric`), `final_hash` (x16). The file does not depend on `--jobs`.
 - **`--response-guard`** joins two such files on (`script`, `game`) and prints per scenario `RESPONSE_GUARD_SCENARIO <script> baseline_passed=<k> candidate_passed=<k> of=<N> B=<b> C=<c> p_pt=<p>` (B: baseline passed and candidate failed; C: the reverse; `p_pt` the exact one-sided sign-test p-value in parts per 10 000, ` RG-a` appended when it is at or below `response_guard_scenario_alpha`), then `RESPONSE_GUARD_SUITE B=<sum> C=<sum> p_pt=<p>` (` RG-b` when at or below `response_guard_suite_alpha`), then `RESPONSE_GUARD HOLDS` (exit 0) or `RESPONSE_GUARD FAILS <RG-a:<script> ... RG-b>` (exit 2). Files that differ in scripts, games or seeds exit 1 with a message naming the record. The four `response_guard_*` keys are in `ai_eval.json`.
 
+### Raid observation (`--raid-observe`, opt-in)
+
+```
+dotnet run --project rts/tools/BalanceHarness -c Release -- --data rts/data --response --profile <id> --only response_worker_raid_skai.json --raid-observe
+dotnet run --project rts/tools/BalanceHarness -c Release -- --data rts/data --response --profile <id> --seeds N [--seed B] --only <raid script> --raid-observe --out <file>
+```
+
+- Plan: `rts/docs/reports/skirmish_cpu/CLAUDE_IMPLEMENTATION_PLAN.md` section 1; results: `rts/docs/reports/skirmish_cpu/raid_observation/README.md`. Code: `RaidObservation.cs` (the observer, pure) and `RaidObserverAdapter.cs` (reads the simulation, wraps the AI's controller so its commands are shown to the observer and forwarded unchanged).
+- **Off by default.** With the switch off nothing the harness prints or writes changes. With it on the RESPONSE lines, `parts`, `passed` and `final_hash` are identical (the observation only reads events and state after each step, the commands the AI submits and the AI team's own vision) and a `raid_observation` member is appended after `final_hash` in each `--out` record; without `--seeds` a `RAID_OBSERVATION <json>` line follows the RESPONSE line. It applies to `raid` scenarios only; other scenarios in the same run are unchanged.
+- It records, per wave and per **original threatened depot** (the entity ID of the complete own drop-off nearest to a threatened worker that has a field assignment, resolved at the first exposure and kept after the depot dies; `ambiguous` when two are equally near, `no_assignment` when the worker has no field or no drop-off stands; a replacement depot is never credited): first sight of the raiders by the AI's team, first exposure, first build order, first foundation, first completion, first eligible target and first shot of a completed defence, first evacuation order, first resumed deposit and the longest deposit gap, workers exposed, killed, building, idle and evacuated, the completed defences covering the depot (within `defence_radius_tiles`) at three times, and the per-wave kills in the legacy window and common income before, in and after the wave (the windows of `raid_trace.json`). A time that never arose is `{"unavailable":"<reason>"}`, never 0 seconds.
+- `completed_coverage` is a separate verdict next to the legacy proximity part (which is unchanged): the first-threatened depot has a completed defence that can target the raiders' layer by `defence_by_seconds`.
+- `diagnostic_response_tests` in `ai_eval.json` lists scenarios (the Earth and Fire worker raids) that are validated like `response_tests` but never counted: they run only when named by `--only`, and the counted suite stays at ten scenarios.
+
 ## Paired ladder, stated power and the fight predictor (specs/balance_measurement.md, M.1, M.2, C)
 
 ```
