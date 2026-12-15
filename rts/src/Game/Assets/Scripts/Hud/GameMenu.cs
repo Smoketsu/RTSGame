@@ -8,7 +8,7 @@
 // local player is out but the match goes on, it shows "Defeated" with Keep Watching (hides the screen; orders are then refused by the
 // simulation) and Main Menu. Quit stops Play Mode in the editor and quits a player. In a campaign mission (player_interface_3.md UI-16
 // section 6) the screen follows host.Mission instead: "Mission complete" when won; when lost, "Out of time", or "Mission failed" with
-// the HQ loss, the failed objective's text or the raw reason on the cause line; always with Restart, Main Menu and Quit. A local
+// the HQ loss or surrender, the failed objective's text or the raw reason on the cause line; always with Restart, Main Menu and Quit. A local
 // player who is out while the mission still runs (a surrender, when defeat_when does not match it) gets the "Defeated" screen.
 // Part of Rts.Game (presentation only).
 using Rts.Campaign;
@@ -122,7 +122,7 @@ namespace Rts.Game.Hud
             MissionRunner mission = _commands.Host.Mission;
             bool missionOver = mission != null && mission.Status != MissionStatus.Running;
             bool localOut = sim.Players.TryGet(_commands.LocalPlayer, out Player player) && !player.IsInMatch;
-            // Out but the match (or mission) goes on: "Defeated". A surrender does not end tutorial_01, whose defeat_when asks for "defeated".
+            // Out but the match (or mission) goes on: "Defeated". tutorial_01 lists surrendered in defeat_when, so there a surrender ends the mission instead.
             bool showEnd = outcome != null || missionOver || (localOut && !_watching);
             _end.SetActive(showEnd);
             if (showEnd)
@@ -181,7 +181,9 @@ namespace Rts.Game.Hud
             {
                 // The title stays short at its large size; the detail goes on the cause line.
                 _endTitle.text = "Mission failed";
-                _endCause.text = reason == "defeat" ? "Your HQ was lost" : failed >= 0 ? mission.Mission.Objectives[failed].Text : "(" + reason + ")";
+                // The runner reports any lose_when match as "defeat"; tutorial_01 also matches a surrender, so name that cause instead of the HQ.
+                bool surrendered = _commands.Host.Match.Players.TryGet(_commands.LocalPlayer, out Player local) && local.State == PlayerState.Surrendered;
+                _endCause.text = reason == "defeat" ? (surrendered ? "You surrendered" : "Your HQ was lost") : failed >= 0 ? mission.Mission.Objectives[failed].Text : "(" + reason + ")";
             }
         }
 

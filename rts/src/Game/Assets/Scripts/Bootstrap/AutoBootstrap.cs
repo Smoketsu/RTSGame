@@ -1,6 +1,6 @@
 // rts/src/Game/Assets/Scripts/Bootstrap/AutoBootstrap.cs
 // Makes pressing Play in ANY scene show the simulation: after every scene load (the first, and each reload MatchLauncher causes) it adds a
-// SimulationHost with its LocalCommands (the one local command path), GateView, FogView, EventView and CoreView, a camera with its RtsCameraController, a directional
+// SimulationHost with its LocalCommands (the one local command path), GateView, FogView, EventView, CoreView and ResourceFieldView, a camera with its RtsCameraController, a directional
 // light, a TerrainView, a SelectionController and the HUD canvas if the scene does not already have them. The flat grey ground plane of Phase 0 is no longer added (TerrainView draws the
 // real terrain at the same height as layer 0 and the two would overlap); EnsureGround stays available as a fallback.
 // While the host is idle (no match: the setup screen's turn, player_interface_2.md UI-12) it adds only the camera, light, EventSystem
@@ -75,6 +75,7 @@ namespace Rts.Game.Bootstrap
             EnsureComponent<FogView>(EnsureHost().gameObject);
             EnsureComponent<EventView>(EnsureHost().gameObject);
             EnsureComponent<CoreView>(EnsureHost().gameObject);
+            EnsureComponent<ResourceFieldView>(EnsureHost().gameObject);
             EnsureCamera();
             EnsureCameraController();
             EnsureLight();
