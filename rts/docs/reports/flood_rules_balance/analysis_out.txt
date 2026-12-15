@@ -1,0 +1,55 @@
+== Water pairings (Water wins of the cell; paired by game index, same derived seed in both arms)
+fire_vs_water: games 72; Water wins control 22 (Wilson 21.1 to 42.0), candidate 22 (Wilson 21.1 to 42.0)
+   paired: both 22, control only 0, candidate only 0, neither 50; sign-test p 1.0000 -> not moved
+   ctl Water in slot 0: wins 11 of 36
+   ctl Water in slot 1: wins 11 of 36
+   ctl median end tick 12101.5; undecided 0; distinct final (state) hashes 72 of 72; content_digest ['c659d87052519dd5']
+   new Water in slot 0: wins 11 of 36
+   new Water in slot 1: wins 11 of 36
+   new median end tick 12101.5; undecided 0; distinct final (state) hashes 72 of 72; content_digest ['4dacae6075f5858d']
+   games with a different state hash between arms: 72 of 72; different winner 0; different end tick 34; different play signature 36
+earth_vs_water: games 72; Water wins control 29 (Wilson 29.7 to 51.8), candidate 28 (Wilson 28.5 to 50.4)
+   paired: both 28, control only 1, candidate only 0, neither 43; sign-test p 1.0000 -> not moved
+   ctl Water in slot 0: wins 13 of 36
+   ctl Water in slot 1: wins 16 of 36
+   ctl median end tick 12467.0; undecided 0; distinct final (state) hashes 72 of 72; content_digest ['c659d87052519dd5']
+   new Water in slot 0: wins 12 of 36
+   new Water in slot 1: wins 16 of 36
+   new median end tick 12584.0; undecided 0; distinct final (state) hashes 72 of 72; content_digest ['4dacae6075f5858d']
+   games with a different state hash between arms: 72 of 72; different winner 1; different end tick 37; different play signature 42
+skai_vs_water: games 72; Water wins control 7 (Wilson 4.8 to 18.7), candidate 6 (Wilson 3.9 to 17.0)
+   paired: both 6, control only 1, candidate only 0, neither 65; sign-test p 1.0000 -> not moved
+   ctl Water in slot 0: wins 5 of 36
+   ctl Water in slot 1: wins 2 of 36
+   ctl median end tick 12664.0; undecided 0; distinct final (state) hashes 72 of 72; content_digest ['c659d87052519dd5']
+   new Water in slot 0: wins 5 of 36
+   new Water in slot 1: wins 1 of 36
+   new median end tick 12674.5; undecided 0; distinct final (state) hashes 72 of 72; content_digest ['4dacae6075f5858d']
+   games with a different state hash between arms: 72 of 72; different winner 1; different end tick 10; different play signature 10
+== Water mirror (no test)
+ctl: games 24; slot 0 wins 12, slot 1 wins 12, undecided 0; median end tick 11283.5; distinct hashes 24
+new: games 24; slot 0 wins 9, slot 1 wins 15, undecided 0; median end tick 12724.5; distinct hashes 24
+   differing winner 3, end tick 15, play signature 16 of 24
+== Non-Water identity check (expected: same winner, end tick and play signature; state hash differs by the digest)
+earth_vs_fire: games 8; differing winner 0, end tick 0, play signature 0, state hash 8; median end tick ctl 12895.5 new 12895.5; undecided ctl 0 new 0
+fire_vs_skai: games 8; differing winner 0, end tick 0, play signature 0, state hash 8; median end tick ctl 12262.5 new 12262.5; undecided ctl 0 new 0
+earth_vs_skai: games 8; differing winner 0, end tick 0, play signature 0, state hash 8; median end tick ctl 10902.5 new 10902.5; undecided ctl 0 new 0
+== Counters the harness records (union over all games and arms; look for water terrain counters)
+ctl ['anti_air_on_water', 'burnout', 'burnout_doused', 'core_capture', 'cycle_pick', 'downdraft', 'drench', 'expansion', 'flood_source', 'hq_move', 'momentum', 'raise_ground', 'rare', 'recast', 'scorching', 'shield_dome', 'splash', 'static_defence']
+new ['anti_air_on_water', 'burnout', 'burnout_doused', 'core_capture', 'cycle_pick', 'downdraft', 'drench', 'expansion', 'flood_source', 'hq_move', 'momentum', 'raise_ground', 'rare', 'recast', 'scorching', 'shield_dome', 'splash', 'static_defence']
+== Water-related mechanic counters (sum over all games and both slots of the cell; the only water telemetry in the records; no boil or spill counter exists)
+fire_vs_water ctl: {'burnout_doused': 1799, 'flood_source': 735, 'scorching': 20640}
+fire_vs_water new: {'burnout_doused': 1802, 'flood_source': 733, 'scorching': 20432}
+earth_vs_water ctl: {'flood_source': 842, 'raise_ground': 140}
+earth_vs_water new: {'flood_source': 841, 'raise_ground': 140}
+skai_vs_water ctl: {'drench': 2303, 'flood_source': 562}
+skai_vs_water new: {'drench': 2295, 'flood_source': 562}
+water_vs_water ctl: {'flood_source': 520}
+water_vs_water new: {'flood_source': 532}
+earth_vs_fire ctl: {'raise_ground': 8, 'scorching': 2649}
+earth_vs_fire new: {'raise_ground': 8, 'scorching': 2649}
+seeds equal in both arms for every game: True
+top-level record keys: ['content_digest', 'end_tick', 'game', 'hq_kills', 'map', 'matchup', 'opening0', 'opening1', 'play_signature', 'profile_slot0', 'profile_slot1', 'result', 'seed', 'slot0', 'slot1', 'state_hash', 'summary0', 'summary1']
+== Reproduction (re-run folders ctl_rerun, new_rerun, same command)
+ctl water_vs_water: 24 games, state hashes identical True, play signatures identical True
+new water_vs_water: 24 games, state hashes identical True, play signatures identical True
