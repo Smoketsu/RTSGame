@@ -72,6 +72,14 @@ Counted 10-scenario suite, script seed 1234: Standard 7/10, candidate 5/10. **Bo
 
 SP-1 to SP-14 (blocked nearest builder, exposed preferred tile, all sites unsafe, scouts leave, two raided depots, funds, no duplicate order, the three demand-ends cases, key validation, key-off identical, candidate file diff, 4000-tick game). Run: the SP tests (13 passed); `AiRaidDefenceTests` with the Dd7, Bs7 and Sp14 pin tests (81 passed, 0 failed) before the last commit; after it the filter `SkirmishAiTests`, `AiDifficultyTests`, `AiRaidDefenceTests`, `RaidTraceTests` and `Sp14` on the tip: 108 passed, 0 failed, 0 skipped (the SkirmishAiTests pin `7db0f85b44f92fd8` is among them). Pins unchanged: `aggressive_s5` 4000-tick hash `5865c21561f4eb86` (Sp14 and Dd7 assert it). Not run: the full suite (about 1 h 40 min), the rest of `Rts.Sim.Tests.Ai`.
 
+## Trace follow-up (coordinator, 15 Dec 2026)
+
+Read from the single traces of Skai games 0, 2 and 5 (defence notes, defence list and worker deaths in tick order; same seeds, no new games):
+
+- **Games 0 and 2.** Standard orders the Perch Tower at the raided expansion depot 2.5 s after the raiders are seen (tick 2510) and it completes at tick 2871; the depot lives. The candidate reports `no_safe_pair` at that depot from tick 2500 on every think until the depot is destroyed, then builds its first tower at the main base (tick 3220, alternate site). The raiders do not pass through; they stay at the depot until something drives them off, so no safe pair appears while the depot still stands.
+- **Game 5.** Same start (no order at the first raided depot, which Standard also loses, after its tower completes). In the second wave the candidate loses 7 workers between ticks 5023 and 5182 within about 2 tiles of its completed tower at (33.5, 24.5). Why that tower did not protect them was not checked (the trace does not record tower shots here).
+- **What this means for a third candidate.** Waiting is the whole cost. A variant that takes a safe pair when one exists and otherwise orders exactly as Standard does would differ from Standard only when a safe pair exists at the moment Standard orders, and the traces show that is rare (858 and 760 `no_safe_pair` thinks against 3 alternate sites and 0 alternate builders). No third candidate of this kind is planned. Builder deaths are 4 of 24 (Skai) and 8 of 30 (Water) worker deaths under Standard; the larger share in the raid observation report is workers killed after an evacuation order or beside a standing tower, which is where the next change should look.
+
 ## Rollback
 
 Leave the key off (it is off in every profile except `aggressive_s5_rxds`, which is hidden). To remove the code revert commits `3cc2e8a` and `a7a7161` (and delete this folder); Standard `aggressive_s5_rxdd` is untouched.
