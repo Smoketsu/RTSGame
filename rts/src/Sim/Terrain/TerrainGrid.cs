@@ -16,29 +16,6 @@ namespace Rts.Sim.Terrain
     /// <summary>Tile grid of one match. Built by <see cref="Simulation"/> from a <see cref="MapDefinition"/>.</summary>
     public sealed class TerrainGrid
     {
-        /// <summary>Observed downward flux in the last flood update. Derived output only, never read by gameplay.</summary>
-        public readonly struct Spill
-        {
-            /// <summary>Upper tile index.</summary>
-            public readonly int From;
-            /// <summary>Lower tile index.</summary>
-            public readonly int To;
-            /// <summary>Whole drops crossing the edge during one pass.</summary>
-            public readonly int Drops;
-            internal Spill(int from, int to, int drops) { From = from; To = to; Drops = drops; }
-        }
-
-        private readonly List<Spill> _spills = new List<Spill>();
-
-        /// <summary>Successful transfers only, ordered by pass and donor index. Multiple passes can share an edge.</summary>
-        public IReadOnlyList<Spill> Spills => _spills;
-
-        /// <summary>Tick of the latest flood update, including an empty one. Negative before the first update.</summary>
-        public int SpillTick { get; private set; } = -1;
-
-        internal void BeginSpills(int tick) { _spills.Clear(); SpillTick = tick; }
-        internal void RecordSpill(int from, int to, int drops) => _spills.Add(new Spill(from, to, drops));
-
         /// <summary>Map width. Unit: tiles. Range: 8 to 1024.</summary>
         public int Width { get; }
 
