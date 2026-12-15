@@ -169,6 +169,12 @@ namespace Rts.Sim
         /// <summary>Backing store for <see cref="ShotFiredHooks"/>, kept sorted by Id.</summary>
         private readonly List<IShotFiredHook> _shotFiredHooks = new List<IShotFiredHook>();
 
+        /// <summary>
+        /// The shared "is this unit an active flood source" query, registered by the flooding mechanic at <see cref="IFactionMechanic.OnMatchStart"/>;
+        /// null when no flooding mechanic runs in this match (then no unit is a flood source). Read by the Flooding and Scorching mechanics.
+        /// </summary>
+        public IFloodSourceQuery? FloodSources { get; private set; }
+
         /// <summary>True only while mechanics run <see cref="IFactionMechanic.OnMatchStart"/>, the one time modifiers may be registered.</summary>
         private bool _modifierRegistrationOpen;
 
@@ -300,6 +306,25 @@ namespace Rts.Sim
                 Rng.SetLocked(true);
                 IsStepping = false;
             }
+        }
+
+        /// <summary>Registers the shared flood-source query (developer's decision 15 Dec 2026, D3). Only from <see cref="IFactionMechanic.OnMatchStart"/>; a second registration throws.</summary>
+        /// <param name="query">The query; not null.</param>
+        public void RegisterFloodSourceQuery(IFloodSourceQuery query)
+        {
+            if (query == null)
+            {
+                throw new ArgumentNullException(nameof(query));
+            }
+            if (!_modifierRegistrationOpen)
+            {
+                throw new InvalidOperationException("The flood-source query can only be registered from IFactionMechanic.OnMatchStart.");
+            }
+            if (FloodSources != null)
+            {
+                throw new InvalidOperationException("A flood-source query is already registered.");
+            }
+            FloodSources = query;
         }
 
         /// <summary>

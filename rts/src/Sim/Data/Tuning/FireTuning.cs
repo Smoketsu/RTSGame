@@ -44,6 +44,9 @@ namespace Rts.Sim.Data
         /// <summary>Depth a boiled deep tile is left with. Unit: depth units. Range: above 0, below terrain.json deep_water_depth_threshold, a whole multiple of 1/256 (checked by <see cref="CheckReferences"/>). Source: fire_faction.md 2.7 (Q-7); placeholder.</summary>
         public Fix64 ScorchBoilDeepRemainingDepth { get; }
 
+        /// <summary>Depth boiled off each eligible wet cardinal neighbour of a struck flood source, at every scorch radius; 0 switches the source rule off. Unit: depth units (1.0 = one tile of water height), a whole multiple of 1/256. Range: 0 to 1.0. Source: developer's decision 15 Dec 2026; placeholder.</summary>
+        public Fix64 ScorchSourceBoilDepthPerHit { get; }
+
         /// <summary>Name of the Scorching mechanic shown to players. Unit: text. Range: 1 to 40 characters. Source: fire_faction.md 2.7 (FD1).</summary>
         public string ScorchDisplayName { get; }
 
@@ -82,7 +85,7 @@ namespace Rts.Sim.Data
         public FireTuning(JsonValue root)
         {
             root.RejectUnknownKeys("scorch_units", "scorch_radius_tiles", "scorch_duration_seconds", "scorch_enemy_speed_multiplier", "scorch_burn_damage",
-                "scorch_burn_interval_seconds", "scorch_burn_min_health", "scorch_boils_water", "scorch_boil_deep_remaining_depth", "scorch_display_name", "scorch_description",
+                "scorch_burn_interval_seconds", "scorch_burn_min_health", "scorch_boils_water", "scorch_boil_deep_remaining_depth", "scorch_source_boil_depth_per_hit", "scorch_display_name", "scorch_description",
                 "burnout_units", "burnout_health_cost_fraction", "burnout_duration_seconds", "burnout_cooldown_seconds", "burnout_speed_multiplier",
                 "burnout_damage_multiplier", "burnout_doused_by_damage_type", "burnout_display_name", "burnout_description");
             ScorchUnits = EarthTuning.ReadIdList(root, "scorch_units");
@@ -95,6 +98,12 @@ namespace Rts.Sim.Data
             ScorchBoilsWater = root.RequireBool("scorch_boils_water");
             // Largest depth any tuning could allow here; the real bound (the deep-water threshold) is checked in CheckReferences. Unit: depth units.
             ScorchBoilDeepRemainingDepth = root.RequireFix64("scorch_boil_deep_remaining_depth", "0.00390625", "10");
+            ScorchSourceBoilDepthPerHit = root.RequireFix64("scorch_source_boil_depth_per_hit", "0", "1");
+            // The depth times 256; a non-zero fraction in its low 32 bits means the depth is not a whole number of 1/256 (the flood's drop size).
+            if (((ScorchSourceBoilDepthPerHit * Fix64.FromInt(256)).Raw & (Fix64.One.Raw - 1L)) != 0L)
+            {
+                throw root.Require("scorch_source_boil_depth_per_hit").Fail("must be a whole multiple of 1/256 (the flood's drop size); " + ScorchSourceBoilDepthPerHit + " is not");
+            }
             ScorchDisplayName = EarthTuning.ReadText(root, "scorch_display_name", 40);
             ScorchDescription = EarthTuning.ReadText(root, "scorch_description", 200);
             BurnoutUnits = EarthTuning.ReadIdList(root, "burnout_units");

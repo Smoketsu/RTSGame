@@ -66,6 +66,7 @@ namespace Rts.Sim.Tests.Fire
             Assert.That((t.ScorchRadiusTiles, t.ScorchDurationSeconds, t.ScorchEnemySpeedMultiplier, t.ScorchBurnDamage, t.ScorchBurnIntervalSeconds, t.ScorchBurnMinHealth),
                 Is.EqualTo((0, F("8"), F("0.8"), F("2"), F("1"), F("1"))));
             Assert.That((t.ScorchBoilsWater, t.ScorchBoilDeepRemainingDepth), Is.EqualTo((true, F("0.25"))));
+            Assert.That(t.ScorchSourceBoilDepthPerHit, Is.EqualTo(F("0.0625")), "scorch_source_boil_depth_per_hit, developer's decision 15 Dec 2026 (16 drops)");
             Assert.That((t.ScorchDisplayName, t.BurnoutDisplayName), Is.EqualTo(("Scorching", "Burnout")));
             Assert.That(t.ScorchDescription, Is.EqualTo("Ground hit by heavy fire weapons burns for a while: enemies on it are slowed and singed, and shallow water on it boils away."));
             Assert.That(t.BurnoutUnits, Is.EqualTo(new[] { "fire.ember_slinger", "fire.magma_mortar", "fire.pyroclast", "fire.skyburner", "fire.slagfist" }));
@@ -160,6 +161,7 @@ namespace Rts.Sim.Tests.Fire
                 ("scorch_burn_interval_seconds", "1", new[] { "0.04", "11" }),
                 ("scorch_burn_min_health", "1", new[] { "0.9", "1001" }),
                 ("scorch_boil_deep_remaining_depth", "0.25", new[] { "0", "11" }),
+                ("scorch_source_boil_depth_per_hit", "0.0625", new[] { "-0.00390625", "1.00390625", "0.001", "\"x\"" }),
                 ("burnout_health_cost_fraction", "0.25", new[] { "0.04", "0.91" }),
                 ("burnout_duration_seconds", "6", new[] { "0.5", "31" }),
                 ("burnout_cooldown_seconds", "30", new[] { "0.5", "301" }),
@@ -180,6 +182,18 @@ namespace Rts.Sim.Tests.Fire
                     Assert.That(error.Message, Does.Contain("tuning/fire.json"), key + " " + value);
                     Assert.That(error.Message, Does.Contain(key), key + " " + value);
                 }
+            }
+        }
+
+        /// <summary>Decision 15 Dec 2026: scorch_source_boil_depth_per_hit accepts both ends of its range (0 switches the source rule off, 1.0 is a whole tile of water) and a multiple of 1/256 in between.</summary>
+        [Test]
+        public void F12_SourceBoilDepthAcceptsItsRange()
+        {
+            // value: one accepted setting of the key, as JSON text and as the depth it must load to.
+            foreach ((string text, string depth) in new[] { ("0", "0"), ("1", "1"), ("0.00390625", "0.00390625"), ("0.5", "0.5") })
+            {
+                DataSet data = DataLoader.Load(TestData.WithEdit("tuning/fire.json", "\"scorch_source_boil_depth_per_hit\": 0.0625", "\"scorch_source_boil_depth_per_hit\": " + text));
+                Assert.That(data.Tuning.Fire.ScorchSourceBoilDepthPerHit, Is.EqualTo(F(depth)), text);
             }
         }
 
@@ -335,7 +349,8 @@ namespace Rts.Sim.Tests.Fire
             // First pinned for Fire F1 (fire_faction.md F1): Fire against Water on greybox_1v1, 2400 ticks, seed 6150241. Re-pinned in F2 (51ee17d9f1a4384a to 1a7152f1dd9d293f: the shot hook and speed modifier are registered and the mechanic hash holds scorched tiles) and in F3 (to this value: the damage modifier Id is in the hash, and the script has a burnout line on tick 1300). Re-pinned in P-010 (a74f57dcf9e98b72 to this value: scorch_burn_damage 1 to 2 and its edited comment line, both inside the data content digest).
             // Re-pinned for P-009 and P-011 (tower values, AI profiles and their comment lines change the content digest; old value 06777f6668e9e46e): hash only; end tick and winner unchanged (compared against origin/main data, reports/p009_p011).
             // Re-pinned for P-012 (burnout_doused_by_damage_type in the content digest, Fire hash and hook list grow): hash only; end tick and outcome unchanged. Old value 30d3169524cf5609.
-            Assert.That(first, Does.Contain("STATE_HASH=bf332a6ec5ee029e\n"));
+            // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026): the new fire.json key scorch_source_boil_depth_per_hit and its comment change the tuning digest of every game; hash only, end tick, winner and play signature unchanged (compared against a tree with only that key added). Old value bf332a6ec5ee029e (a Fire against Water game: the flood and scorch rules did not change its hash, only the digest did).
+            Assert.That(first, Does.Contain("STATE_HASH=b740d6fb52f0a310\n"));
         }
 
         /// <summary>F1-6: the Fire smoke script plays as written: no command is rejected, the Fire units appear in order, a Slagfist blow lands on the Water unit and kills it.</summary>

@@ -1,6 +1,6 @@
 // rts/src/Sim/Events/FloodEvents.cs
 // The events of the flooding mechanic: the tide turned, a wave was cast, a wave shoved a unit, and flood water was removed by
-// a flood limit. Part of Rts.Sim.Events (spec: rts/docs/specs/flooding.md section 5). The UI and the AI read the tide turning
+// a flood limit, and water spilled down a cliff. Part of Rts.Sim.Events (spec: rts/docs/specs/flooding.md section 5). The UI and the AI read the tide turning
 // and the wave from these; tile changes are reported by TerrainChangedEvent as for every terrain change.
 using Rts.Sim.Core;
 
@@ -126,5 +126,36 @@ namespace Rts.Sim.Events
 
         /// <summary>One-line description for logs.</summary>
         public override string Describe() => Team + " lost " + Drops + " drops of water (" + Reason + ").";
+    }
+
+    /// <summary>
+    /// Water moved down a CLIFF (not a ramp step) during one flood update (developer's decision 15 Dec 2026, D4). One event per cliff edge
+    /// per update, drops summed over the update's passes, ascending by (From, To). Wave water spills here too, at the first update after
+    /// the cast. Presentation only: no simulation decision reads it and it is not part of the state hash.
+    /// </summary>
+    public sealed class WaterSpilledEvent : SimEvent
+    {
+        /// <summary>Upper tile the water left. Unit: tile index. Range: 0 to tile count - 1.</summary>
+        public int From { get; }
+
+        /// <summary>Lower tile the water reached; a cliff neighbour of <see cref="From"/>. Unit: tile index. Range: 0 to tile count - 1.</summary>
+        public int To { get; }
+
+        /// <summary>Drops that crossed the edge in the update. Unit: drops (1/256 depth unit). Range: 1 upward.</summary>
+        public int Drops { get; }
+
+        /// <summary>Builds the event from its fields.</summary>
+        public WaterSpilledEvent(int tick, int from, int to, int drops) : base(tick)
+        {
+            From = from;
+            To = to;
+            Drops = drops;
+        }
+
+        /// <summary>Machine-readable kind name: "water_spilled".</summary>
+        public override string Kind => "water_spilled";
+
+        /// <summary>One-line description for logs.</summary>
+        public override string Describe() => "Spilled " + Drops + " drops from " + From + " down to " + To + ".";
     }
 }

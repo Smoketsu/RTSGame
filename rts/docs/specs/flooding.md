@@ -58,14 +58,15 @@ Cached at `OnMatchStart` (pure functions of tuning, not hashed): `TideTicks = Se
 **Update order** (all loops ascending; neighbours always `TerrainGrid.Neighbour(i, d)` for `d` = 0..3, the grid's N=(x,y+1), E=(x+1,y), S=(x,y-1), W=(x-1,y) order, skipping -1):
 
 1. *No-flood masks.* For each team T that owns a flood source or holds water (ascending `TeamId`): anchors = every drop-off (incl. a Rooted HQ) owned by a player not allied with T (all its footprint tiles), plus every resource field whose tile is within `resource_claim_radius_tiles` (Chebyshev) of such a drop-off. `noFlood[T][i]` is true when `FromInt(max(|dx|,|dy|)) <= enemy_resource_gap_tiles` for any anchor tile (so 4 dry tiles separate the water edge from the anchor).
-2. *Limits*, ascending tile index `i` with `drops[i] > 0`: if the tile has a `Footprint` blocker, **Displace(i)**; else if `noFlood[team[i]][i]`, remove all its drops. Walls do not displace (walls may stand in water).
+2. *Limits*, ascending tile index `i` with `drops[i] > 0`: if the tile has a `Footprint` blocker, **Displace(i)**, or **RouteRaised(i)** when the tile is Raised (developer's decision 15 Dec 2026, D1; checked before the no-flood rule); else if `noFlood[team[i]][i]`, remove all its drops. Walls do not displace (walls may stand in water).
    - `Accepts(j, T)`: `j` in map, no `Wall`, no `Footprint`, not `noFlood[T][j]`, and `team[j]` (or this pass's pending team) is `None` or `T`. `Room(j) = MaxDrops - drops[j]` (minus this pass's `delta[j]` during redistribution).
    - `Level(i) = Height(i) * LayerDrops + drops[i]` (int).
-   - Displace(i): among neighbours `j` with `Accepts(j, team[i])` pick the lowest `Level(j)`, ties to the earlier of N, E, S, W; move `min(drops[i], Room(j))` there (an empty target takes `team[i]`) and remove the rest; tile `i` becomes 0 and `None`. No candidate: the drops are removed.
+   - RouteRaised(i) (developer's decision 15 Dec 2026, D1): breadth-first search N, E, S, W from `i` through contiguous Raised tiles (not entering walls, tiles in `noFlood[team[i]]` or tiles holding another team's water); the outlets are the non-Raised tiles met that have `Accepts(·, team[i])` and `Room > 0`. Sort the outlets by (`Height`, tile index). Starting at the lowest `Height` that has an outlet: repeat { open = outlets of that height with room, ascending; `share = drops / open.Count`, `rest = drops % open.Count`; open outlet number `k` takes `min(Room, share + (k < rest ? 1 : 0))` } until the drops are gone or no outlet of the height has room; then the next higher `Height`. Drops left when the outlets run out are removed and reported as `displaced_off`. Tile `i` ends at 0 and `None`. The result never depends on search order. Shoreline evaporation and ownership tracking are not part of this change (developer's decision 15 Dec 2026, D5).
+   - Displace(i) (footprints that are not Raised): among neighbours `j` with `Accepts(j, team[i])` pick the lowest `Level(j)`, ties to the earlier of N, E, S, W; move `min(drops[i], Room(j))` there (an empty target takes `team[i]`) and remove the rest; tile `i` becomes 0 and `None`. No candidate: the drops are removed.
 3. *Tide.* For each team T ascending: sources = live units owned by T's players with output > 0, ascending ID. `C = sum(RoundToInt(capacity * 256))`, `V = (FromInt(C) * f).FloorToInt()`, `W = sum(drops[i] where team[i] == T)` (long). `out_s = (output * FromInt(256) * FromInt(UpdateTicks) / FromInt(TicksPerSecond)).FloorToInt()` (left to right).
    - `W < V`: for each source: `o = Origin(s)`; skip if none; `a = min(out_s, V - W, Room(o))`; `drops[o] += a`, `team[o] = T`, `W += a`.
    - `W > V`: `R = min(W - V, max(sum(out_s), minRetreatDrops))` where `minRetreatDrops` uses the `out_s` formula on `min_retreat_per_second`; **Retreat(T, R)**.
-   - Origin(s): for `r = 0 .. flood_source_release_radius_tiles`, the tiles at Chebyshev distance exactly `r` from the source's tile, ascending index; the first with `Accepts(·, T)`.
+   - Origin(s) (developer's decision 15 Dec 2026, D6): for `r = 0 .. flood_source_release_radius_tiles`, the tiles at Chebyshev distance exactly `r` from the source's tile, ascending index; the first with `Accepts(·, T)` AND the same `Height` as the source's tile; when the ring has accepting tiles but none at that `Height`, its lowest-index accepting tile (the fallback, which can be uphill); no accepting tile in the ring passes to the next ring.
    - Retreat(T, R): multi-source BFS (4-neighbour, N, E, S, W) seeded with every source's origin tile (dist 0, seeds ascending index), visiting only tiles with `team == T`; unvisited T tiles get dist `int.MaxValue`. Order T tiles by dist descending, then index descending; take `min(drops, R_left)` from each until `R_left == 0`. Water pulls back toward its sources.
 4. *Redistribution*, `flow_passes_per_update` times (Jacobi: every pass reads one snapshot):
 ```
@@ -75,18 +76,21 @@ for pass in 1..P:
   for i in 0 .. N-1 ascending:
     if drops[i] == 0 or HasWall(i): continue
     remaining = drops[i]
-    for j in neighbours(i) in order N, E, S, W:
+    for band in 0..1:                                             // band 0: neighbours on lower terrain (Height(j) < Height(i)), band 1: the rest
+     for j in neighbours(i) in order N, E, S, W:
       if not Accepts(j, team[i]) (pending counts as owner): continue
+      if (Height(j) < Height(i)) != (band == 0): continue
       diff = level[i] - level[j]
       if diff <= 0: continue
       amount = min(diff / 5, remaining, MaxDrops - drops[j] - delta[j])   // integer floor; 5 = 4 neighbours + 1, prevents overshoot
       if amount <= 0: continue
       remaining -= amount; delta[i] -= amount; delta[j] += amount
+      if Height(j) < Height(i) and the step is a cliff (not a ramp step): report spill(i, j, amount)
       if team[j] == None and pending[j] == None: pending[j] = team[i]
   for i ascending: drops[i] += delta[i]; if pending[i] != None and team[i] == None: team[i] = pending[i]
                    if drops[i] == 0: team[i] = None
 ```
-   Water crosses cliffs downward freely (no ramp needed) and climbs only when levels allow. Total drops are conserved by redistribution.
+   Water crosses cliffs downward freely (no ramp needed) and climbs only when levels allow. Total drops are conserved by redistribution. Neighbours on lower terrain are served before the others within one tile's budget (the bands). A step is a ramp step when the layers differ by exactly 1 and either tile is a ramp tile (the passability rule of `TerrainGrid`); every other downward step is a cliff.
 5. *Write back.* Tiles whose drops or team changed, ascending index, go through `TerrainGrid.SetWater(sim, index, depth, team)` (the coordinator's existing `SetWaterDepth` extended with the team; one `TerrainChangedEvent` per tile).
 6. *Healing.* Units ascending ID with `Definition.Layer == Water`, health above 0 and below max, on a tile with `TerrainGrid.DepthClass >= 1` and `WaterTeam` equal to the owner's team: `SetHealth(Health + HealPerUpdate)`.
 
@@ -95,13 +99,14 @@ for pass in 1..P:
 ## 5. Commands and events
 
 - `CastWaveCommand(tick, issuer, sequence, EntityId caster, FixVec2 target)` in `Factions/Water/`, script name `cast_wave`. Rejections in this order: `unknown_unit`, `not_owner`, `not_wave_caster` (`can_cast_wave` false), `out_of_bounds`, `on_cooldown` (`tick < NextWaveTick`), `no_direction` (target tile equals caster tile). Apply: direction `(ux, uy)` from `dx, dy` (target minus caster position): `|dx| > 2|dy|` gives `(sign dx, 0)`; `|dy| > 2|dx|` gives `(0, sign dy)`; else `(sign dx, sign dy)`. Area: for `s = 1..wave_length_tiles`, `o = -(w-1)/2 .. (w-1)/2`: tile `(cx + s*ux - o*uy, cy + s*uy + o*ux)`, collected into an ascending set (off-map skipped). Each area tile with `Accepts(·, casterTeam)` gains `min(WaveDrops, Room)` (walls are washed over, never filled), written through `SetWater`. Then each enemy unit, ascending ID, whose `EffectiveLayer` is not Air and whose tile is in the area moves `wave_push_tiles` single steps of `(ux, uy)` tiles, stopping before the first step that is not passable for its layer (ADR-006 rules, no corner cutting). Pushes never set `LastSelfMoveTick` (momentum.md). `NextWaveTick = tick + WaveCooldownTicks`.
-- Events: `TideTurnedEvent(tick, TidePhase phase {Low, High}, int cycleIndex = tick / TideTicks)`; `WaveCastEvent(tick, caster, owner, sbyte dirX, sbyte dirY, int tilesFlooded)`; `UnitPushedEvent(tick, unit, FixVec2 from, FixVec2 to)`; `FloodWaterRemovedEvent(tick, TeamId team, int drops, string reason)` with reason `"resource_gap"` or `"displaced_off"`, once per team per reason per update when drops > 0.
+- Events: `TideTurnedEvent(tick, TidePhase phase {Low, High}, int cycleIndex = tick / TideTicks)`; `WaveCastEvent(tick, caster, owner, sbyte dirX, sbyte dirY, int tilesFlooded)`; `UnitPushedEvent(tick, unit, FixVec2 from, FixVec2 to)`; `FloodWaterRemovedEvent(tick, TeamId team, int drops, string reason)` with reason `"resource_gap"` or `"displaced_off"`, once per team per reason per update when drops > 0; `WaterSpilledEvent(tick, int from, int to, int drops)` (developer's decision 15 Dec 2026, D4): one per cliff edge per update, drops summed over the update's passes, ascending by (from, to); ramp steps are not reported; wave water is reported by the first update after the cast (the cast itself does not run the flow). It is presentation only, read by no simulation decision, and not hashed.
 
 ## 6. Interfaces
 
-- `FloodingMechanic : IFactionMechanic` (exists as a shell). Pure integer rules go in `Factions/Water/FloodRules.cs` as static methods over arrays (`Redistribute`, `Retreat`, `Displace`, `NoFloodMask`, `Origin`) so tests run without a simulation.
+- `FloodingMechanic : IFactionMechanic` (exists as a shell). Pure integer rules go in `Factions/Water/FloodRules.cs` as static methods over arrays (`Redistribute`, `Retreat`, `Displace`, `RouteRaised`, `NoFloodMask`, `Origin`) so tests run without a simulation.
 - Reads `sim.Terrain` (`Width`, `Height`, `At`, `Neighbour`, `TileOf`, `IsStepPassable`, `DepthClass`, `Map.ResourceFields`) and writes only through `TerrainGrid.SetWater`. Optional optimisation for the coordinator: bump `Version` only when a tile's `DepthClass`, blockers or height change, so the 1 s flood update does not invalidate every flow field.
 - Reads drop-offs and resource fields from the economy (`sim.Economy.DropOffs`: ID, owner, footprint tiles; `sim.Map.ResourceFields`). Until economy lands, the anchor list is empty.
+- Implements the core's `IFloodSourceQuery` (registered with `Simulation.RegisterFloodSourceQuery` in `OnMatchStart`; developer's decision 15 Dec 2026, D3): `IsActiveFloodSource(sim, unit)` is the one rule "an active source" (output above 0, valid owner, complete, an HQ only while Rooted, owner's faction flooding), used by the update and by Fire; the drop conversions live in the core class `Terrain/WaterDrops.cs` (`FloodMath` forwards).
 - Must NOT: name a faction, draw from `sim.Rng`, touch flow-field caches, hold `Dictionary`/`HashSet`, use any float, or write `WaterDepth` except through `SetWater`. Healing uses the definition layer; speed uses `Unit.EffectiveLayer`.
 
 ## 7. Acceptance tests (`rts/tests/Sim.Tests/Flooding/`)

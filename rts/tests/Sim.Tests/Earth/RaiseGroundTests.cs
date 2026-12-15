@@ -298,7 +298,12 @@ namespace Rts.Sim.Tests.Earth
             Assert.That(s.Mech.SpeedMultiplier(sim, teamB!), Is.EqualTo(F("0.6")));
         }
 
-        /// <summary>G-4 (a): water on the patch stays until the next flood update, then the raised tiles hold 0 (displaced_off for water that fits nowhere) and take none while Raised.</summary>
+        /// <summary>
+        /// G-4 (a), as changed by the developer's decision of 15 Dec 2026 (D1; earth_faction.md 2.4 and G-4): water on the patch stays until the next flood update, then the raised
+        /// tiles hold 0 and take none while Raised. The water is routed through the patch to its outer rim and split over the lowest outlets, so with room around the patch nothing
+        /// is lost and no displaced_off event is reported (before the decision the centre tile's 64 drops had no neighbour and were reported lost). Loss is reported only when no
+        /// outlet can take the water (Raised_FullBasinsReportTheRemainderAsDisplacedOff in FloodRoutingTests).
+        /// </summary>
         [Test]
         public void G4_WaterLeavesRaisedTilesAtTheNextUpdateAndStaysOut()
         {
@@ -320,7 +325,7 @@ namespace Rts.Sim.Tests.Earth
             {
                 Assert.That(FloodMath.ToDrops(s.Sim.Terrain.At(x, 5).WaterDepth), Is.EqualTo(drops), "before the update, x = " + x);
             }
-            // The update on tick 20 empties them; the centre tile has no accepting neighbour, so its water is reported displaced_off.
+            // The update on tick 20 empties them; the water goes through the patch to the rim, so nothing is lost.
             List<SimEvent> events = StepTo(s.Sim, 21);
             for (int y = 4; y <= 6; y++)
             {
@@ -329,7 +334,9 @@ namespace Rts.Sim.Tests.Earth
                     Assert.That(s.Sim.Terrain.At(x, y).WaterDepth, Is.EqualTo(Fix64.Zero), "after the update, " + x + "," + y);
                 }
             }
-            Assert.That(events.OfType<FloodWaterRemovedEvent>().Any(e => e.Reason == "displaced_off" && e.Drops == drops), Is.True);
+            Assert.That(events.OfType<FloodWaterRemovedEvent>().Any(e => e.Reason == "displaced_off"), Is.False, "the rim has room: no loss reported");
+            // Conservation: all 1024 tiles held 64 drops; no source, no retreat, nothing lost.
+            Assert.That(Enumerable.Range(0, s.Sim.Terrain.TileCount).Sum(i => FloodMath.ToDrops(s.Sim.Terrain[i].WaterDepth)), Is.EqualTo(1024 * drops));
             // Later updates (ticks 40, 60, 80) push no water back onto the patch while it is Raised.
             StepTo(s.Sim, 85);
             Assert.That(s.Mech.RaisedTileCount, Is.EqualTo(9));

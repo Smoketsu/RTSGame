@@ -35,6 +35,9 @@ namespace Rts.Sim.Factions.Water
         /// <summary>Elevation layer per tile. Unit: layer index. Range: 0 to 7.</summary>
         public int[] LayerHeight { get; }
 
+        /// <summary>True per tile that is a ramp tile (TerrainTile.IsRamp). Used only to tell a cliff step from a ramp step when reporting spills; never changes the water. Unit: flag per tile. Range: TileCount entries, index = tile index.</summary>
+        public bool[] Ramp { get; }
+
         /// <summary>True per tile that holds a wall. Walls block flow and are never filled.</summary>
         public bool[] Wall { get; }
 
@@ -74,6 +77,7 @@ namespace Rts.Sim.Factions.Water
             LayerDrops = layerDrops;
             MaxDrops = maxDrops;
             LayerHeight = new int[TileCount];
+            Ramp = new bool[TileCount];
             Wall = new bool[TileCount];
             Footprint = new bool[TileCount];
             Drops = new int[TileCount];
@@ -122,6 +126,19 @@ namespace Rts.Sim.Factions.Water
         public int Level(int index)
         {
             return LayerHeight[index] * LayerDrops + Drops[index];
+        }
+
+        /// <summary>
+        /// True when a step between two neighbouring tiles is a cliff: the layers differ and it is not a ramp step. A ramp step joins
+        /// layers one apart where either tile is a ramp (the same rule as TerrainGrid passability); any other height difference is a cliff.
+        /// </summary>
+        /// <param name="a">One tile index. Range: 0 to TileCount - 1.</param>
+        /// <param name="b">The neighbouring tile index. Range: 0 to TileCount - 1.</param>
+        public bool IsCliffStep(int a, int b)
+        {
+            // Absolute layer difference. Unit: layers. Range: 0 to 7.
+            int difference = Math.Abs(LayerHeight[a] - LayerHeight[b]);
+            return difference != 0 && !(difference == 1 && (Ramp[a] || Ramp[b]));
         }
 
         /// <summary>True when the no-flood mask of <paramref name="team"/> forbids its water on the tile.</summary>

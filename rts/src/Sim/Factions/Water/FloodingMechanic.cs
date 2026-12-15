@@ -7,16 +7,20 @@
 // and a caster can send the first-pass wave (push plus extra water). Part of Rts.Sim.Factions.Water.
 // The mechanic resolves flood-capable factions by mechanic_id "flooding" from the content catalog and names no faction.
 // It changes terrain only through TerrainGrid.SetWater (so TerrainChangedEvent and the terrain Version fire) and
-// reports TideTurnedEvent, WaveCastEvent, UnitPushedEvent and FloodWaterRemovedEvent. Determinism: all water maths is integer
+// reports TideTurnedEvent, WaveCastEvent, UnitPushedEvent, FloodWaterRemovedEvent and WaterSpilledEvent (water that moved down a cliff in an update, wave water included once the next update flows it). Determinism: all water maths is integer
 // drops (FloodMath, FloodRules); sources, teams, tiles and units are visited in ascending order; no random numbers; the
 // only state kept across ticks is the per-caster wave cooldown, which is written to the state hash. Tide level, no-flood
-// masks and breadth-first distances are derived from hashed state each update and never stored.
+// masks and breadth-first distances are derived from hashed state each update and never stored. It also implements the shared
+// IFloodSourceQuery (registered at match start) so Fire can ask the same "active flood source" question without naming this faction.
+// Water on raised ground is routed through the patch to its rim and split over the lowest outlets (FloodRules.RouteRaised, developer's
+// decision 15 Dec 2026). Shoreline evaporation and ownership tracking are not part of this mechanic.
 using System;
 using System.Collections.Generic;
 using Rts.Sim.Core;
 using Rts.Sim.Data;
 using Rts.Sim.Economy;
 using Rts.Sim.Events;
+using Rts.Sim.Factions;
 using Rts.Sim.Teams;
 using Rts.Sim.Terrain;
 using Rts.Sim.Units;
@@ -24,7 +28,7 @@ using Rts.Sim.Units;
 namespace Rts.Sim.Factions.Water
 {
     /// <summary>Flooding plug-in: tide clock, flood sources, water flow, flood limits, healing and the wave.</summary>
-    public sealed class FloodingMechanic : IFactionMechanic
+    public sealed class FloodingMechanic : IFactionMechanic, IFloodSourceQuery
     {
         /// <summary>Mechanic ID as named in data/factions/water.json.</summary>
         public const string MechanicId = "flooding";
@@ -103,6 +107,7 @@ namespace Rts.Sim.Factions.Water
                 }
             }
             _nextWaveTick.Clear();
+            sim.RegisterFloodSourceQuery(this);
             _field = new FloodField(sim.Terrain.Width, sim.Terrain.Height, LayerDrops, MaxDrops);
         }
 
@@ -228,8 +233,10 @@ namespace Rts.Sim.Factions.Water
             return sim.Players.TryGet(owner, out Player? player) ? player.Team : TeamId.None;
         }
 
-        /// <summary>True when the unit currently releases water: a complete unit of a flooding faction with output above 0; an HQ only while Rooted.</summary>
-        private bool IsActiveSource(Simulation sim, Unit unit)
+        /// <summary>True when the unit currently releases water: a complete unit of a flooding faction with output above 0; an HQ only while Rooted. The one rule behind <see cref="IFloodSourceQuery"/>.</summary>
+        /// <param name="sim">The simulation, for the owner's faction.</param>
+        /// <param name="unit">Any live unit.</param>
+        public bool IsActiveFloodSource(Simulation sim, Unit unit)
         {
             if (!unit.Definition.Flood.IsSource || !unit.Owner.IsValid || unit.IsUnderConstruction)
             {
@@ -255,6 +262,7 @@ namespace Rts.Sim.Factions.Water
                 // The tile being copied. Unit: one tile.
                 TerrainTile tile = terrain[i];
                 field.LayerHeight[i] = tile.Height;
+                field.Ramp[i] = tile.IsRamp;
                 field.Wall[i] = (tile.Blockers & (TileBlockers.Wall | TileBlockers.BuiltWall | TileBlockers.Gate)) != 0;
                 // A Raised tile counts as a footprint (W1, earth_faction.md 2.4): its water is displaced and none is accepted while it stays raised.
                 field.Footprint[i] = (tile.Blockers & TileBlockers.Footprint) != 0 || tile.Surface == SurfaceState.Raised;
@@ -371,7 +379,7 @@ namespace Rts.Sim.Factions.Water
             // Unit tested as a flood source, ascending ID.
             foreach (Unit unit in sim.Units.All)
             {
-                if (!IsActiveSource(sim, unit) || TeamOfOwner(sim, unit.Owner).Value != team)
+                if (!IsActiveFloodSource(sim, unit) || TeamOfOwner(sim, unit.Owner).Value != team)
                 {
                     continue;
                 }
@@ -422,8 +430,10 @@ namespace Rts.Sim.Factions.Water
                 }
                 if (field.Footprint[i])
                 {
-                    // Water the footprint pushed off the map (no neighbour could take it).
-                    int lost = FloodRules.Displace(field, i);
+                    // Water the footprint pushed off the map (no neighbour or outlet could take it). Unit: drops. The lambda's t is a tile index (0 to TileCount - 1).
+                    int lost = terrain[i].Surface == SurfaceState.Raised
+                        ? FloodRules.RouteRaised(field, i, t => terrain[t].Surface == SurfaceState.Raised)
+                        : FloodRules.Displace(field, i);
                     AddTo(displacedRemoved, team, lost);
                 }
                 else if (field.IsNoFlood(team, i))
@@ -506,7 +516,16 @@ namespace Rts.Sim.Factions.Water
             }
 
             // Step 4: redistribution.
-            FloodRules.Redistribute(field, flood.FlowPassesPerUpdate);
+            // Drops that moved down a cliff this update, summed over the passes, keyed from * TileCount + to (ascending key = ascending
+            // from tile, then to tile). Unit: drops. Reported as events after the write-back; read by no simulation decision.
+            SortedDictionary<long, int> spilled = new SortedDictionary<long, int>();
+            FloodRules.Redistribute(field, flood.FlowPassesPerUpdate, (from, to, amount) =>
+            {
+                // Edge key (from * TileCount + to) and the drops already summed for it. Unit: key, drops. Range: key 0 to TileCount squared, sum 0 upward.
+                long key = (long)from * field.TileCount + to;
+                spilled.TryGetValue(key, out int sum);
+                spilled[key] = sum + amount;
+            });
 
             // Step 5: write back every changed tile, ascending, through the terrain mutator.
             for (int i = 0; i < field.TileCount; i++)
@@ -515,6 +534,11 @@ namespace Rts.Sim.Factions.Water
                 {
                     terrain.SetWater(sim, i, FloodMath.ToDepth(field.Drops[i]), field.Team[i] == FloodField.NoTeam ? TeamId.None : new TeamId((byte)field.Team[i]));
                 }
+            }
+            // pair: one cliff edge (key as above) and its drops, ascending key. Range: every edge that carried water.
+            foreach (KeyValuePair<long, int> pair in spilled)
+            {
+                sim.Events.Add(new WaterSpilledEvent(tick, (int)(pair.Key / field.TileCount), (int)(pair.Key % field.TileCount), pair.Value));
             }
             // Gap-removed counter in ascending team: key team, value drops removed. Unit: drops.
             foreach (KeyValuePair<int, int> pair in gapRemoved)

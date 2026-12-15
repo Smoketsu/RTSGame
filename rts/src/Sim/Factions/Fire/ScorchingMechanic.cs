@@ -8,7 +8,8 @@
 // (ISpeedModifier, after the scorch slow) and its outgoing damage (IDamageModifier, at fire time), and the unit's shots scorch like a scorch_units shot. Step 8.5 first ends doused bursts (P-012: an IIncomingHitHook buffers hits of burnout_doused_by_damage_type on burning units), then reports the end of a burst and
 // drops entries that are ready again or whose unit is gone. The hash writes the Burnout entries after the request-buffer count (spec 2.5, 2b.5).
 // Fire unit: a unit whose owner's faction has mechanic_id equal to <see cref="MechanicId"/>; the core never names Fire, it compares IDs.
-// Every number comes from rts/data/tuning/fire.json (<see cref="Rts.Sim.Data.FireTuning"/>). Determinism: SortedDictionary state visited in ascending key order, the request buffer in
+// Every tuning number comes from rts/data/tuning/fire.json (<see cref="Rts.Sim.Data.FireTuning"/>); the only fixed number is the drop (1/256 depth unit), taken from the core class WaterDrops. Fire names no other faction: whether a struck unit is an active flood source is asked through the core's IFloodSourceQuery (Simulation.FloodSources).
+// Source rule (developer's decision 15 Dec 2026): a request that strikes an active flood source also boils scorch_source_boil_depth_per_hit off the wet, unblocked, same-Height, non-raised, resource-field-free cardinal neighbours of the struck tile, at EVERY scorch radius, after the standard radius loop of the same request (so a source hit takes at most the cap more off a neighbour than an ordinary hit). Determinism: SortedDictionary state visited in ascending key order, the request buffer in
 // call order (units fire in ascending ID), Fix64 and int only, no random numbers, no clock.
 using System;
 using System.Collections.Generic;
@@ -31,8 +32,12 @@ namespace Rts.Sim.Factions.Fire
         /// <summary>Scorched tiles by tile index, ascending. Range: 0 or more entries; every key is a tile on the map.</summary>
         private readonly SortedDictionary<int, ScorchedTile> _scorched = new SortedDictionary<int, ScorchedTile>();
 
-        /// <summary>Scorch requests appended at fire time this tick, in call order. Filled in step 6c, emptied in step 8.4, empty at hash time. Unit: requests.</summary>
-        private readonly List<ScorchRequest> _requests = new List<ScorchRequest>();
+        /// <summary>
+        /// Scorch requests appended at fire time this tick, in call order. Filled in step 6c, emptied in step 8.4, empty at hash time (only the count is hashed). Unit: requests.
+        /// Fields: Request is the team, shooter and struck tile; Source is true when the struck unit was an active flood source at fire time; Delay is the weapon's hit delay,
+        /// copied into <see cref="WaterBoiledEvent"/> for presentation only (unit: ticks, range 0 upward; no decision reads it).
+        /// </summary>
+        private readonly List<(ScorchRequest Request, bool Source, int Delay)> _requests = new List<(ScorchRequest Request, bool Source, int Delay)>();
 
         /// <summary>Faction IDs whose mechanic_id is Scorching, filled at match start. Membership test only.</summary>
         private readonly SortedSet<string> _fireFactions = new SortedSet<string>(StringComparer.Ordinal);
@@ -91,6 +96,9 @@ namespace Rts.Sim.Factions.Fire
         /// <summary>Depth a deep tile is left with when boiled. Unit: depth units. Range: above 0 and below the deep threshold, a multiple of 1/256. Set at match start from scorch_boil_deep_remaining_depth.</summary>
         private Fix64 _boilDeepRemaining;
 
+        /// <summary>Drops boiled off each eligible neighbour of a struck flood source. Unit: drops (1/256 depth unit). Range: 0 to 256 (0 = source rule off). Set at match start from scorch_source_boil_depth_per_hit.</summary>
+        private int _sourceBoilDrops;
+
         /// <summary>Stable mechanic ID, equal to <see cref="MechanicId"/>. Also the Id of the shot hook, the speed modifier and the damage modifier.</summary>
         public string Id => MechanicId;
 
@@ -132,6 +140,7 @@ namespace Rts.Sim.Factions.Fire
             _burnMinHealth = fire.ScorchBurnMinHealth;
             _boilsWater = fire.ScorchBoilsWater;
             _boilDeepRemaining = fire.ScorchBoilDeepRemainingDepth;
+            _sourceBoilDrops = WaterDrops.RoundToDrops(fire.ScorchSourceBoilDepthPerHit);
             _burnDurationTicks = Math.Max(1, sim.Clock.SecondsToTicks(fire.BurnoutDurationSeconds));
             _burnCooldownTicks = Math.Max(_burnDurationTicks, sim.Clock.SecondsToTicks(fire.BurnoutCooldownSeconds));
             _burnoutCostFraction = fire.BurnoutHealthCostFraction;
@@ -205,7 +214,7 @@ namespace Rts.Sim.Factions.Fire
         /// <param name="sim">The stepping simulation.</param>
         /// <param name="attacker">The unit that fired.</param>
         /// <param name="target">The unit aimed at, at its fire-time position.</param>
-        /// <param name="weapon">The weapon that fired. Not used.</param>
+        /// <param name="weapon">The weapon that fired, for visual timing.</param>
         public void OnShotFired(Simulation sim, Unit attacker, Unit target, WeaponDefinition weapon)
         {
             if (!sim.IsStepping)
@@ -217,7 +226,9 @@ namespace Rts.Sim.Factions.Fire
             {
                 return;
             }
-            _requests.Add(new ScorchRequest(owner.Team, attacker.Owner, sim.Terrain.TileOf(target.Position)));
+            // True when the target is an active flood source now: the one shared rule of the flooding mechanic (false when no flooding mechanic runs).
+            bool source = sim.FloodSources != null && sim.FloodSources.IsActiveFloodSource(sim, target);
+            _requests.Add((new ScorchRequest(owner.Team, attacker.Owner, sim.Terrain.TileOf(target.Position)), source, weapon.HitDelayTicks));
         }
 
         /// <summary>Step 8 (spec 2.1): 8.1 apply the buffered requests, 8.2 fade expired tiles, 8.3 burn, 8.4 empty the buffer.</summary>
@@ -304,9 +315,11 @@ namespace Rts.Sim.Factions.Fire
             TerrainGrid terrain = sim.Terrain;
             // Tiles set or refreshed this tick per team, ascending team and ascending tile. Range: 0 or more teams.
             SortedDictionary<TeamId, SortedSet<int>> touched = new SortedDictionary<TeamId, SortedSet<int>>();
-            // request: one buffered request, in call order. Range: every request of the tick.
-            foreach (ScorchRequest request in _requests)
+            // entry: one buffered request with its source flag and delay, in call order. Range: every request of the tick.
+            foreach ((ScorchRequest Request, bool Source, int Delay) entry in _requests)
             {
+                // The request's team, shooter and struck tile.
+                ScorchRequest request = entry.Request;
                 // Rows and columns of the centre tile. Unit: tiles. Range: on the map.
                 int cx = terrain.XOf(request.Tile);
                 int cy = terrain.YOf(request.Tile);
@@ -335,6 +348,8 @@ namespace Rts.Sim.Factions.Fire
                         tiles.Add(index);
                         if (_boilsWater)
                         {
+                            // Water on the tile before boiling. Unit: drops. Range: 0 to the per-tile cap.
+                            int before = WaterDrops.ToDrops(terrain[index].WaterDepth);
                             // Depth class of the tile now: 0 dry, 1 shallow, 2 deep.
                             int depthClass = terrain.DepthClass(index);
                             if (depthClass == 1)
@@ -345,7 +360,45 @@ namespace Rts.Sim.Factions.Fire
                             {
                                 terrain.SetWaterDepth(sim, index, _boilDeepRemaining);
                             }
+                            // Drops this scorch actually took off the tile. Unit: drops. Range: 0 to the water there before.
+                            int removed = before - WaterDrops.ToDrops(terrain[index].WaterDepth);
+                            if (removed > 0)
+                            {
+                                sim.Events.Add(new WaterBoiledEvent(tick, index, removed, entry.Delay));
+                            }
                         }
+                    }
+                }
+                // Source rule (developer's decision 15 Dec 2026): runs after the standard loop, at every scorch radius, only when boiling is on and the cap is above 0. After, so that a hit on a source costs each neighbour at most the cap more than an ordinary hit (run first, it could push a deep tile under the deep threshold and the standard loop would then dry it).
+                if (_boilsWater && entry.Source && _sourceBoilDrops > 0)
+                {
+                    // Direction counter in the order N, E, S, W.
+                    for (int direction = 0; direction < 4; direction++)
+                    {
+                        // Cardinal neighbour of the struck tile, -1 off the map. Unit: tile index.
+                        int neighbour = terrain.Neighbour(request.Tile, direction);
+                        if (neighbour < 0 || terrain[neighbour].Height != terrain[request.Tile].Height
+                            || terrain[neighbour].Blockers != TileBlockers.None || terrain[neighbour].Surface == SurfaceState.Raised
+                            || HasResourceField(sim, terrain.XOf(neighbour), terrain.YOf(neighbour)))
+                        {
+                            continue;
+                        }
+                        // Water on the neighbour now, and the drops this hit takes: at most the cap, at most what is there. Unit: drops.
+                        int wet = WaterDrops.ToDrops(terrain[neighbour].WaterDepth);
+                        int boiled = Math.Min(wet, _sourceBoilDrops);
+                        if (boiled <= 0)
+                        {
+                            continue;
+                        }
+                        if (boiled == wet)
+                        {
+                            terrain.SetWater(sim, neighbour, Fix64.Zero, TeamId.None);
+                        }
+                        else
+                        {
+                            terrain.SetWaterDepth(sim, neighbour, WaterDrops.ToDepth(wet - boiled));
+                        }
+                        sim.Events.Add(new WaterBoiledEvent(tick, neighbour, boiled, entry.Delay));
                     }
                 }
             }

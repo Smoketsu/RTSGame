@@ -689,7 +689,8 @@ namespace Rts.Sim.Tests.Ai
         }
 
         /// <summary>The final state hash of the 4000-tick Skai versus Water game of <see cref="Trace"/> with aggressive_s5 on both sides, measured on origin/main (a07e97b) before the depot-defence change. Range: any 16-digit hex text.</summary>
-        private const string PinnedS5Hash = "5865c21561f4eb86";
+        // Re-pinned for the flood-rules fix (developer's decisions 15 Dec 2026): the new fire.json key scorch_source_boil_depth_per_hit and its comment change the tuning digest of every game; hash only, end tick, winner and play signature unchanged (compared against a tree with only that key added). Old value 5865c21561f4eb86.
+        private const string PinnedS5Hash = "3418b19b97b45e55";
 
         /// <summary>DD-7: aggressive_s5_dd and aggressive_s5_rxdd play the same 4000-tick game twice with the same commands, draws and final state hash; aggressive_s5 still ends in the hash it had before the change; and aggressive_s5 with the key written false plays the same game.</summary>
         [Test]
