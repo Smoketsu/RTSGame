@@ -3,7 +3,7 @@
 
 Written 21 Nov 2026 by the cloud session, for the session that owns `rts/src/Game` and drives the Unity editor through Funplay. It says what changed on `main`, what to build next and in what order, and what is still on its way from the cloud side. It is a pointer to the specs, not a copy of them; where this file and a spec disagree, the spec wins.
 
-**Art integration update, 14 Dec 2026.** Start with the [Solstice V18 implementation plan](https://github.com/Smoketsu/RTSGame/blob/review/art-v18/rts/docs/SOLSTICE_UNITY.md) for the current branch, two local releases and editor checks.
+**Art integration update, 15 Dec 2026.** Start with the [Solstice V18 implementation plan](https://github.com/Smoketsu/RTSGame/blob/review/art-v18/rts/docs/SOLSTICE_UNITY.md) for the current branch, two local releases and editor checks.
 
 ## 1. The direction
 
@@ -229,7 +229,8 @@ Report: the files you changed, the two hashes from check 2 beside the harness ha
 
 Use the [Solstice V18 implementation plan](https://github.com/Smoketsu/RTSGame/blob/review/art-v18/rts/docs/SOLSTICE_UNITY.md) for work item 3 of the skirmish plan. This supersedes its V16 archive instructions. The PC session owns Unity import and presentation. The headless session owns CPU experiments, balance comparisons and simulation review.
 
-- Use a fresh worktree at `origin/review/art-v18`. With Unity closed, place the owner's original `RTSGame-Unity-V11.zip` and `Solstice-Unity-V18.zip` in Downloads and run `python rts/tools/Solstice/setup.py` from that worktree. The release assets and presentation files are installed locally. Do not reapply the archive patches.
-- Keep the 18 candidate unit timings (`5155639`) and terrain rules (`b4bbce1`) separate from main until the harness comparisons, determinism review and developer decision are complete.
+- **Existing PC worktree first.** The developer chose the original two-tick ranged delays. Save any local edits and close Unity. In `pc/solstice-v18` run `git fetch origin review/art-v18`, `git merge --no-edit origin/review/art-v18` and `python rts/tools/Solstice/setup.py --timing-only`. This brings in `e0d063e` and updates the local presentation without reimporting the releases. Check the 18 profiles, verify the shell opens on tick one and lands on tick two, refresh player data, and rerun the siege and replay checks before the next build. Existing previews still use the earlier timing.
+- For a fresh worktree at `origin/review/art-v18` only, with Unity closed, place the owner's original `RTSGame-Unity-V11.zip` and `Solstice-Unity-V18.zip` in Downloads and run `python rts/tools/Solstice/setup.py` from that worktree. The release assets and presentation files are installed locally. Do not reapply the archive patches.
+- The longer delays from `5155639` are retired. The terrain rules (`b4bbce1`) remain separate for the harness comparison and determinism review.
 - **Work item 4, presentation:** play the Tidecaller support take on `WaveCastEvent`, with no simulated shot and no extra flood.
 - **Report back:** imported counts against the plan's (63 models, 202 clips, nine pools, 33 destruction plans, 18 ranged profiles), which checks passed, and the branch name.
