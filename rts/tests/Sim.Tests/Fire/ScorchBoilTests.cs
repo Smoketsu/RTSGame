@@ -125,9 +125,9 @@ namespace Rts.Sim.Tests.Fire
             Assert.That(Boiled(s).Select(e => (e.Tile, e.Drops)), Is.EqualTo(new[] { (Tile(s, 10, 11), 16), (Tile(s, 11, 10), 10), (Tile(s, 10, 11), 16) }));
         }
 
-        /// <summary>Decision D2. The source rule applies at EVERY radius and runs first: at radius 0 a 64-drop neighbour keeps 48 (16 boiled, shallow water of a neighbour is only touched by the source rule); at radius 1 the source rule takes 16 and the standard loop then dries the shallow tile (48 more) and cuts a deep one from 176 to 64 (112 more). Event drops equal the real change at both radii.</summary>
+        /// <summary>Decision D2. The source rule applies at EVERY radius and runs after the standard loop: at radius 0 a 64-drop neighbour keeps 48 (16 boiled, shallow water of a neighbour is only touched by the source rule); at radius 1 the standard loop dries the shallow tile (64) and cuts the deep ones to 64 (192 loses 128; 130, just over the deep threshold of 128, loses 66), then the source rule takes 16 off each tile that is still wet (48 left). A source hit never dries a deep tile (second review, major 1). Event drops equal the real change at both radii.</summary>
         [Test]
-        public void SourceHit_AppliesAtEveryRadiusAndRunsFirst()
+        public void SourceHit_AppliesAtEveryRadiusAfterTheStandardLoop()
         {
             // radius 0 (shipped).
             (Scene zero, List<EntityId> a) = Struck(null, Tidepool);
@@ -141,14 +141,15 @@ namespace Rts.Sim.Tests.Fire
             (Scene one, List<EntityId> b) = Struck(radius1, Tidepool);
             Fill(one, 10, 11, 64);
             Fill(one, 11, 10, 192);
+            Fill(one, 9, 10, 130);
             HookShots(one, (b[0], b[1]));
-            Assert.That((DropsAt(one, 10, 11), DropsAt(one, 11, 10)), Is.EqualTo((0, 64)));
-            // Source rule first (N, E, S, W), then the standard loop in ascending tile index: the row y = 10 before the row y = 11.
+            Assert.That((DropsAt(one, 10, 11), DropsAt(one, 11, 10), DropsAt(one, 9, 10)), Is.EqualTo((0, 48, 48)));
+            // The standard loop in ascending tile index (row y = 10: x = 9 then x = 11; then row y = 11), then the source rule (N, E, S, W; the south tile is already dry).
             Assert.That(Boiled(one).Select(e => (e.Tile, e.Drops)).ToList(), Is.EqualTo(new[]
             {
-                (Tile(one, 10, 11), 16), (Tile(one, 11, 10), 16), (Tile(one, 11, 10), 112), (Tile(one, 10, 11), 48),
+                (Tile(one, 9, 10), 66), (Tile(one, 11, 10), 128), (Tile(one, 10, 11), 64), (Tile(one, 11, 10), 16), (Tile(one, 9, 10), 16),
             }));
-            AssertEventsEqualTheDepthChange(one, new Dictionary<int, int> { { Tile(one, 10, 11), 64 }, { Tile(one, 11, 10), 192 } });
+            AssertEventsEqualTheDepthChange(one, new Dictionary<int, int> { { Tile(one, 10, 11), 64 }, { Tile(one, 11, 10), 192 }, { Tile(one, 9, 10), 130 } });
         }
 
         /// <summary>Decision D2. A key of 0 switches the source rule off; a hit on a unit that is not a source (a Skai unit) never boils its neighbours; with boiling off nothing boils at all.</summary>

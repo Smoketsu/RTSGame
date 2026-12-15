@@ -9,7 +9,7 @@
 // drops entries that are ready again or whose unit is gone. The hash writes the Burnout entries after the request-buffer count (spec 2.5, 2b.5).
 // Fire unit: a unit whose owner's faction has mechanic_id equal to <see cref="MechanicId"/>; the core never names Fire, it compares IDs.
 // Every tuning number comes from rts/data/tuning/fire.json (<see cref="Rts.Sim.Data.FireTuning"/>); the only fixed number is the drop (1/256 depth unit), taken from the core class WaterDrops. Fire names no other faction: whether a struck unit is an active flood source is asked through the core's IFloodSourceQuery (Simulation.FloodSources).
-// Source rule (developer's decision 15 Dec 2026): a request that strikes an active flood source also boils scorch_source_boil_depth_per_hit off the wet, unblocked, same-Height, non-raised, resource-field-free cardinal neighbours of the struck tile, at EVERY scorch radius, before the standard radius loop runs. Determinism: SortedDictionary state visited in ascending key order, the request buffer in
+// Source rule (developer's decision 15 Dec 2026): a request that strikes an active flood source also boils scorch_source_boil_depth_per_hit off the wet, unblocked, same-Height, non-raised, resource-field-free cardinal neighbours of the struck tile, at EVERY scorch radius, after the standard radius loop of the same request (so a source hit takes at most the cap more off a neighbour than an ordinary hit). Determinism: SortedDictionary state visited in ascending key order, the request buffer in
 // call order (units fire in ascending ID), Fix64 and int only, no random numbers, no clock.
 using System;
 using System.Collections.Generic;
@@ -320,38 +320,6 @@ namespace Rts.Sim.Factions.Fire
             {
                 // The request's team, shooter and struck tile.
                 ScorchRequest request = entry.Request;
-                // Source rule (developer's decision 15 Dec 2026): runs first, at every scorch radius, only when boiling is on and the cap is above 0.
-                if (_boilsWater && entry.Source && _sourceBoilDrops > 0)
-                {
-                    // Direction counter in the order N, E, S, W.
-                    for (int direction = 0; direction < 4; direction++)
-                    {
-                        // Cardinal neighbour of the struck tile, -1 off the map. Unit: tile index.
-                        int neighbour = terrain.Neighbour(request.Tile, direction);
-                        if (neighbour < 0 || terrain[neighbour].Height != terrain[request.Tile].Height
-                            || terrain[neighbour].Blockers != TileBlockers.None || terrain[neighbour].Surface == SurfaceState.Raised
-                            || HasResourceField(sim, terrain.XOf(neighbour), terrain.YOf(neighbour)))
-                        {
-                            continue;
-                        }
-                        // Water on the neighbour now, and the drops this hit takes: at most the cap, at most what is there. Unit: drops.
-                        int wet = WaterDrops.ToDrops(terrain[neighbour].WaterDepth);
-                        int boiled = Math.Min(wet, _sourceBoilDrops);
-                        if (boiled <= 0)
-                        {
-                            continue;
-                        }
-                        if (boiled == wet)
-                        {
-                            terrain.SetWater(sim, neighbour, Fix64.Zero, TeamId.None);
-                        }
-                        else
-                        {
-                            terrain.SetWaterDepth(sim, neighbour, WaterDrops.ToDepth(wet - boiled));
-                        }
-                        sim.Events.Add(new WaterBoiledEvent(tick, neighbour, boiled, entry.Delay));
-                    }
-                }
                 // Rows and columns of the centre tile. Unit: tiles. Range: on the map.
                 int cx = terrain.XOf(request.Tile);
                 int cy = terrain.YOf(request.Tile);
@@ -399,6 +367,38 @@ namespace Rts.Sim.Factions.Fire
                                 sim.Events.Add(new WaterBoiledEvent(tick, index, removed, entry.Delay));
                             }
                         }
+                    }
+                }
+                // Source rule (developer's decision 15 Dec 2026): runs after the standard loop, at every scorch radius, only when boiling is on and the cap is above 0. After, so that a hit on a source costs each neighbour at most the cap more than an ordinary hit (run first, it could push a deep tile under the deep threshold and the standard loop would then dry it).
+                if (_boilsWater && entry.Source && _sourceBoilDrops > 0)
+                {
+                    // Direction counter in the order N, E, S, W.
+                    for (int direction = 0; direction < 4; direction++)
+                    {
+                        // Cardinal neighbour of the struck tile, -1 off the map. Unit: tile index.
+                        int neighbour = terrain.Neighbour(request.Tile, direction);
+                        if (neighbour < 0 || terrain[neighbour].Height != terrain[request.Tile].Height
+                            || terrain[neighbour].Blockers != TileBlockers.None || terrain[neighbour].Surface == SurfaceState.Raised
+                            || HasResourceField(sim, terrain.XOf(neighbour), terrain.YOf(neighbour)))
+                        {
+                            continue;
+                        }
+                        // Water on the neighbour now, and the drops this hit takes: at most the cap, at most what is there. Unit: drops.
+                        int wet = WaterDrops.ToDrops(terrain[neighbour].WaterDepth);
+                        int boiled = Math.Min(wet, _sourceBoilDrops);
+                        if (boiled <= 0)
+                        {
+                            continue;
+                        }
+                        if (boiled == wet)
+                        {
+                            terrain.SetWater(sim, neighbour, Fix64.Zero, TeamId.None);
+                        }
+                        else
+                        {
+                            terrain.SetWaterDepth(sim, neighbour, WaterDrops.ToDepth(wet - boiled));
+                        }
+                        sim.Events.Add(new WaterBoiledEvent(tick, neighbour, boiled, entry.Delay));
                     }
                 }
             }

@@ -430,7 +430,7 @@ namespace Rts.Sim.Factions.Water
                 }
                 if (field.Footprint[i])
                 {
-                    // Water the footprint pushed off the map (no neighbour or outlet could take it). Unit: drops.
+                    // Water the footprint pushed off the map (no neighbour or outlet could take it). Unit: drops. The lambda's t is a tile index (0 to TileCount - 1).
                     int lost = terrain[i].Surface == SurfaceState.Raised
                         ? FloodRules.RouteRaised(field, i, t => terrain[t].Surface == SurfaceState.Raised)
                         : FloodRules.Displace(field, i);

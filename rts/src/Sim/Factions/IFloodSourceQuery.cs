@@ -12,7 +12,7 @@ namespace Rts.Sim.Factions
     {
         /// <summary>
         /// True when the unit releases water now: its definition has a flood source output, it has a valid owner, it is complete (not under
-        /// construction), an HQ is Rooted, and its owner's faction runs the flooding mechanic. Read-only.
+        /// construction), an HQ only while Rooted, and its owner's faction runs the flooding mechanic. Read-only.
         /// </summary>
         /// <param name="sim">The simulation, for the owner's faction.</param>
         /// <param name="unit">Any live unit.</param>

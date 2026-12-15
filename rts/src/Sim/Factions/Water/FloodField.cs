@@ -35,7 +35,7 @@ namespace Rts.Sim.Factions.Water
         /// <summary>Elevation layer per tile. Unit: layer index. Range: 0 to 7.</summary>
         public int[] LayerHeight { get; }
 
-        /// <summary>True per tile that is a ramp tile (TerrainTile.IsRamp). Used only to tell a cliff step from a ramp step when reporting spills; never changes the water.</summary>
+        /// <summary>True per tile that is a ramp tile (TerrainTile.IsRamp). Used only to tell a cliff step from a ramp step when reporting spills; never changes the water. Unit: flag per tile. Range: TileCount entries, index = tile index.</summary>
         public bool[] Ramp { get; }
 
         /// <summary>True per tile that holds a wall. Walls block flow and are never filled.</summary>

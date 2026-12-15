@@ -314,12 +314,14 @@ namespace Rts.Sim.Factions.Water
                 {
                     end++;
                 }
-                // Divide again among the level's outlets that still have room until the drops or the room run out.
+                // True when the last round moved at least one drop (a round that moves nothing ends the level); the loop divides again among the
+                // level's outlets that still have room until the drops or the room run out.
                 bool gave = true;
                 while (drops > 0 && gave)
                 {
                     // Outlets of this level with room left, ascending tile index.
                     List<int> open = new List<int>();
+                    // k: position in rim of the outlet being tested. Range: start to end - 1.
                     for (int k = start; k < end; k++)
                     {
                         if (Room(field, rim[k]) > 0)
@@ -331,6 +333,7 @@ namespace Rts.Sim.Factions.Water
                     int share = open.Count == 0 ? 0 : drops / open.Count;
                     int remainder = open.Count == 0 ? 0 : drops % open.Count;
                     gave = false;
+                    // k: position in open of the outlet being served. Range: 0 to open.Count - 1.
                     for (int k = 0; k < open.Count; k++)
                     {
                         // Drops this outlet takes now: its share (one more for the first remainder outlets), capped by its room.
