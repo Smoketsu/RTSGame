@@ -1,0 +1,319 @@
+{
+  "$schema_version": 1,
+  "$doc": "Bench patrol. Follow the Earth column up the western bench and down the eastern landing.",
+  "seed": 7614,
+  "ticks": 1000,
+  "map": "sunderstep",
+  "players": [
+    {
+      "id": 0,
+      "team": 0,
+      "faction": "earth",
+      "name": "Earth"
+    },
+    {
+      "id": 1,
+      "team": 1,
+      "faction": "fire",
+      "name": "Fire"
+    }
+  ],
+  "commands": [
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "earth.titan",
+      "x": "14.5",
+      "y": "15.5",
+      "owner": 0,
+      "sequence": 0
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.caldera",
+      "x": "81.5",
+      "y": "80.5",
+      "owner": 1,
+      "sequence": 1
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "earth.bruiser",
+      "x": "13.0",
+      "y": "30.0",
+      "owner": 0,
+      "sequence": 2
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "earth.bruiser",
+      "x": "14.3",
+      "y": "30.0",
+      "owner": 0,
+      "sequence": 3
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "earth.bruiser",
+      "x": "15.6",
+      "y": "30.0",
+      "owner": 0,
+      "sequence": 4
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "earth.bruiser",
+      "x": "13.0",
+      "y": "31.4",
+      "owner": 0,
+      "sequence": 5
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "earth.bruiser",
+      "x": "14.3",
+      "y": "31.4",
+      "owner": 0,
+      "sequence": 6
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "earth.bruiser",
+      "x": "15.6",
+      "y": "31.4",
+      "owner": 0,
+      "sequence": 7
+    },
+    {
+      "tick": 5,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 3,
+      "x": "12.7",
+      "y": "47.0",
+      "sequence": 8
+    },
+    {
+      "tick": 5,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 4,
+      "x": "14.0",
+      "y": "47.0",
+      "sequence": 9
+    },
+    {
+      "tick": 5,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 5,
+      "x": "15.3",
+      "y": "47.0",
+      "sequence": 10
+    },
+    {
+      "tick": 5,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 6,
+      "x": "12.7",
+      "y": "48.4",
+      "sequence": 11
+    },
+    {
+      "tick": 5,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 7,
+      "x": "14.0",
+      "y": "48.4",
+      "sequence": 12
+    },
+    {
+      "tick": 5,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 8,
+      "x": "15.3",
+      "y": "48.4",
+      "sequence": 13
+    },
+    {
+      "tick": 205,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 3,
+      "x": "21.7",
+      "y": "65.0",
+      "sequence": 14
+    },
+    {
+      "tick": 205,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 4,
+      "x": "23.0",
+      "y": "65.0",
+      "sequence": 15
+    },
+    {
+      "tick": 205,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 5,
+      "x": "24.3",
+      "y": "65.0",
+      "sequence": 16
+    },
+    {
+      "tick": 205,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 6,
+      "x": "21.7",
+      "y": "66.4",
+      "sequence": 17
+    },
+    {
+      "tick": 205,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 7,
+      "x": "23.0",
+      "y": "66.4",
+      "sequence": 18
+    },
+    {
+      "tick": 205,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 8,
+      "x": "24.3",
+      "y": "66.4",
+      "sequence": 19
+    },
+    {
+      "tick": 430,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 3,
+      "x": "41.7",
+      "y": "74.0",
+      "sequence": 20
+    },
+    {
+      "tick": 430,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 4,
+      "x": "43.0",
+      "y": "74.0",
+      "sequence": 21
+    },
+    {
+      "tick": 430,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 5,
+      "x": "44.3",
+      "y": "74.0",
+      "sequence": 22
+    },
+    {
+      "tick": 430,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 6,
+      "x": "41.7",
+      "y": "75.4",
+      "sequence": 23
+    },
+    {
+      "tick": 430,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 7,
+      "x": "43.0",
+      "y": "75.4",
+      "sequence": 24
+    },
+    {
+      "tick": 430,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 8,
+      "x": "44.3",
+      "y": "75.4",
+      "sequence": 25
+    },
+    {
+      "tick": 665,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 3,
+      "x": "57.7",
+      "y": "68.0",
+      "sequence": 26
+    },
+    {
+      "tick": 665,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 4,
+      "x": "59.0",
+      "y": "68.0",
+      "sequence": 27
+    },
+    {
+      "tick": 665,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 5,
+      "x": "60.3",
+      "y": "68.0",
+      "sequence": 28
+    },
+    {
+      "tick": 665,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 6,
+      "x": "57.7",
+      "y": "69.4",
+      "sequence": 29
+    },
+    {
+      "tick": 665,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 7,
+      "x": "59.0",
+      "y": "69.4",
+      "sequence": 30
+    },
+    {
+      "tick": 665,
+      "issuer": 0,
+      "type": "attack_move",
+      "unit": 8,
+      "x": "60.3",
+      "y": "69.4",
+      "sequence": 31
+    }
+  ]
+}
