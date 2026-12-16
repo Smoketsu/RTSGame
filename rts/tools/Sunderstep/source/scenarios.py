@@ -1,5 +1,4 @@
 from build import *
-write('maps/sunderstep.json',map_document)
 from itertools import permutations
 factions={'earth':('titan','quarrier'),'fire':('caldera','stoker'),'water':('grand_shell','tender'),'skai':('great_aerie','fledgling')}
 def side(f,i,ai=False):
@@ -69,3 +68,27 @@ for order in orders:go(*order)
 c.sort(key=lambda o:o["tick"])
 for i,o in enumerate(c):o["sequence"]=i
 write('scripts/sunderstep_spillway.json',script)
+# Two identical starts. Only the mortar orders differ.
+for focus in (False, True):
+ make('South spillway. Fire '+('attacks the Tidepools' if focus else 'contests the Core')+' while Water holds the riverbed.', ['water','fire'],False,1000)
+ hq(0,'water');hq(1,'fire')
+ for x,y in [(48.5,38.5),(53.5,38.5)]:spawn(0,'water.tidepool',x,y)
+ spawn(0,'water.tidecaller',46.5,39.5)
+ spawn(0,'water.tidecaller',54.5,40.5)
+ spawn(0,'water.tidecaller',50.5,40.5)
+ for j in range(4):spawn(0,'water.shellback',46.5+j*1.45,44.8)
+ for j in range(2):spawn(0,'water.spoutling',47+j*2.8,43.3)
+ for j in range(4):spawn(1,'fire.slagfist',46.5+j*1.45,52.8)
+ for j in range(2):
+  for m in range(5):spawn(1,'fire.magma_mortar',44.5+8*j+1.25*m,48.5+1.35*(m%2))
+ wave(51,5,54,39.5)
+ wave(136,6,46,40.5)
+ wave(235,7,50.5,50.5)
+ for j in range(4):go(1,14+j,46.5+j*1.45,45,130)
+ for j in range(10):
+  if focus:
+   c.append(dict(type='attack_unit',tick=145,issuer=1,unit=18+j,target=3+j//5,sequence=len(c)))
+  else:go(1,18+j,44.5+8*(j//5)+1.25*(j%5),46,145)
+ c.sort(key=lambda o:o["tick"])
+ for i,o in enumerate(c):o["sequence"]=i
+ write('scripts/sunderstep_south_'+('pools' if focus else 'core')+'.json',script)

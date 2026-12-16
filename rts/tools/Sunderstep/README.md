@@ -25,7 +25,7 @@ Alternatively copy the prebuilt art/Sunderstep.bytes from Sunderstep-Flood-Unity
 
 The installer edits only two statements in the existing reader. Review integration.diff if the guard has changed. Preserve the PC fix for interleaved faces. Avoid replacing the reader with an old V18 version. Reopen Unity, retain the generated resource metadata, and look for the painted canyon in Skirmish. Check for a mesh fallback warning. Refresh StreamingAssets/data before making a player build. Both peers need matching data.
 
-The installer adds the map, fifteen scripts and a separate Sunderstep.bytes mesh. It patches two lines in SolsticeSurface.TryOpen. The existing Solstice map continues to load its own resource. No shader, unit designs, movement rules or attack timings change. The installer checks for local conflicts and stages the changes before writing. See integration.diff for the two reader edits. If you are only running the simulation, pass --data-only. That mode skips all artwork and C# edits. A clean first release upgrades in place. The installer recognizes the earlier map and mesh by checksum. Keep a copy of that release to roll back the map and mesh together.
+The installer adds the map, seventeen scripts and a separate Sunderstep.bytes mesh. It patches two lines in SolsticeSurface.TryOpen. The existing Solstice map continues to load its own resource. No shader, unit designs, movement rules or attack timings change. The installer checks for local conflicts and stages the changes before writing. See integration.diff for the two reader edits. If you are only running the simulation, pass --data-only. That mode skips all artwork and C# edits. A clean first release upgrades in place. The installer recognizes the earlier map and mesh by checksum. Keep a copy of that release to roll back the map and mesh together.
 
 ## Where to look
 
@@ -51,7 +51,30 @@ Set SimulationHost to Script mode, seed override −1, continueAfterScript off a
 - **scripts/sunderstep_wash.json** stages eight troops per side approaching the Core from the two ends of the wash. The simulation resolves the encounter. The scene runs for 27 seconds.
 - **scripts/sunderstep_earth_fire.json** starts a full AI skirmish with headquarters and workers. The other eleven pairings reverse the spawns and cover all six faction matchups.
 
-## Reading the film
+## South spillway comparison
+
+For a direct comparison, use the same camera facing south at (49.5, 44.5). Each run lasts 50 seconds. Both start with the same roster, seed and positions. At tick 145 (7.25 s), only the Fire mortar orders differ. The three Water waves and the Fire melee orders are identical. No unit is removed by script.
+
+| Script | Fire orders | Tidepools lost | Wet at end | Deep at end | Boiled drops |
+| --- | --- | --- | --- | --- | --- |
+| sunderstep_south_core.json | Contest the Core | 30.10 s | 315 | 0 | 2,217 |
+| sunderstep_south_pools.json | Target both pools | 24.10 s and 39.75 s | 226 | 0 | 7,303 |
+
+These counts come from V18 e629e8c. The south.csv file samples the whole low layer once a second and at each loss. The remaining water spreads after a source falls. The Grand Shell still supplies water elsewhere on the map. Targeting the pools also changes where Fire boils water, so the difference combines both effects. Neither match reaches victory. The ten mortars are a stress test for the shelf.
+
+Record and verify all three scenarios from the checkout root after installation. Use a fresh destination folder. This uses the local .NET 8 BalanceHarness and ReplayCheck and saves the recordings and checkpoint logs outside the project.
+
+```powershell
+python "$kit/replays.py" "$PWD" "$tools/recordings"
+```
+
+| Script | Main ac813b4 | V18 e629e8c |
+| --- | --- | --- |
+| sunderstep_spillway | 4246d41cdc09b0f5 | cdd099fba12f80c1 |
+| sunderstep_south_core | 4c972397187ddf9a | 81bf37eb90470258 |
+| sunderstep_south_pools | 544f6e3b82b24c7b | dc923b6e2ee246f7 |
+
+## Reading the north spillway film
 
 The film opens with a 2.5-second view of the dry canyon. The fight runs continuously for 720 simulation ticks at 20 Hz with a 30 fps presentation. The two-tick delay on ranged attacks is unchanged. The upper-left timer is game time. The upper-right count covers all 446 tiles on the lowest layer. Wet includes deep. At least 128 drops on a tile qualifies as deep water.
 

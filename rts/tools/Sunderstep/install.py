@@ -44,7 +44,7 @@ def main():
     resources=asset/'Resources'
     if not (root/'data/maps/prototype_1v1.json').is_file():raise ValueError('Choose the RTSGame root.')
     files={root/'data'/p.relative_to(src):p.read_bytes() for pattern in ('maps/sunderstep.json','scripts/sunderstep_*.json') for p in src.glob(pattern)}
-    if len(files)!=16:raise ValueError('Expected the map and fifteen scripts.')
+    if len(files)!=18:raise ValueError('Expected the map and seventeen scripts.')
     if not a.data_only:
         baked=src/'art/Sunderstep.bytes'
         if not baked.is_file():raise ValueError('Run source/canyon.py or copy the matching Sunderstep.bytes into the art folder.')
