@@ -1,0 +1,125 @@
+{
+  "$schema_version": 1,
+  "$doc": "Paired AI skirmish with mirrored starts.",
+  "seed": 7614,
+  "ticks": 6000,
+  "map": "sunderstep",
+  "players": [
+    {
+      "id": 0,
+      "team": 0,
+      "faction": "fire",
+      "name": "Fire",
+      "ai": "aggressive_s5"
+    },
+    {
+      "id": 1,
+      "team": 1,
+      "faction": "earth",
+      "name": "Earth",
+      "ai": "aggressive_s5"
+    }
+  ],
+  "commands": [
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.caldera",
+      "x": "14.5",
+      "y": "15.5",
+      "owner": 0,
+      "sequence": 0
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.stoker",
+      "x": "12.5",
+      "y": "16.5",
+      "owner": 0,
+      "sequence": 1
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.stoker",
+      "x": "15.5",
+      "y": "13.5",
+      "owner": 0,
+      "sequence": 2
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.stoker",
+      "x": "17.5",
+      "y": "15.5",
+      "owner": 0,
+      "sequence": 3
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.stoker",
+      "x": "14.5",
+      "y": "18.5",
+      "owner": 0,
+      "sequence": 4
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "earth.titan",
+      "x": "81.5",
+      "y": "80.5",
+      "owner": 1,
+      "sequence": 5
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "earth.quarrier",
+      "x": "83.5",
+      "y": "79.5",
+      "owner": 1,
+      "sequence": 6
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "earth.quarrier",
+      "x": "80.5",
+      "y": "82.5",
+      "owner": 1,
+      "sequence": 7
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "earth.quarrier",
+      "x": "78.5",
+      "y": "80.5",
+      "owner": 1,
+      "sequence": 8
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "earth.quarrier",
+      "x": "81.5",
+      "y": "77.5",
+      "owner": 1,
+      "sequence": 9
+    }
+  ]
+}

@@ -1,0 +1,436 @@
+{
+  "$schema_version": 1,
+  "$doc": "South spillway. Fire attacks the Tidepools while Water holds the riverbed.",
+  "seed": 7614,
+  "ticks": 1000,
+  "map": "sunderstep",
+  "players": [
+    {
+      "id": 0,
+      "team": 0,
+      "faction": "water",
+      "name": "Water"
+    },
+    {
+      "id": 1,
+      "team": 1,
+      "faction": "fire",
+      "name": "Fire"
+    }
+  ],
+  "commands": [
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "water.grand_shell",
+      "x": "14.5",
+      "y": "15.5",
+      "owner": 0,
+      "sequence": 0
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.caldera",
+      "x": "81.5",
+      "y": "80.5",
+      "owner": 1,
+      "sequence": 1
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "water.tidepool",
+      "x": "48.5",
+      "y": "38.5",
+      "owner": 0,
+      "sequence": 2
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "water.tidepool",
+      "x": "53.5",
+      "y": "38.5",
+      "owner": 0,
+      "sequence": 3
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "water.tidecaller",
+      "x": "46.5",
+      "y": "39.5",
+      "owner": 0,
+      "sequence": 4
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "water.tidecaller",
+      "x": "54.5",
+      "y": "40.5",
+      "owner": 0,
+      "sequence": 5
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "water.tidecaller",
+      "x": "50.5",
+      "y": "40.5",
+      "owner": 0,
+      "sequence": 6
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "water.shellback",
+      "x": "46.5",
+      "y": "44.8",
+      "owner": 0,
+      "sequence": 7
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "water.shellback",
+      "x": "47.95",
+      "y": "44.8",
+      "owner": 0,
+      "sequence": 8
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "water.shellback",
+      "x": "49.4",
+      "y": "44.8",
+      "owner": 0,
+      "sequence": 9
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "water.shellback",
+      "x": "50.85",
+      "y": "44.8",
+      "owner": 0,
+      "sequence": 10
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "water.spoutling",
+      "x": "47.0",
+      "y": "43.3",
+      "owner": 0,
+      "sequence": 11
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "water.spoutling",
+      "x": "49.8",
+      "y": "43.3",
+      "owner": 0,
+      "sequence": 12
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.slagfist",
+      "x": "46.5",
+      "y": "52.8",
+      "owner": 1,
+      "sequence": 13
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.slagfist",
+      "x": "47.95",
+      "y": "52.8",
+      "owner": 1,
+      "sequence": 14
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.slagfist",
+      "x": "49.4",
+      "y": "52.8",
+      "owner": 1,
+      "sequence": 15
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.slagfist",
+      "x": "50.85",
+      "y": "52.8",
+      "owner": 1,
+      "sequence": 16
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.magma_mortar",
+      "x": "44.5",
+      "y": "48.5",
+      "owner": 1,
+      "sequence": 17
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.magma_mortar",
+      "x": "45.75",
+      "y": "49.85",
+      "owner": 1,
+      "sequence": 18
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.magma_mortar",
+      "x": "47.0",
+      "y": "48.5",
+      "owner": 1,
+      "sequence": 19
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.magma_mortar",
+      "x": "48.25",
+      "y": "49.85",
+      "owner": 1,
+      "sequence": 20
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.magma_mortar",
+      "x": "49.5",
+      "y": "48.5",
+      "owner": 1,
+      "sequence": 21
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.magma_mortar",
+      "x": "52.5",
+      "y": "48.5",
+      "owner": 1,
+      "sequence": 22
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.magma_mortar",
+      "x": "53.75",
+      "y": "49.85",
+      "owner": 1,
+      "sequence": 23
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.magma_mortar",
+      "x": "55.0",
+      "y": "48.5",
+      "owner": 1,
+      "sequence": 24
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.magma_mortar",
+      "x": "56.25",
+      "y": "49.85",
+      "owner": 1,
+      "sequence": 25
+    },
+    {
+      "tick": 0,
+      "issuer": 255,
+      "type": "spawn_unit",
+      "definition": "fire.magma_mortar",
+      "x": "57.5",
+      "y": "48.5",
+      "owner": 1,
+      "sequence": 26
+    },
+    {
+      "type": "cast_wave",
+      "tick": 51,
+      "issuer": 0,
+      "unit": 5,
+      "x": "54",
+      "y": "39.5",
+      "sequence": 27
+    },
+    {
+      "tick": 130,
+      "issuer": 1,
+      "type": "attack_move",
+      "unit": 14,
+      "x": "46.5",
+      "y": "45",
+      "sequence": 28
+    },
+    {
+      "tick": 130,
+      "issuer": 1,
+      "type": "attack_move",
+      "unit": 15,
+      "x": "47.95",
+      "y": "45",
+      "sequence": 29
+    },
+    {
+      "tick": 130,
+      "issuer": 1,
+      "type": "attack_move",
+      "unit": 16,
+      "x": "49.4",
+      "y": "45",
+      "sequence": 30
+    },
+    {
+      "tick": 130,
+      "issuer": 1,
+      "type": "attack_move",
+      "unit": 17,
+      "x": "50.85",
+      "y": "45",
+      "sequence": 31
+    },
+    {
+      "type": "cast_wave",
+      "tick": 136,
+      "issuer": 0,
+      "unit": 6,
+      "x": "46",
+      "y": "40.5",
+      "sequence": 32
+    },
+    {
+      "type": "attack_unit",
+      "tick": 145,
+      "issuer": 1,
+      "unit": 18,
+      "target": 3,
+      "sequence": 33
+    },
+    {
+      "type": "attack_unit",
+      "tick": 145,
+      "issuer": 1,
+      "unit": 19,
+      "target": 3,
+      "sequence": 34
+    },
+    {
+      "type": "attack_unit",
+      "tick": 145,
+      "issuer": 1,
+      "unit": 20,
+      "target": 3,
+      "sequence": 35
+    },
+    {
+      "type": "attack_unit",
+      "tick": 145,
+      "issuer": 1,
+      "unit": 21,
+      "target": 3,
+      "sequence": 36
+    },
+    {
+      "type": "attack_unit",
+      "tick": 145,
+      "issuer": 1,
+      "unit": 22,
+      "target": 3,
+      "sequence": 37
+    },
+    {
+      "type": "attack_unit",
+      "tick": 145,
+      "issuer": 1,
+      "unit": 23,
+      "target": 4,
+      "sequence": 38
+    },
+    {
+      "type": "attack_unit",
+      "tick": 145,
+      "issuer": 1,
+      "unit": 24,
+      "target": 4,
+      "sequence": 39
+    },
+    {
+      "type": "attack_unit",
+      "tick": 145,
+      "issuer": 1,
+      "unit": 25,
+      "target": 4,
+      "sequence": 40
+    },
+    {
+      "type": "attack_unit",
+      "tick": 145,
+      "issuer": 1,
+      "unit": 26,
+      "target": 4,
+      "sequence": 41
+    },
+    {
+      "type": "attack_unit",
+      "tick": 145,
+      "issuer": 1,
+      "unit": 27,
+      "target": 4,
+      "sequence": 42
+    },
+    {
+      "type": "cast_wave",
+      "tick": 235,
+      "issuer": 0,
+      "unit": 7,
+      "x": "50.5",
+      "y": "50.5",
+      "sequence": 43
+    }
+  ]
+}

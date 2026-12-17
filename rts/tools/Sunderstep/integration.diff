@@ -1,0 +1,13 @@
+--- a/rts/src/Game/Assets/Scripts/Terrain/SolsticeSurface.cs
++++ b/rts/src/Game/Assets/Scripts/Terrain/SolsticeSurface.cs
+@@ -59,8 +59,8 @@
+         internal static SolsticeSurface TryOpen(SimulationHost host, Transform parent)
+         {
+             var g = host.Match.Terrain;
+-            if (g.Map.Id != "prototype_1v1" || g.Width != Width || g.Height != Width) return null;
+-            var data = Resources.Load<TextAsset>("Solstice");
++            if ((g.Map.Id != "prototype_1v1" && g.Map.Id != "sunderstep") || g.Width != Width || g.Height != Width) return null;
++            var data = Resources.Load<TextAsset>(g.Map.Id == "sunderstep" ? "Sunderstep" : "Solstice");
+             var shader = Resources.Load<Shader>("SolsticeSurface");
+             if (!data || !shader || !shader.isSupported)
+             {

@@ -1,0 +1,13 @@
+SW,NE,first_shot_seconds,shot_events,unit_deaths,final_entities,outcome_300s,state_hash
+earth,fire,107.05,302,13,101,undecided,f4b9a24996e70b64
+earth,skai,123.8,609,28,100,undecided,0c3a123d3edab0f3
+earth,water,123.8,581,14,102,undecided,8e8f161c42f16542
+fire,earth,118.55,269,9,106,undecided,d2c5ae28da701f57
+fire,skai,138.15,658,34,94,undecided,93671514d5d6c4a9
+fire,water,138.15,482,25,102,undecided,6da1f33edefdb60f
+skai,earth,102.45,771,31,91,undecided,aa7114d8ef3493eb
+skai,fire,101.1,528,26,99,undecided,c2e159671f2b89bf
+skai,water,106.5,707,25,105,undecided,f5f4a5499741c41b
+water,earth,124.0,495,15,104,undecided,256504f6b1acaecd
+water,fire,117.15,397,18,104,undecided,cacf5aec0f627a83
+water,skai,148.15,769,30,97,undecided,86c81a1458674ba8
