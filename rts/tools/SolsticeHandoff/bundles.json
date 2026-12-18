@@ -94,5 +94,16 @@
     "size": 8989160,
     "sha256": "b550ae5b74bc392bba06d01845bd09af2d3476b9254591010a8e13ae14f2d1c7",
     "count": 13
+  },
+  "Solstice-Sunderstep-Alerts-V2.mp4": {
+    "size": 29990750,
+    "sha256": "768272aebe57c0d1474017b4a0a5737ff85eb25a197e7bf7816a5eae8c7508b4",
+    "count": 41,
+    "block_size": 24
+  },
+  "Solstice-Battle-Themes.mp4": {
+    "size": 15524439,
+    "sha256": "0f05b4a9c77e4d8a81b7f8bca4ee68cc2cb6aacf41c30bbfc82a2f7c24bb8409",
+    "count": 22
   }
 }
