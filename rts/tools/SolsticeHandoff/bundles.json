@@ -1,0 +1,18 @@
+{
+  "Hanging-Cisterns-Resources-Unity.zip": {
+    "size": 15596677,
+    "sha256": "15f5e2d459c2840b6cf5dacdd490184e012ccf95f93199bf6835272bd4d1dd93",
+    "count": 22
+  },
+  "Solstice-Battlefield-Audio-Unity.zip": {
+    "size": 125808918,
+    "sha256": "17bbd1dcea58908d50876afdc319ffba38415364d401fc79d0a35d8313c1b6d8",
+    "count": 171,
+    "block_size": 24
+  },
+  "Solstice-Classic-Alerts-Unity-V2.zip": {
+    "size": 452830,
+    "sha256": "c384e48f5e9161e3fc77eae4db435d24e9c48a729f238364bf91c921ea5cddd1",
+    "count": 1
+  }
+}
