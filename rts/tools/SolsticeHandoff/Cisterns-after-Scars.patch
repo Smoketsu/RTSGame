@@ -1,0 +1,18 @@
+--- a/install.py
++++ b/install.py
+@@ -44,10 +44,14 @@
+     code=base.read_text(encoding='utf-8-sig')
+     extra=(src/'source/water.cginc').read_text()
+     original='c = lerp(float3(0.02,0.02,0.03),c,tile.a/255.0);'
++    # Scars computes UVs from the world position and a grid offset. Preserve either path.
++    uv = 'o.uv = a.pos.xz + a.gridOffset;' if 'o.uv = a.pos.xz + a.gridOffset;' in code else 'o.uv = a.uv;'
++    if 'TEXCOORD3' in code:
++        raise ValueError('Terrain shader already uses TEXCOORD3. Review the altitude binding.')
+     for token,replacement in (
+         ('Shader "Rts/SolsticeSurface"', 'Shader "Rts/HangingCisternsSurface"'),
+         ('float2 uv : TEXCOORD2;', 'float2 uv : TEXCOORD2;\n                float altitude : TEXCOORD3;'),
+-        ('o.uv = a.uv;', 'o.uv = a.uv;\n                o.altitude = a.pos.y / max(0.001,2.0*_Step);'),
++        (uv, uv+'\n                o.altitude = a.pos.y / max(0.001,2.0*_Step);'),
+         (original,extra.lstrip()+'                '+original)):
+         if code.count(token)!=1: raise ValueError('Unrecognized Solstice shader near '+token)
+         code=code.replace(token,replacement)
