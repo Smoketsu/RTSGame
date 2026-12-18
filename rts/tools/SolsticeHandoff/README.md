@@ -34,7 +34,7 @@ $handoff = "$drop/rts/tools/SolsticeHandoff"
 
 ### Rebuild the implementation ZIPs from Git
 
-With Python 3.11+, run these commands after exporting the two tool folders above. The helper joins the parts and verifies SHA-256 before making the three original ZIPs available. No Git LFS or Library download is needed for these packages.
+With Python 3.11+, run these commands after exporting the two tool folders above. The helper joins the parts and verifies SHA-256 before making the original packages available. No Git LFS or Library download is needed for these packages.
 
 ```powershell
 $packages = Join-Path $drop "packages"
@@ -42,7 +42,7 @@ python "$handoff/reassemble.py" "$packages"
 if ($LASTEXITCODE -ne 0) { throw "Package verification failed" }
 ```
 
-The output contains the battlefield audio bank, approved Classic V2 alerts, and revised Hanging Cisterns. Optional historical releases still come from the package inventory.
+The output includes the battlefield audio bank, Classic V2 alerts, revised Hanging Cisterns and the cumulative Scars release with its earlier terrain and combat passes. Use Scars for V18 terrain, including the cliff, cascade, destruction and recovery updates. Keep earlier passes for comparison. Optional historical releases still come from the package inventory.
 
 ### Optional staging check
 

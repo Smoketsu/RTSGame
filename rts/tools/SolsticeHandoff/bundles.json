@@ -14,5 +14,55 @@
     "size": 452830,
     "sha256": "c384e48f5e9161e3fc77eae4db435d24e9c48a729f238364bf91c921ea5cddd1",
     "count": 1
+  },
+  "Solstice-Scars-Unity.zip": {
+    "size": 130888,
+    "sha256": "6f0de1245ef905e3918079378d6359bb352c1d1cae1a86c6be5ad3fe0360bad3",
+    "count": 1
+  },
+  "Solstice-Borders-Unity.zip": {
+    "size": 106373,
+    "sha256": "f3ddbccb13ff3233a5d17cea583152cd98ceac312eeda62f6499b5bec5786a42",
+    "count": 1
+  },
+  "Solstice-Territories-Unity.zip": {
+    "size": 97139,
+    "sha256": "e2f5c11e3c011dfe57c37d2cd9e4340dc0f0eb4f971ef8a1cecc1bddded123b6",
+    "count": 1
+  },
+  "Solstice-Recovery-Unity.zip": {
+    "size": 85337,
+    "sha256": "e4b368939e353b9556693f10d61cc46c202beee8392f352d80fa1d2802eae4f1",
+    "count": 1
+  },
+  "Solstice-Destruction-Unity.zip": {
+    "size": 76924,
+    "sha256": "e465da69f89a2808a5b9c677a132ca46c47ef8a8f4aaff87750516386e777d6a",
+    "count": 1
+  },
+  "Solstice-Lighting-Unity.zip": {
+    "size": 66059,
+    "sha256": "72a41c699a6500d826a707104541407ec8b7d51acd26fed3b19130baa549ad0b",
+    "count": 1
+  },
+  "Solstice-Buildings-Unity.zip": {
+    "size": 58735,
+    "sha256": "3a41d425ed54cfaf6310ec633590b5748d981bca1bb51d292328eb6cef4e0de6",
+    "count": 1
+  },
+  "Solstice-Combat-Unity.zip": {
+    "size": 47259,
+    "sha256": "dccd36209a4e42a1b9339fd00a7ac92b456220fb3c04618a5e2a73565fe72cd8",
+    "count": 1
+  },
+  "Solstice-Earth-Skai-Unity.zip": {
+    "size": 36135,
+    "sha256": "cc2ebba99c116a869733d11ca6ab43a937f1097bbe655e45180470c668b888b4",
+    "count": 1
+  },
+  "Solstice-Lava-Unity.zip": {
+    "size": 27834,
+    "sha256": "d04aaa60d1a07768cd8fe90e5302a1661fe9b554c7f16bfa6967640303ad9cd4",
+    "count": 1
   }
 }

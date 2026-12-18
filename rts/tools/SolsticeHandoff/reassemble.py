@@ -1,4 +1,4 @@
-"""Rebuild and verify the three original Unity ZIPs without touching Unity."""
+"""Rebuild and verify the packaged Solstice releases without touching Unity."""
 import argparse
 import hashlib
 import json
@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output", type=Path, help="new directory for the verified ZIPs")
+    parser.add_argument("output", type=Path, help="new directory for the verified releases")
     out = parser.parse_args().output.resolve()
     if out.exists():
         parser.error("Choose a new output directory; existing files will not be replaced.")
