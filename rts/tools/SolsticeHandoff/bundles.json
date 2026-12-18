@@ -105,5 +105,11 @@
     "size": 15524439,
     "sha256": "0f05b4a9c77e4d8a81b7f8bca4ee68cc2cb6aacf41c30bbfc82a2f7c24bb8409",
     "count": 22
+  },
+  "Solstice-Unity-V18.zip": {
+    "size": 30787835,
+    "sha256": "f744533909070702eb667eb9e02091dff37ff70aec63d2a34753ef7aa09fcf31",
+    "count": 42,
+    "block_size": 24
   }
 }
