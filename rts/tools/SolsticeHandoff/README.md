@@ -1,19 +1,10 @@
-# Solstice PC handoff for Unity
+# Solstice | PC Unity handoff
 
-**Start with the current PC worktree.** Keep its local terrain reader, art, metadata, animations and scene fixes. This review branch brings together the V18 presentation code and the Sunderstep source kit. It does not install content into a running project.
+**Use the current PC worktree.** This branch contains the V18 presentation baseline, the Sunderstep source kit and all 26 files in [the release inventory](packages.json). The new handoff commits only add tools, packages and references. Unity scene wiring and Play Mode review remain with the Windows session.
 
-## What is here
+## Export the handoff
 
-| Item | Status and next action |
-| --- | --- |
-| [Menus](../../docs/SOLSTICE_MENUS.md), [Command Hub](../../docs/SOLSTICE_HUD.md) and [battlefield through Strategic Map](../../docs/SOLSTICE_STRATEGIC_MAP.md) | Inherited from `review/solstice-battlefield-v18` at `e629e8c`. Compare against the PC checkout before applying anything. Skip patches for features already there. |
-| [Sunderstep](../Sunderstep/README.md) | All 32 tracked files from `review/sunderstep` at `4909483`. Includes map JSON, installer, 17 scenarios, source for the terrain bake and run records. Available now. |
-| [Audio samples](Samples/) | Two original WAVs for reference only. The complete 512-file bank and five Classic alerts require the two ZIPs rebuilt from the repository packages below. |
-| Hanging Cisterns, revised opening | Rebuild the verified ZIP from the repository packages below. Earlier Cisterns and optional presentation releases remain external; see the [inventory](packages.json). |
-
-## Get the tools without changing branches
-
-Run from the PC checkout with PowerShell. This exports just the two tool directories into a fresh temporary directory.
+Run in PowerShell from the project root with Git and Python 3.11 or later. This keeps the active branch, scene changes and local asset metadata intact. No Git LFS or separate archive downloads are required.
 
 ```powershell
 git fetch origin review/solstice-unity-handoff
@@ -23,37 +14,30 @@ New-Item -ItemType Directory -Path $drop | Out-Null
 git archive --format=zip -o "$drop/tools.zip" FETCH_HEAD rts/tools/Sunderstep rts/tools/SolsticeHandoff
 if ($LASTEXITCODE -ne 0) { throw "Export failed" }
 Expand-Archive "$drop/tools.zip" $drop
-$kit = "$drop/rts/tools/Sunderstep"
 $handoff = "$drop/rts/tools/SolsticeHandoff"
-```
-
-1. **Sunderstep.** Follow the [bake and install instructions](../Sunderstep/README.md) using the exported `$kit`. Generate the canyon with `source/canyon.py` or use the matching prebuilt mesh. Run `python "$kit/install.py" "$PWD" --check` before installing with Unity closed. Keep the corrected interleaved face reader. Verify both maps load, then refresh StreamingAssets/data for a player build. The original Solstice map must still work.
-2. **Hanging Cisterns.** Start with `Hanging-Cisterns-Resources-Unity.zip` for the revised opening. It includes the revised bake and Aqueducts changes. Follow its installer guide. Avoid overwriting revised resources with an older map. Confirm both spawns can gather at match start. Keep AI and balance changes in their own workstream.
-3. **Presentation.** For a fresh V18 checkout use [the PC setup guide](../../docs/SOLSTICE_UNITY.md) for V11/V18. Check local terrain, cliff and waterfall fixes first. Inspect the Map Kit, Squads and Immersion release guides against the local install. Use the appropriate incremental patch when available. The inventory includes older component releases for recovery. Do not apply all of them in sequence.
-4. **Audio.** Use `Solstice-Battlefield-Audio-Unity.zip` and `Solstice-Classic-Alerts-Unity-V2.zip`. Classic V2 supersedes the first alerts and the advisor variant. Follow the [audio checklist](Audio.md).
-
-### Rebuild the implementation ZIPs from Git
-
-With Python 3.11+, run these commands after exporting the two tool folders above. The helper joins the parts and verifies SHA-256 before making the original packages available. No Git LFS or Library download is needed for these packages.
-
-```powershell
-$packages = Join-Path $drop "packages"
+$packages = "$drop/packages"
+$releases = "$drop/releases"
 python "$handoff/reassemble.py" "$packages"
 if ($LASTEXITCODE -ne 0) { throw "Package verification failed" }
+python "$handoff/stage.py" "$packages" "$releases"
+if ($LASTEXITCODE -ne 0) { throw "Staging failed" }
+Write-Output $releases
 ```
 
-The output includes the battlefield audio bank, Classic V2 alerts, revised Hanging Cisterns and the cumulative Scars release with its earlier terrain and combat passes. Use Scars for V18 terrain, including the cliff, cascade, destruction and recovery updates. Keep earlier passes for comparison. Optional historical releases still come from the package inventory.
+The first script rebuilds each original file and verifies its SHA-256 against [bundles.json](bundles.json). The second extracts each archive separately and checks all 517 WAV files. The folders must be new. Keep the outputs outside Assets.
 
-### Optional staging check
+## Install only missing work
 
-Use a fresh output folder outside the project.
+Close Unity, save local work and inspect the PC checkout first. The tested starting point is `review/solstice-battlefield-v18` at `e629e8c`, which already includes [menus](../../docs/SOLSTICE_MENUS.md), [Command Hub](../../docs/SOLSTICE_HUD.md), BattleWatch and [Strategic Map](../../docs/SOLSTICE_STRATEGIC_MAP.md). Keep local terrain, Wave, animation and metadata fixes. Preserve the original two-tick ranged timing.
 
-```powershell
-python "$handoff/stage.py" "$packages" "$drop/releases"
-```
+1. **Animated models.** On a clean V18 presentation baseline only, run `python rts/tools/Solstice/setup.py "$packages"`. This uses the verified V11 and V18 ZIPs. Skip if already installed. See [PC setup](../../docs/SOLSTICE_UNITY.md).
+2. **Cliffs, lava, combat, construction, destruction and recovery.** Use the cumulative Scars installer. It also includes cascades, light, terrain borders and battle damage. Earlier component packages are for comparison and recovery.
+3. **Atmosphere, Living Battlefield, Immersion and Squads.** Apply one patch for the installed HUD version. The combined patch and Scars both make SimulationHost partial. Follow [the tested install sequence](Install.md) to skip exactly that duplicate edit.
+4. **Maps.** Install Sunderstep from the prebuilt Handoff, then Hanging Cisterns **Resources revision 03**. The [compatibility patch](Cisterns-after-Scars.patch) adapts the Cisterns installer to the newer Scars shader. The older Cisterns and Aqueducts archives are historical. Keep the revised map and its matching mesh together. Map Kit contains concept grids and artwork, including Cinder Strait, for reference only.
+5. **Audio and alerts.** Follow [the audio checklist](Audio.md). Wire one field host, use the approved Classic V2 alerts and disable overlapping legacy playback. Keep all replacement logic in presentation. Skip duplicated movement, order, combat and research audio.
 
-This helper only reads files named in the catalog. It checks sizes, unpacks supplied archives into separate directories, validates every available audio package against its SHA-256 manifest and writes a list of absent files, including optional releases. It never downloads, installs, applies patches or runs archive contents. Use trusted copies of the project releases. The staging helper has not been run in the Unity environment.
+## Review at 1×
 
-## Return for review
+Open `Solstice-Battlefield-Mixer.html` locally for the approved field mix. Use `Solstice-Battle-Themes.mp4` for score comparison and `Solstice-Sunderstep-Alerts-V2.mp4` for alert timing. These are in the releases directory. The Classic archive contains the Water vs Fire replay and its source scenario.
 
-Capture Water vs Fire on Sunderstep at 1× from Water's perspective. Include a quiet build, research, combat transition, structure loss and the critical HQ warning. Check the warnings on live play as well as replay. Report double cues, missed warnings, hidden information or a mismatched map before changing any music or balance.
+Before integrating into the main game, verify all three maps, both resource starts on Hanging Cisterns, fog of war, local-only notices, pause, seek and mute. Capture one normal-speed Water vs Fire session on Sunderstep with sound. The review movie uses reconstructed replay excerpts. Unity compilation, real device audio, visual checks and final gain tuning remain open.

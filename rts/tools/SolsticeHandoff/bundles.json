@@ -127,5 +127,11 @@
     "size": 12133312,
     "sha256": "3fb38be5b62be2cbd1a9560478750af54480a9c437bf5f0e5b6a86cd4f7fdcb6",
     "count": 17
+  },
+  "RTSGame-Unity-V11.zip": {
+    "size": 78851752,
+    "sha256": "263f1677dd91a4ca449413c9fea6ef9afeb5741bc3820932adb055559165940c",
+    "count": 107,
+    "block_size": 24
   }
 }
