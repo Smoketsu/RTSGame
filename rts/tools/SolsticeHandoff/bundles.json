@@ -64,5 +64,25 @@
     "size": 27834,
     "sha256": "d04aaa60d1a07768cd8fe90e5302a1661fe9b554c7f16bfa6967640303ad9cd4",
     "count": 1
+  },
+  "Solstice-Squads-Unity.zip": {
+    "size": 4752150,
+    "sha256": "a53f8d0cb31594186b3afa36f6920d8d76b0db8ddd1e0b0fd7b78b40eb8fcbf7",
+    "count": 7
+  },
+  "Solstice-Immersion-Unity.zip": {
+    "size": 7394814,
+    "sha256": "6aad772e150400e4ee96196225e6f55f3d9daa83a24e3087ca698cb769c8fa02",
+    "count": 11
+  },
+  "Solstice-Atmosphere-Unity.zip": {
+    "size": 3207623,
+    "sha256": "3ed249aef9b25836cf8a97d01d56e3ae046bb1f5a0ec4ac7f34bd3e1fec060e5",
+    "count": 5
+  },
+  "Solstice-Living-Battlefield-Unity.zip": {
+    "size": 3696360,
+    "sha256": "95c76b3a40a1f0592a7c261024d4c4b45ac1fe4d4c8f61096debb4ef5b9f6eaa",
+    "count": 6
   }
 }
