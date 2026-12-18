@@ -84,5 +84,15 @@
     "size": 3696360,
     "sha256": "95c76b3a40a1f0592a7c261024d4c4b45ac1fe4d4c8f61096debb4ef5b9f6eaa",
     "count": 6
+  },
+  "Sunderstep-Handoff.zip": {
+    "size": 14666471,
+    "sha256": "bce0573d2fb2a82f88864e3a72cba9ac0f84b0774c1f4eb662f9fa7933d7864b",
+    "count": 20
+  },
+  "Solstice-Map-Kit.zip": {
+    "size": 8989160,
+    "sha256": "b550ae5b74bc392bba06d01845bd09af2d3476b9254591010a8e13ae14f2d1c7",
+    "count": 13
   }
 }
