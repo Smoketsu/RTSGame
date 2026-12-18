@@ -111,5 +111,11 @@
     "sha256": "f744533909070702eb667eb9e02091dff37ff70aec63d2a34753ef7aa09fcf31",
     "count": 42,
     "block_size": 24
+  },
+  "Solstice-Battlefield-Mixer.html": {
+    "size": 41893015,
+    "sha256": "c2e05c065d70bc215dc26fdb643787f4e52512b9f13e8c704e04f777a79916b0",
+    "count": 57,
+    "block_size": 24
   }
 }

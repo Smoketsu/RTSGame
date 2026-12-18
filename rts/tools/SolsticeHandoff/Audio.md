@@ -1,12 +1,20 @@
 # Audio and Classic alert integration
 
-Use the full releases listed in [the handoff](README.md). Preserve existing Unity GUIDs and compare imports against the PC working copy. The two sample WAVs here are reference copies of the HQ warning and the aftermath transition. Do not also import the Samples folder.
+Use the full releases listed in [the handoff](README.md). Preserve existing Unity GUIDs and compare imports against the PC working copy. The two WAVs in [Samples](Samples/) are reference copies of the HQ warning and the aftermath transition. Do not also import the Samples folder.
 
 ## Connect the existing mix
 
 - Merge the bank's `Assets/Resources/SolsticeField` and `Assets/SolsticeAudio` into `rts/src/Game/Assets`. Keep source generators, checks, replays and reference data outside Unity's Assets. If the bank is already installed, compare its manifest before replacing files.
 - Bind one `SolsticeFieldAudio` to the presentation host, gameplay camera and units, landscape and music groups. Select the local seat with `SetPlayerFaction`. Preserve the existing score, all four faction themes and current preferences. Skip duplicate contact, footstep and acknowledgement playback.
 - Send only visible or locally entitled events. Reset the mix on match, seek and viewer changes. Follow replay pause. Verify loops, positional effects and the real voice budget in Play Mode.
+
+### Prevent double playback on the combined Squads build
+
+In `rts/src/Game/Assets/Scripts/Presentation`, gate only the legacy playback paths covered by the new host. Keep the current fallback when the corresponding bank is unavailable.
+
+- In `SquadPresence.cs`, skip the per-side voice loop containing `v.Play()` when field movement is handled. Keep `host.CollectSteps(this)`, the mute cleanup and `DrawContacts()`. Returning early here would remove the dust and contact feedback.
+- In `BattleDirector.cs`, guard the acknowledgement call `Play(_answer, ...)` and the pooled contact call `Play(_voices[...], ...)` independently. Preserve the camera, reports and `Conclude` playback through `_ending`. Verify one acknowledgement per order and one impact per handled attack.
+- In the HUD, route owned base and HQ warnings through the Classic gate. Keep unrelated unit feedback intact. Match the current viewer, fog and reduced-motion settings.
 
 ## Add Classic V2
 
